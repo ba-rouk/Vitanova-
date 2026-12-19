@@ -86,11 +86,13 @@ test("Home swipe feed only loads products explicitly featured by staff", () => {
   assert.match(staff, /is_home_featured: fields\.has\("is_home_featured"\)/);
 });
 
-test("category marketplace renders one large photo and two supporting photos in a row", () => {
+test("category marketplace renders one taller featured product with details and a two-column grid", () => {
   assert.match(store, /category-photo-featured/);
-  assert.match(store, /category-photo-pair/);
-  assert.match(swipeStyles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.doesNotMatch(store, /category-photo-pair/);
+  assert.match(store, /category-featured-info/);
+  assert.match(store, /category-featured-price/);
   assert.match(swipeStyles, /category-photo-featured/);
+  assert.match(swipeStyles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
 
 test("mobile navigation is inset and uses a frosted glass pill", () => {
