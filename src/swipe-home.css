@@ -361,7 +361,7 @@ body.route-swipe-home .site-footer { display:none !important; }
   transform:scale(.75);
   transition:opacity .1s ease,transform .1s ease;
   pointer-events:none;
-  font:900 11px/1 Inter,system-ui,sans-serif;
+  font:800 25px/1 Inter,system-ui,sans-serif;
 }
 .swipe-card-feedback.is-visible { opacity:1; transform:scale(1); }
 .swipe-card-feedback-pass { left:20px; color:#1f2937; background:#fff; }
@@ -658,6 +658,8 @@ body.route-customer-page #customer-account .product-card-copy {
   background:#fff;
 }
 body.route-categories .product-card-copy h4 { color:#111827; }
+body.route-categories .product-card .product-highlights { margin-top:5px; }
+body.route-categories .product-card .product-highlights li { font-size:9px; }
 body.route-categories .product-description { color:#6b7280; }
 body.route-categories .card-divider { background:#e5e7eb; }
 body.route-categories .product-card-bottom .product-price,
