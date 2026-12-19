@@ -2262,3 +2262,120 @@ body.route-order .mobile-dock small,
 body.route-confirmation .mobile-dock small {
   font:650 10px/1.08 Inter,system-ui,sans-serif;
 }
+
+
+/* Final Home swipe layout: equal-width centered stack, top-right filter and light glass dock. */
+body.route-swipe-home .swipe-home-shell {
+  width:min(640px,100%) !important;
+  max-width:640px;
+  margin-inline:auto;
+}
+body.route-swipe-home .swipe-home-topbar {
+  position:relative;
+  width:100%;
+  min-height:48px;
+}
+body.route-swipe-home .swipe-home-tools {
+  position:absolute;
+  top:50%;
+  right:0;
+  z-index:3;
+  margin:0 !important;
+  transform:translateY(-50%);
+}
+body.route-swipe-home .swipe-category-control {
+  margin:0 !important;
+}
+body.route-swipe-home .swipe-deck {
+  width:min(560px,calc(100vw - 32px));
+  max-width:560px;
+  margin:0 auto;
+  justify-self:center;
+}
+body.route-swipe-home .swipe-card {
+  left:0 !important;
+  right:auto !important;
+  width:100% !important;
+}
+body.route-swipe-home .swipe-card--top {
+  top:130px;
+  transform:translateY(0) scale(1);
+}
+body.route-swipe-home .swipe-card--layer-1 {
+  top:104px;
+  left:0 !important;
+  right:auto !important;
+  width:100% !important;
+  transform:translateY(0) scale(1);
+  filter:brightness(.91);
+}
+body.route-swipe-home .swipe-card--layer-2 {
+  top:78px;
+  left:0 !important;
+  right:auto !important;
+  width:100% !important;
+  transform:translateY(0) scale(1);
+  filter:brightness(.82);
+}
+
+/* One, two or three highlight chips share one row without wrapping underneath. */
+body.route-swipe-home .swipe-dish-tags {
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(0,1fr);
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  width:100%;
+  overflow:hidden;
+}
+body.route-swipe-home .swipe-dish-tag {
+  justify-self:center;
+  width:fit-content;
+  max-width:100%;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+/* Place the swipe hint midway through the open space above the floating dock. */
+body.route-swipe-home .swipe-home-hint {
+  position:relative;
+  z-index:20;
+  transform:translateY(clamp(-76px,-8svh,-40px));
+}
+
+/* Keep the icon dock as a translucent white-glass pill, never a dark rectangle. */
+body.route-swipe-home:not(.route-categories):not(.route-product-detail):not(.route-cart):not(.route-order):not(.route-customer-page) .mobile-dock {
+  width:min(520px,calc(100vw - 32px)) !important;
+  height:68px !important;
+  min-height:68px !important;
+  padding:7px 10px !important;
+  border:1px solid rgba(255,255,255,.42) !important;
+  border-radius:999px !important;
+  background:rgba(255,255,255,.22) !important;
+  -webkit-backdrop-filter:blur(28px) saturate(185%) brightness(1.05) !important;
+  backdrop-filter:blur(28px) saturate(185%) brightness(1.05) !important;
+  box-shadow:0 12px 30px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.55) !important;
+}
+body.route-swipe-home:not(.route-categories):not(.route-product-detail):not(.route-cart):not(.route-order):not(.route-customer-page) .mobile-dock > a,
+body.route-swipe-home:not(.route-categories):not(.route-product-detail):not(.route-cart):not(.route-order):not(.route-customer-page) .mobile-dock > button {
+  border:0 !important;
+  border-radius:999px !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+body.route-swipe-home:not(.route-categories):not(.route-product-detail):not(.route-cart):not(.route-order):not(.route-customer-page) .mobile-dock .dock-active {
+  border:1px solid rgba(255,255,255,.48) !important;
+  border-radius:999px !important;
+  color:#fff !important;
+  background:rgba(255,255,255,.24) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34) !important;
+}
+
+@media (max-height:740px) {
+  body.route-swipe-home .swipe-home-hint {
+    transform:translateY(-30px);
+  }
+}

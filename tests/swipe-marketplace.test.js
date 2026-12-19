@@ -237,3 +237,24 @@ test("rating picker requires an explicit star selection and save action", () => 
   assert.match(swipe, /data-save-rating/);
   assert.match(swipe, /if \(saveProductRating\(activeProduct, rating\)\)/);
 });
+
+
+test("Home swipe cards stay centered at one width and highlight tags stay on one row", () => {
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-deck\s*\{[^}]*width:min\(560px,calc\(100vw - 32px\)\)/s);
+  const layerRules = [...swipeStyles.matchAll(/body\.route-swipe-home \.swipe-card--layer-[12]\s*\{[^}]*\}/gs)].map(([rule]) => rule);
+  for (const layer of ["layer-1", "layer-2"]) {
+    const rule = layerRules.filter(value => value.includes("swipe-card--" + layer)).at(-1) || "";
+    assert.match(rule, /width:100% !important/);
+    assert.match(rule, /left:0 !important/);
+    assert.match(rule, /right:auto !important/);
+  }
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-dish-tags\s*\{[^}]*grid-auto-flow:column/);
+  assert.match(swipeStyles, /white-space:nowrap/);
+});
+
+test("Home filter stays at the top-right and hint sits above the translucent navigation", () => {
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-home-tools\s*\{[^}]*position:absolute;[^}]*right:0/s);
+  assert.match(swipeStyles, /transform:translateY\(clamp\(-76px,-8svh,-40px\)\)/);
+  assert.match(swipeStyles, /background:rgba\(255,255,255,\.22\) !important/);
+  assert.match(swipeStyles, /border-radius:999px !important/);
+});
