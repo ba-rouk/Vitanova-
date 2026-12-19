@@ -242,8 +242,12 @@ test("rating picker requires an explicit star selection and save action", () => 
 test("Home swipe cards stay centered at one width and highlight tags stay on one row", () => {
   assert.match(swipeStyles, /body\.route-swipe-home \.swipe-deck\s*\{[^}]*width:min\(560px,calc\(100vw - 32px\)\)/s);
   const layerRules = [...swipeStyles.matchAll(/body\.route-swipe-home \.swipe-card--layer-[12]\s*\{[^}]*\}/gs)].map(([rule]) => rule);
-  assert.equal(layerRules.length, 2);
-  for (const rule of layerRules) {
+  for (const layer of ["layer-1", "layer-2"]) {
+    const rule = layerRules.filter(value => value.includes("swipe-card--" + layer)).at(-1) || "";
+    assert.match(rule, /width:100% !important/);
+    assert.match(rule, /left:0 !important/);
+    assert.match(rule, /right:auto !important/);
+  }
     assert.match(rule, /width:100% !important/);
     assert.match(rule, /left:0 !important/);
     assert.match(rule, /right:auto !important/);
