@@ -2919,3 +2919,199 @@ body.route-order .mobile-dock > .dock-active small,
 body.route-confirmation .mobile-dock > .dock-active small {
   display:inline !important;
 }
+
+
+/* Reference-matched swipe motion and five independent floating navigation controls. */
+.mobile-dock {
+  position:fixed !important;
+  z-index:90 !important;
+  left:50% !important;
+  right:auto !important;
+  bottom:calc(18px + env(safe-area-inset-bottom,0px)) !important;
+  display:flex !important;
+  align-items:center;
+  justify-content:center;
+  gap:12px !important;
+  width:max-content !important;
+  max-width:calc(100vw - 20px) !important;
+  height:auto !important;
+  min-height:0 !important;
+  padding:0 !important;
+  overflow:visible !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  box-shadow:none !important;
+  transform:translateX(-50%) !important;
+}
+.mobile-dock > a,
+.mobile-dock > button {
+  position:relative;
+  display:flex !important;
+  flex:0 0 48px !important;
+  align-items:center;
+  justify-content:center;
+  gap:0 !important;
+  width:48px !important;
+  min-width:48px !important;
+  height:48px !important;
+  min-height:48px !important;
+  padding:0 !important;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.25) !important;
+  border-radius:50% !important;
+  color:rgba(255,255,255,.88) !important;
+  background:rgba(62,59,71,.75) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(165%) !important;
+  backdrop-filter:blur(18px) saturate(165%) !important;
+  box-shadow:0 6px 16px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.12) !important;
+  text-decoration:none;
+  transition:
+    width .36s cubic-bezier(.22,1,.36,1),
+    flex-basis .36s cubic-bezier(.22,1,.36,1),
+    padding .34s cubic-bezier(.22,1,.36,1),
+    background-color .28s ease,
+    border-color .28s ease,
+    border-radius .28s ease,
+    transform .2s cubic-bezier(.22,1,.36,1),
+    box-shadow .28s ease !important;
+}
+.mobile-dock > a:active,
+.mobile-dock > button:active { transform:scale(.95); }
+.mobile-dock > a:focus-visible,
+.mobile-dock > button:focus-visible {
+  outline:2px solid rgba(255,255,255,.9);
+  outline-offset:3px;
+}
+.mobile-dock .dock-icon {
+  display:block;
+  flex:0 0 20px;
+  width:20px !important;
+  height:20px !important;
+  margin:0;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.9;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.mobile-dock small {
+  display:inline-block !important;
+  flex:0 0 auto;
+  max-width:0;
+  overflow:hidden;
+  margin:0 0 0 0;
+  color:inherit;
+  opacity:0;
+  font:650 12px/1 Inter,system-ui,sans-serif;
+  letter-spacing:0;
+  text-overflow:clip;
+  white-space:nowrap;
+  transition:
+    opacity .24s ease,
+    max-width .34s cubic-bezier(.22,1,.36,1),
+    margin .34s cubic-bezier(.22,1,.36,1);
+}
+.mobile-dock > .dock-active {
+  display:flex !important;
+  flex:0 0 110px !important;
+  justify-content:center;
+  gap:0 !important;
+  width:110px !important;
+  min-width:110px !important;
+  padding:0 12px !important;
+  border:1px solid rgba(255,255,255,.62) !important;
+  border-radius:999px !important;
+  color:#fff !important;
+  background:rgba(72,73,84,.88) !important;
+  box-shadow:0 8px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.16) !important;
+}
+.mobile-dock > .dock-active small {
+  max-width:76px;
+  margin-left:8px;
+  opacity:1;
+}
+.mobile-dock .dock-count {
+  top:-3px !important;
+  right:-3px !important;
+  min-width:17px;
+  height:17px;
+  padding:0 4px;
+  border:1px solid rgba(255,255,255,.82);
+  border-radius:999px;
+  color:#fff;
+  background:#e34848;
+  font:800 9px/15px Inter,system-ui,sans-serif;
+}
+
+/* On light storefront pages preserve the same independent controls with dark ink. */
+body.route-categories .mobile-dock > a,
+body.route-categories .mobile-dock > button,
+body.route-product-detail .mobile-dock > a,
+body.route-product-detail .mobile-dock > button,
+body.route-customer-page .mobile-dock > a,
+body.route-customer-page .mobile-dock > button {
+  border-color:rgba(17,24,39,.12) !important;
+  color:rgba(17,24,39,.82) !important;
+  background:rgba(255,255,255,.72) !important;
+  box-shadow:0 5px 16px rgba(17,24,39,.12),inset 0 1px 0 rgba(255,255,255,.9) !important;
+}
+body.route-categories .mobile-dock > .dock-active,
+body.route-product-detail .mobile-dock > .dock-active,
+body.route-customer-page .mobile-dock > .dock-active {
+  border-color:rgba(255,255,255,.94) !important;
+  color:#171717 !important;
+  background:rgba(255,255,255,.94) !important;
+  box-shadow:0 7px 20px rgba(17,24,39,.14),inset 0 1px 0 #fff !important;
+}
+
+/* Match the reference: the swipe deck is central and the hint sits beneath it. */
+body.route-swipe-home .swipe-deck {
+  transform:translateY(-14px) !important;
+}
+body.route-swipe-home .swipe-home-hint {
+  grid-row:3;
+  justify-self:center;
+  align-self:start;
+  width:100%;
+  margin:28px auto 12px !important;
+  transform:none !important;
+  text-align:center;
+}
+body.route-swipe-home .swipe-home-hint span { display:inline-block; }
+
+/* Card drag and exit use the same smooth, spring-like easing as the reference. */
+body.route-swipe-home .swipe-card {
+  transition:
+    transform .42s cubic-bezier(.22,1,.36,1),
+    opacity .35s ease !important;
+  will-change:transform,opacity;
+  user-select:none;
+  touch-action:pan-y;
+}
+body.route-swipe-home .swipe-card.is-dragging { transition:none !important; }
+body.route-swipe-home .swipe-card-leave-left {
+  opacity:0 !important;
+  transform:translate3d(-120%,12px,0) rotate(-17deg) !important;
+}
+body.route-swipe-home .swipe-card-leave-right {
+  opacity:0 !important;
+  transform:translate3d(120%,12px,0) rotate(17deg) !important;
+}
+.swipe-card-feedback {
+  transition:opacity .12s ease,transform .12s ease;
+}
+@media (max-width:380px) {
+  .mobile-dock { gap:8px !important; max-width:calc(100vw - 12px) !important; }
+  .mobile-dock > .dock-active { flex-basis:104px !important; width:104px !important; min-width:104px !important; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .mobile-dock > a,
+  .mobile-dock > button,
+  .mobile-dock small,
+  body.route-swipe-home .swipe-card {
+    transition-duration:.01ms !important;
+  }
+}
