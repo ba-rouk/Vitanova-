@@ -307,8 +307,8 @@ test("Categories products use two portrait columns with readable descriptions be
 test("swipe left and right use 85px commit threshold, parallax promotion and 320ms spring exits", () => {
   assert.match(swipe, /SWIPE_THRESHOLD = 85/);
   assert.match(swipe, /SWIPE_EXIT_MS = SWIPE_REDUCED_MOTION \? 0 : 320/);
-  assert.match(swipe, /current\.horizontal && current\.dx >= SWIPE_THRESHOLD\) removeTopProduct\("like"\)/);
-  assert.match(swipe, /current\.horizontal && current\.dx <= -SWIPE_THRESHOLD\) removeTopProduct\("pass"\)/);
+  assert.match(swipe, /current\.horizontal && current\.dx >= SWIPE_THRESHOLD\) \{[\s\S]*?removeTopProduct\("like"\)/);
+  assert.match(swipe, /current\.horizontal && current\.dx <= -SWIPE_THRESHOLD\) \{[\s\S]*?removeTopProduct\("pass"\)/);
   assert.match(swipe, /setStackProgress\(progress\)/);
   assert.match(swipe, /93 \+ 7 \* progress/);
   assert.match(swipe, /86 \+ 7 \* progress/);
