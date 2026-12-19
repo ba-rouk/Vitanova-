@@ -24,7 +24,7 @@ function imageFor(product) {
 }
 
 function categoryFor(product) {
-  return String(product?.category_name || product?.category?.name || "Vitanova menu");
+  return String(product?.category_name || product?.category?.name || "Steptown menu");
 }
 
 function money(value) {
@@ -54,7 +54,7 @@ function renderDeck() {
   if (!deck) return;
   if (!visibleHomeProducts.length) {
     deck.innerHTML = '<div class="swipe-empty"><span aria-hidden="true">✦</span><strong>' +
-      (allHomeProducts.length ? "No menu items match that search." : "The menu is being prepared.") +
+      (allHomeProducts.length ? "No menu items match that search." : "Steptown’s featured picks are being prepared.") +
       '</strong><p>' + (allHomeProducts.length ? "Try another search or explore all categories." : "Please check back soon, or browse the menu categories.") +
       '</p><a href="/categories">Explore categories <span aria-hidden="true">↗</span></a></div>';
     if (controls) controls.hidden = true;
@@ -71,14 +71,14 @@ function renderDeck() {
     const className = index === 0 ? "swipe-card--top" : "swipe-card--layer-" + index;
     return '<article class="swipe-card ' + className + '" data-swipe-card="' + escapeHtml(product.id) + '"' +
       ' aria-label="' + escapeHtml(product.name || "Menu item") + '">' +
-      (image ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(product.name || "Vitanova menu item") + '"' +
+      (image ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(product.name || "Steptown menu item") + '"' +
         (index === 0 ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"') + ' decoding="async" draggable="false">' :
-        '<div class="swipe-card-placeholder">VITANOVA</div>') +
+        '<div class="swipe-card-placeholder">STEPTOWN</div>') +
       '<div class="swipe-card-vignette"></div>' +
       '<div class="swipe-card-topline"><span>' + escapeHtml(categoryFor(product)) + '</span><b>' + escapeHtml(price) + '</b></div>' +
       '<div class="swipe-card-feedback swipe-card-feedback-pass" aria-hidden="true">×</div>' +
       '<div class="swipe-card-feedback swipe-card-feedback-match" aria-hidden="true">♥</div>' +
-      '<div class="swipe-card-caption"><h2>' + escapeHtml(product.name || "Vitanova menu item") + '</h2>' +
+      '<div class="swipe-card-caption"><h2>' + escapeHtml(product.name || "Steptown menu item") + '</h2>' +
       (product.description ? '<p>' + escapeHtml(product.description) + '</p>' : '') +
       (caption ? '<div class="swipe-dish-tags">' + caption + '</div>' : '') +
       '</div></article>';
@@ -118,19 +118,19 @@ function openMatchOverlay(product) {
   const image = imageFor(product);
   const highlights = productHighlights(product);
   overlay.innerHTML = '<div class="swipe-match-panel">' +
-    '<div class="swipe-match-top"><span>VITANOVA · YOUR NEXT ORDER</span>' +
+    '<div class="swipe-match-top"><span>STEPTOWN · YOUR NEXT ORDER</span>' +
     '<button type="button" class="swipe-match-close" data-match-close aria-label="Close match">×</button></div>' +
     '<div class="swipe-match-heading"><p>IT’S A MATCH</p><h2 id="swipe-match-title">That looks delicious<span>♥</span></h2></div>' +
     '<div class="swipe-match-hero">' +
-    (image ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(product.name || "Selected menu item") + '">' : '<div class="swipe-card-placeholder">VITANOVA</div>') +
+    (image ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(product.name || "Selected menu item") + '">' : '<div class="swipe-card-placeholder">STEPTOWN</div>') +
     '<span class="swipe-match-emoji swipe-match-emoji-one">✦</span><span class="swipe-match-emoji swipe-match-emoji-two">♥</span></div>' +
-    '<div class="swipe-match-copy"><span>' + escapeHtml(categoryFor(product)) + '</span><h3>' + escapeHtml(product.name || "Vitanova menu item") + '</h3>' +
+    '<div class="swipe-match-copy"><span>' + escapeHtml(categoryFor(product)) + '</span><h3>' + escapeHtml(product.name || "Steptown menu item") + '</h3>' +
     (product.description ? '<p>' + escapeHtml(product.description) + '</p>' : '') +
     (highlights.length ? '<ul class="product-highlights">' + highlights.map(value => '<li>' + escapeHtml(value) + '</li>').join("") + '</ul>' : '') +
     '<strong class="swipe-match-price">' + escapeHtml(money(product.price)) + (product.price == null ? "" : ' per ' + escapeHtml(product.price_unit_label || product.price_unit || "unit")) + '</strong></div>' +
     '<div class="swipe-match-actions"><button type="button" class="swipe-match-add" data-match-add>Add to cart</button>' +
     '<button type="button" class="swipe-match-order" data-match-order>Order now <span aria-hidden="true">↗</span></button></div>' +
-    '<p class="swipe-match-note">Vitanova will confirm availability and final pricing before accepting your order.</p></div>';
+    '<p class="swipe-match-note">Steptown will confirm availability and final pricing before accepting your order.</p></div>';
 
   overlay.hidden = false;
   overlay.setAttribute("aria-hidden", "false");
@@ -266,7 +266,7 @@ function filterHomeProducts(value) {
 async function loadHomeMenu() {
   if (!deck) return;
   try {
-    const response = await fetch("/api/catalog?limit=36&offset=0", {
+    const response = await fetch("/api/catalog?limit=36&offset=0&featured=true", {
       credentials:"same-origin",
       headers:{ Accept:"application/json" },
       cache:"default"
@@ -276,12 +276,12 @@ async function loadHomeMenu() {
     allHomeProducts = Array.isArray(data.products) ? data.products : [];
     visibleHomeProducts = [...allHomeProducts];
     if (!allHomeProducts.length && deck) {
-      deck.innerHTML = '<div class="swipe-empty"><span aria-hidden="true">✦</span><strong>The menu is being prepared.</strong><p>Please contact Vitanova to ask what is available today.</p><a href="https://wa.me/250793607387">Message Vitanova</a></div>';
+      deck.innerHTML = '<div class="swipe-empty"><span aria-hidden="true">✦</span><strong>Steptown’s featured picks are being prepared.</strong><p>Please check back soon or explore all categories.</p><a href="https://wa.me/250793607387">Message Steptown</a></div>';
     } else {
       renderDeck();
     }
   } catch (error) {
-    console.error("Vitanova swipe menu failed:", error);
+    console.error("Steptown swipe menu failed:", error);
     deck.innerHTML = '<div class="swipe-empty"><span aria-hidden="true">!</span><strong>We could not load the menu.</strong><p>Check your connection and try the categories page instead.</p><a href="/categories">Browse categories</a></div>';
     if (controls) controls.hidden = true;
   }

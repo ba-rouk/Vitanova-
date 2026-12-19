@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const root = new URL("../", import.meta.url);
 const read = path => readFile(new URL(path, root), "utf8");
 
-const [index, main, swipe, swipeStyles, store, staff, card, order, cart, server] = await Promise.all([
+const [index, main, swipe, swipeStyles, store, staff, card, order, cart, server, manifest, staffHtml] = await Promise.all([
   read("index.html"),
   read("src/main.js"),
   read("src/swipe-home.js"),
@@ -15,7 +15,9 @@ const [index, main, swipe, swipeStyles, store, staff, card, order, cart, server]
   read("src/product-card.js"),
   read("src/order-page.js"),
   read("src/cart-page.js"),
-  read("server.js")
+  read("server.js"),
+  read("manifest.json"),
+  read("staff.html")
 ]);
 
 test("public navigation exposes Home, Categories, Cart, Search and Profile only", () => {
@@ -73,4 +75,34 @@ test("product detail routes receive the light marketplace layout", () => {
   assert.match(store, /const productDetailRoute = pathname\.startsWith\("\/product\/"\)/);
   assert.match(swipeStyles, /body\.route-product-detail/);
   assert.match(swipeStyles, /body\.route-product-detail \.product-card/);
+});
+
+
+test("Home swipe feed only loads products explicitly featured by staff", () => {
+  assert.match(swipe, /featured=true/);
+  assert.match(server, /homeFeatured:Boolean\(options\.homeFeatured\)/);
+  assert.match(server, /is_home_featured/);
+  assert.match(staff, /name="is_home_featured"/);
+  assert.match(staff, /is_home_featured: fields\.has\("is_home_featured"\)/);
+});
+
+test("category marketplace renders one large photo and two supporting photos in a row", () => {
+  assert.match(store, /category-photo-featured/);
+  assert.match(store, /category-photo-pair/);
+  assert.match(swipeStyles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(swipeStyles, /category-photo-featured/);
+});
+
+test("mobile navigation is inset and uses a frosted glass pill", () => {
+  assert.match(swipeStyles, /backdrop-filter:blur\(26px\) saturate\(175%\)/);
+  assert.match(swipeStyles, /width:min\(460px,calc\(100vw - 32px\)\)/);
+  assert.match(swipeStyles, /translateX\(-50%\)/);
+});
+
+test("public and staff branding is steptown", () => {
+  assert.match(index, /steptown/);
+  assert.match(manifest, /"name": "steptown"/);
+  assert.match(staffHtml, /steptown staff workspace/i);
+  assert.doesNotMatch(index.replace(/https:\/\/vitanova-1hfh\.onrender\.com/g, ""), /Vitanova/i);
+  assert.match(index, /og:image.*step-town-logo\.png/);
 });

@@ -89,7 +89,7 @@ export function renderProductCard(product, options = {}) {
           ' decoding="async" draggable="false">';
       }).join("")
     : '<div class="product-image-placeholder" role="img" aria-label="' +
-      escapeHtml(product.name) + ' image unavailable">VITANOVA</div>';
+      escapeHtml(product.name) + ' image unavailable">STEPTOWN</div>';
 
   const dots = images.length > 1
     ? '<div class="product-dots" role="group" aria-label="Choose product photo">' +
@@ -114,8 +114,8 @@ export function renderProductCard(product, options = {}) {
   const unit = product.price_unit || "unit";
   const unitLabel = product.price_unit_label || unit;
   const price = formatPrice(product.price) + (product.price == null ? "" : " per " + unitLabel);
-  const title = escapeHtml(product.name || "Vitanova menu item");
-  const description = escapeHtml(product.description || "Prepared with care by Vitanova.");
+  const title = escapeHtml(product.name || "Steptown menu item");
+  const description = escapeHtml(product.description || "Prepared with care by Steptown.");
   const highlights = [product.description_1, product.description_2, product.description_3]
     .map(value => String(value || "").trim()).filter(Boolean).slice(0, 3);
   const highlightMarkup = highlights.length
