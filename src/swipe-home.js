@@ -78,8 +78,8 @@ let searchTimer = null;
 let activeProduct = null;
 let activeProductLiked = false;
 let activeRatingSelection = 0;
+let activeRatingSummary = { rating_count:0, average_rating:null, user_rating:null };
 const productCache = new Map();
-const PRODUCT_RATINGS_KEY = "steptown-product-ratings-v1";
 let relatedProductsCache = new Map();
 
 function setCategoryMenu(open) {
@@ -202,27 +202,45 @@ function isProductFavourite(product) {
   catch { return false; }
 }
 
-function readProductRating(product) {
-  try {
-    const ratings = JSON.parse(localStorage.getItem(PRODUCT_RATINGS_KEY) || "{}");
-    const rating = Number(ratings[String(product?.id || "")]);
-    return Number.isInteger(rating) && rating >= 1 && rating <= 5 ? rating : 0;
-  } catch {
-    return 0;
-  }
+async function loadProductRatingSummary(product) {
+  const productId = String(product?.id || "");
+  if (!productId) throw new Error("This menu item has no valid product ID.");
+  const response = await fetch("/api/catalog/ratings?product_id=" + encodeURIComponent(productId), {
+    credentials:"same-origin",
+    headers:{Accept:"application/json"},
+    cache:"no-store"
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || "Product ratings could not be loaded.");
+  return {
+    rating_count:Number(payload.rating_count || 0),
+    average_rating:payload.average_rating == null ? null : Number(payload.average_rating),
+    user_rating:payload.user_rating == null ? null : Number(payload.user_rating)
+  };
 }
 
-function saveProductRating(product, value) {
-  const rating = Number(value);
-  if (!product?.id || !Number.isInteger(rating) || rating < 1 || rating > 5) return false;
-  try {
-    const ratings = JSON.parse(localStorage.getItem(PRODUCT_RATINGS_KEY) || "{}");
-    ratings[String(product.id)] = rating;
-    localStorage.setItem(PRODUCT_RATINGS_KEY, JSON.stringify(ratings));
-    return true;
-  } catch {
-    return false;
+function applyProductRatingSummary(summary) {
+  activeRatingSummary = {
+    rating_count:Number(summary?.rating_count || 0),
+    average_rating:summary?.average_rating == null ? null : Number(summary.average_rating),
+    user_rating:summary?.user_rating == null ? null : Number(summary.user_rating)
+  };
+  activeRatingSelection = activeRatingSummary.user_rating || 0;
+  const overlay = document.querySelector("#swipe-product-overlay");
+  const current = overlay?.querySelector("[data-current-rating]");
+  const yourRating = overlay?.querySelector("[data-user-rating]");
+  const trigger = overlay?.querySelector("[data-rate-product]");
+  if (current) {
+    current.textContent = activeRatingSummary.rating_count
+      ? activeRatingSummary.average_rating.toFixed(1) + " / 5 · " + activeRatingSummary.rating_count + (activeRatingSummary.rating_count === 1 ? " rating" : " ratings")
+      : "No ratings yet";
   }
+  if (yourRating) {
+    yourRating.hidden = !activeRatingSummary.user_rating;
+    yourRating.textContent = activeRatingSummary.user_rating ? "Your rating: " + activeRatingSummary.user_rating + "/5" : "";
+  }
+  if (trigger) trigger.textContent = activeRatingSummary.user_rating ? "Edit rating" : "Rate";
+  syncRatingPickerSelection(activeRatingSelection);
 }
 
 function syncRatingPickerSelection(value) {
@@ -231,14 +249,12 @@ function syncRatingPickerSelection(value) {
   if (!picker) return;
   picker.querySelectorAll("[data-set-rating]").forEach(button => {
     const star = Number(button.dataset.setRating);
-    const chosen = star === selected;
-    const filled = selected > 0 && star <= selected;
-    button.classList.toggle("is-selected", filled);
-    button.textContent = filled ? "★" : "☆";
-    button.setAttribute("aria-pressed", String(chosen));
+    button.classList.toggle("is-selected", star <= selected);
+    button.textContent = "★";
+    button.setAttribute("aria-pressed", String(star === selected));
   });
   const label = picker.querySelector("[data-rating-choice-label]");
-  if (label) label.textContent = selected ? selected + "/5 selected" : "Choose 1–5 stars";
+  if (label) label.textContent = selected ? selected + "/5 selected" : "Select 1–5 stars";
   const saveButton = picker.querySelector("[data-save-rating]");
   if (saveButton) saveButton.disabled = selected < 1 || selected > 5;
 }
@@ -314,8 +330,8 @@ function renderProductDetail(product, liked, related) {
   activeProductLiked = Boolean(liked);
   productCache.set(String(product.id), product);
   const image = imageFor(product);
-  const savedRating = readProductRating(product);
-  activeRatingSelection = savedRating;
+  activeRatingSummary = {rating_count:0,average_rating:null,user_rating:null};
+  activeRatingSelection = 0;
   const relatedMarkup = related.length
     ? related.map(relatedCardMarkup).join("")
     : '<p class="swipe-related-empty">More items in this category will appear here.</p>';
@@ -333,13 +349,15 @@ function renderProductDetail(product, liked, related) {
       (product.description ? '<p class="swipe-product-description">' + escapeHtml(product.description) + '</p>' : '') +
       '<div class="swipe-product-info">' +
         '<div><span>Delivery</span><b>Confirm on order</b></div>' +
-        '<div class="swipe-product-rating"><span>Rating <button class="swipe-rate-button" type="button" data-rate-product>' + (savedRating ? 'Change' : 'Rate') + '</button></span>' +
-          '<b data-current-rating aria-live="polite">' + (savedRating ? 'You rated ' + savedRating + '/5' : 'Not rated') + '</b>' +
+        '<div class="swipe-product-rating"><span>Rating <button class="swipe-rate-button" type="button" data-rate-product>Rate</button></span>' +
+          '<b data-current-rating aria-live="polite">Loading ratings…</b>' +
+          '<small class="swipe-your-rating" data-user-rating hidden></small>' +
           '<div class="swipe-rating-picker" data-rating-picker hidden aria-label="Choose your rating">' +
             '<div class="swipe-rating-stars" role="group" aria-label="Select a star rating">' +
-              [1,2,3,4,5].map(value => '<button type="button" data-set-rating="' + value + '" aria-pressed="' + (savedRating === value) + '" class="' + (savedRating >= value ? 'is-selected' : '') + '" aria-label="Rate ' + value + ' out of 5 stars">' + (savedRating >= value ? '★' : '☆') + '</button>').join("") +
+              [1,2,3,4,5].map(value => '<button type="button" data-set-rating="' + value + '" aria-pressed="false" aria-label="Rate ' + value + ' out of 5 stars">★</button>').join("") +
             '</div>' +
-            '<div class="swipe-rating-picker-actions"><span data-rating-choice-label>' + (savedRating ? savedRating + '/5 selected' : 'Choose 1–5 stars') + '</span><button type="button" data-save-rating' + (savedRating ? '' : ' disabled') + '>Save rating</button></div>' +
+            '<div class="swipe-rating-picker-actions"><span data-rating-choice-label>Select 1–5 stars</span><button type="button" data-save-rating disabled>Save rating</button></div>' +
+            '<p class="swipe-rating-error" data-rating-error role="alert" aria-live="polite"></p>' +
           '</div>' +
         '</div>' +
         '<div><span>Category</span><b>' + escapeHtml(categoryFor(product)) + '</b></div>' +
@@ -402,12 +420,18 @@ async function openProductDetail(product, liked) {
     String(item.id) !== String(product.id) && categoryFor(item).toLowerCase() === categoryFor(product).toLowerCase()
   );
   renderProductDetail(product, alreadyLiked, firstRelated);
-  const related = await loadRelatedProducts(product);
+  const [related, ratings] = await Promise.all([
+    loadRelatedProducts(product),
+    loadProductRatingSummary(product).catch(error => ({loadError:error.message,rating_count:0,average_rating:null,user_rating:null}))
+  ]);
   if (activeProduct && String(activeProduct.id) === String(product.id)) {
     const overlay = document.querySelector("#swipe-product-overlay");
     if (overlay) {
       const row = overlay.querySelector(".swipe-related-row");
       if (row) row.innerHTML = related.length ? related.map(relatedCardMarkup).join("") : '<p class="swipe-related-empty">More items in this category will appear here.</p>';
+      applyProductRatingSummary(ratings);
+      const ratingError = overlay.querySelector("[data-rating-error]");
+      if (ratingError && ratings.loadError) ratingError.textContent = ratings.loadError;
     }
   }
 }
@@ -674,14 +698,39 @@ document.addEventListener("click", event => {
   }
   if (event.target.closest("[data-save-rating]") && activeProduct) {
     const rating = activeRatingSelection;
-    if (saveProductRating(activeProduct, rating)) {
-      const current = document.querySelector("#swipe-product-overlay [data-current-rating]");
-      const picker = document.querySelector("#swipe-product-overlay [data-rating-picker]");
-      const trigger = document.querySelector("#swipe-product-overlay [data-rate-product]");
-      if (current) current.textContent = "You rated " + rating + "/5";
-      if (picker) picker.hidden = true;
-      if (trigger) trigger.textContent = "Change";
-    }
+    const button = event.target.closest("[data-save-rating]");
+    const error = document.querySelector("#swipe-product-overlay [data-rating-error]");
+    if (error) error.textContent = "";
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) return;
+    button.disabled = true;
+    button.textContent = "Saving…";
+    void (async () => {
+      try {
+        const response = await apiFetch("/api/catalog/rating", {
+          method:"POST",
+          body:{product_id:activeProduct.id,rating}
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          if (response.status === 401) {
+            if (error) error.innerHTML = 'Sign in to rate this item. <a href="/login?next=%2F">Sign in</a>';
+          } else if (error) {
+            error.textContent = payload.error || "Your rating could not be saved.";
+          }
+          return;
+        }
+        applyProductRatingSummary(payload);
+        const picker = document.querySelector("#swipe-product-overlay [data-rating-picker]");
+        if (picker) picker.hidden = true;
+      } catch (cause) {
+        if (error) error.textContent = cause.message || "Your rating could not be saved.";
+      } finally {
+        if (button.isConnected) {
+          button.textContent = "Save rating";
+          button.disabled = activeRatingSelection < 1 || activeRatingSelection > 5;
+        }
+      }
+    })();
     return;
   }
   if (event.target.closest("[data-detail-buy]") && activeProduct) { orderProduct(activeProduct); return; }
