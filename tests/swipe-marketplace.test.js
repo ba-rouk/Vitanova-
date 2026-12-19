@@ -74,3 +74,32 @@ test("product detail routes receive the light marketplace layout", () => {
   assert.match(swipeStyles, /body\.route-product-detail/);
   assert.match(swipeStyles, /body\.route-product-detail \.product-card/);
 });
+
+
+test("Home swipe feed only loads products explicitly featured by staff", () => {
+  assert.match(swipe, /featured=true/);
+  assert.match(server, /homeFeatured:Boolean\(options\.homeFeatured\)/);
+  assert.match(server, /is_home_featured/);
+  assert.match(staff, /name="is_home_featured"/);
+  assert.match(staff, /is_home_featured: fields\.has\("is_home_featured"\)/);
+});
+
+test("category marketplace renders one large photo and two supporting photos in a row", () => {
+  assert.match(store, /category-photo-featured/);
+  assert.match(store, /category-photo-pair/);
+  assert.match(swipeStyles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(swipeStyles, /category-photo-featured/);
+});
+
+test("mobile navigation is inset and uses a frosted glass pill", () => {
+  assert.match(swipeStyles, /backdrop-filter:blur\(26px\) saturate\(175%\)/);
+  assert.match(swipeStyles, /width:min\(460px,calc\(100vw - 32px\)\)/);
+  assert.match(swipeStyles, /translateX\(-50%\)/);
+});
+
+test("public and staff branding is steptown", () => {
+  assert.match(index, /steptown/);
+  assert.match(manifest, /"name": "steptown"/);
+  assert.match(staffHtml, /steptown staff workspace/i);
+  assert.doesNotMatch(index.replace(/https:\/\/vitanova-1hfh\.onrender\.com/g, ""), /Vitanova/i);
+});
