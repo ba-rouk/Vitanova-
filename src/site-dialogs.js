@@ -4,7 +4,7 @@ function ensureDialog() {
   dialog = document.createElement("dialog");
   dialog.id = "vitanova-action-dialog";
   dialog.className = "vitanova-action-dialog";
-  dialog.innerHTML = '<form class="vitanova-action-card" method="dialog"><p class="vitanova-action-eyebrow">VITANOVA</p><h2 data-dialog-title></h2><p class="vitanova-action-message" data-dialog-message></p><label class="vitanova-action-field" data-dialog-field hidden><span data-dialog-label></span><span data-dialog-control></span></label><div class="vitanova-action-actions"><button type="button" class="vitanova-action-cancel" data-dialog-cancel>Cancel</button><button type="submit" class="vitanova-action-confirm" data-dialog-confirm>OK</button></div></form>';
+  dialog.innerHTML = '<form class="vitanova-action-card" method="dialog"><p class="vitanova-action-eyebrow">STEPTOWN</p><h2 data-dialog-title></h2><p class="vitanova-action-message" data-dialog-message></p><label class="vitanova-action-field" data-dialog-field hidden><span data-dialog-label></span><span data-dialog-control></span></label><div class="vitanova-action-actions"><button type="button" class="vitanova-action-cancel" data-dialog-cancel>Cancel</button><button type="submit" class="vitanova-action-confirm" data-dialog-confirm>OK</button></div></form>';
   document.body.append(dialog);
   dialog.addEventListener("click",event=>{
     if (event.target === dialog) dialog.close("cancel");
