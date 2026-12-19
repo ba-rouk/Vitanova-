@@ -15,7 +15,9 @@ const categoryToggle = document.querySelector("#swipe-category-toggle");
 const categoryLabel = document.querySelector("#swipe-category-label");
 const categoryMenu = document.querySelector("#swipe-category-menu");
 const mobileDock = document.querySelector(".mobile-dock");
-const SWIPE_EXIT_MS = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 420;
+const SWIPE_REDUCED_MOTION = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+const SWIPE_THRESHOLD = 85;
+const SWIPE_EXIT_MS = SWIPE_REDUCED_MOTION ? 0 : 320;
 
 const CATEGORIES = ["All", "Barbeque", "Cake", "Catering"];
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -145,8 +147,8 @@ function renderDeck() {
         (index === 0 ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"') + ' decoding="async" draggable="false">' :
         '<div class="swipe-card-placeholder">steptown</div>') +
       '<div class="swipe-card-vignette"></div>' +
-      '<div class="swipe-card-feedback swipe-card-feedback-pass" aria-hidden="true">×</div>' +
-      '<div class="swipe-card-feedback swipe-card-feedback-match" aria-hidden="true">♥</div>' +
+      '<div class="swipe-card-feedback swipe-card-feedback-pass" aria-hidden="true">SKIP</div>' +
+      '<div class="swipe-card-feedback swipe-card-feedback-match" aria-hidden="true">LIKE</div>' +
       '<div class="swipe-card-caption"><h2>' + escapeHtml(product.name || "Steptown menu item") + '</h2>' +
       (caption ? '<div class="swipe-dish-tags">' + caption + '</div>' : '') +
       '</div></article>';
@@ -427,7 +429,10 @@ function removeTopProduct(direction) {
   const product = visibleHomeProducts[0];
   const card = deck?.querySelector(".swipe-card--top");
   swipeBusy = true;
-  if (card) card.classList.add(direction === "like" ? "swipe-card-leave-right" : "swipe-card-leave-left");
+  if (card) {
+    card.classList.add(direction === "like" ? "swipe-card-leave-right" : "swipe-card-leave-left");
+    card.setAttribute("aria-hidden", "true");
+  }
   window.setTimeout(() => {
     visibleHomeProducts = [...visibleHomeProducts.slice(1), product];
     renderDeck();
@@ -440,45 +445,102 @@ function bindSwipeGestures() {
   if (!deck) return;
   let gesture = null;
 
+  const setStackProgress = progress => {
+    const layer1 = deck.querySelector(".swipe-card--layer-1");
+    const layer2 = deck.querySelector(".swipe-card--layer-2");
+    if (layer1) {
+      layer1.style.width = (93 + 7 * progress).toFixed(2) + "%";
+      layer1.style.top = (18 * (1 - progress)).toFixed(2) + "px";
+      layer1.style.transform = "translateX(-50%)";
+    }
+    if (layer2) {
+      layer2.style.width = (86 + 7 * progress).toFixed(2) + "%";
+      layer2.style.top = (36 - 18 * progress).toFixed(2) + "px";
+      layer2.style.transform = "translateX(-50%)";
+    }
+  };
+
+  const resetStackProgress = () => {
+    deck.querySelectorAll(".swipe-card--layer-1, .swipe-card--layer-2").forEach(card => {
+      card.style.removeProperty("width");
+      card.style.removeProperty("top");
+      card.style.removeProperty("transform");
+    });
+  };
+
+  const resetCardDrag = card => {
+    if (!card) return;
+    card.style.removeProperty("--swipe-dx");
+    card.style.removeProperty("--swipe-dy");
+    card.style.removeProperty("--swipe-rotation");
+    card.style.removeProperty("--swipe-feedback-opacity");
+    card.querySelectorAll(".swipe-card-feedback").forEach(node => {
+      node.classList.remove("is-visible");
+    });
+  };
+
   deck.addEventListener("pointerdown", event => {
     const card = event.target.closest(".swipe-card--top");
     if (!card || event.target.closest("a,button")) return;
-    gesture = { card, startX:event.clientX, startY:event.clientY, dx:0, dy:0, horizontal:false };
+    gesture = {
+      card,
+      pointerId:event.pointerId,
+      startX:event.clientX,
+      startY:event.clientY,
+      dx:0,
+      dy:0,
+      horizontal:false
+    };
     card.setPointerCapture?.(event.pointerId);
   });
 
   deck.addEventListener("pointermove", event => {
-    if (!gesture) return;
+    if (!gesture || event.pointerId !== gesture.pointerId) return;
     gesture.dx = event.clientX - gesture.startX;
     gesture.dy = event.clientY - gesture.startY;
     if (Math.abs(gesture.dx) > 10 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15) {
       gesture.horizontal = true;
+      event.preventDefault();
       gesture.card.classList.add("is-dragging");
-      const rotation = Math.max(-14, Math.min(14, gesture.dx / 18));
-      gesture.card.style.transform = "translate3d(" + gesture.dx + "px, " + (gesture.dy * .12) + "px, 0) rotate(" + rotation + "deg)";
+
+      const rotation = Math.max(-22, Math.min(22, gesture.dx * .055));
+      gesture.card.style.setProperty("--swipe-dx", gesture.dx + "px");
+      gesture.card.style.setProperty("--swipe-dy", (gesture.dy * .12) + "px");
+      gesture.card.style.setProperty("--swipe-rotation", rotation.toFixed(2) + "deg");
+
+      const absoluteDelta = Math.abs(gesture.dx);
+      const progress = Math.min(1, absoluteDelta / 140);
+      const feedbackOpacity = Math.max(0, Math.min(1, (absoluteDelta - 30) / 80));
       const pass = gesture.card.querySelector(".swipe-card-feedback-pass");
       const like = gesture.card.querySelector(".swipe-card-feedback-match");
-      const amount = Math.min(1, Math.abs(gesture.dx) / 90);
-      if (pass) pass.classList.toggle("is-visible", gesture.dx < -18);
-      if (like) like.classList.toggle("is-visible", gesture.dx > 18);
-      gesture.card.style.setProperty("--swipe-progress", String(amount));
+
+      gesture.card.style.setProperty("--swipe-feedback-opacity", feedbackOpacity.toFixed(3));
+      if (pass) pass.classList.toggle("is-visible", gesture.dx < -30);
+      if (like) like.classList.toggle("is-visible", gesture.dx > 30);
+      setStackProgress(progress);
     }
   });
 
-  const finish = () => {
+  const finish = (cancelled = false) => {
     if (!gesture) return;
     const current = gesture;
     gesture = null;
     current.card.classList.remove("is-dragging");
-    if (current.horizontal && current.dx >= 90) removeTopProduct("like");
-    else if (current.horizontal && current.dx <= -90) removeTopProduct("pass");
-    else {
-      current.card.style.transform = "";
-      current.card.querySelectorAll(".swipe-card-feedback").forEach(node => node.classList.remove("is-visible"));
+
+    if (!cancelled && current.horizontal && current.dx >= SWIPE_THRESHOLD) {
+      setStackProgress(1);
+      removeTopProduct("like");
+    } else if (!cancelled && current.horizontal && current.dx <= -SWIPE_THRESHOLD) {
+      setStackProgress(1);
+      removeTopProduct("pass");
+    } else {
+      resetStackProgress();
+      resetCardDrag(current.card);
     }
   };
-  deck.addEventListener("pointerup", finish);
-  deck.addEventListener("pointercancel", finish);
+
+  deck.addEventListener("pointerup", () => finish(false));
+  deck.addEventListener("pointercancel", () => finish(true));
 }
 
 function dockRouteForPath() {
