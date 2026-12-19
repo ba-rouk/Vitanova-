@@ -491,6 +491,20 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       toast._stepTimer = setTimeout(() => toast.classList.remove("is-visible"),2400);
     }
   });
+  categoryShowcase.addEventListener("click", event => {
+    const favourite = event.target.closest("[data-category-featured-favourite]");
+    if (!favourite) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const id = String(favourite.dataset.categoryFeaturedFavourite || "");
+    if (!id) return;
+    const saved = readFavouriteIds();
+    const next = saved.includes(id) ? saved.filter(value => value !== id) : [...saved, id];
+    writeFavouriteIds(next);
+    void syncFavouriteAccount(next);
+    renderProducts();
+  });
+
   if (searchInput) searchInput.addEventListener("input", () => {
     menuSearch = searchInput.value.trim();
     if (searchTimer) clearTimeout(searchTimer);
