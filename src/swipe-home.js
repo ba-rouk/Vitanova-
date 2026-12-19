@@ -12,9 +12,9 @@ const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character =>
 
 function imageFor(product) {
   const first = Array.isArray(product?.images) ? product.images[0] : null;
-  const candidate = (typeof first === "string" ? first : first?.url) ||
+  const candidate = product?.image_url ||
     (Array.isArray(product?.image_urls) ? product.image_urls[0] : "") ||
-    product?.image_url || "";
+    (typeof first === "string" ? first : first?.url) || "";
   try {
     const url = new URL(String(candidate), window.location.origin);
     return ["https:", "http:"].includes(url.protocol) ? url.href : "";
@@ -76,8 +76,8 @@ function renderDeck() {
         '<div class="swipe-card-placeholder">VITANOVA</div>') +
       '<div class="swipe-card-vignette"></div>' +
       '<div class="swipe-card-topline"><span>' + escapeHtml(categoryFor(product)) + '</span><b>' + escapeHtml(price) + '</b></div>' +
-      '<div class="swipe-card-feedback swipe-card-feedback-pass">PASS</div>' +
-      '<div class="swipe-card-feedback swipe-card-feedback-match">MATCH ♥</div>' +
+      '<div class="swipe-card-feedback swipe-card-feedback-pass" aria-hidden="true">×</div>' +
+      '<div class="swipe-card-feedback swipe-card-feedback-match" aria-hidden="true">♥</div>' +
       '<div class="swipe-card-caption"><h2>' + escapeHtml(product.name || "Vitanova menu item") + '</h2>' +
       (product.description ? '<p>' + escapeHtml(product.description) + '</p>' : '') +
       (caption ? '<div class="swipe-dish-tags">' + caption + '</div>' : '') +
