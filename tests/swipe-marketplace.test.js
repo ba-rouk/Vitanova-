@@ -108,13 +108,14 @@ test("public and staff branding is steptown", () => {
 });
 
 
-test("Steptown Home uses the category dropdown and renders a six-card staircase", () => {
+test("Steptown Home uses the category dropdown and renders the three-card phone stack", () => {
   assert.match(index, /id="swipe-category-toggle"/);
   assert.match(index, /data-home-category="Catering"/);
   assert.match(index, /data-home-category="Barbeque"/);
   assert.match(index, /data-home-category="Cakes"/);
-  assert.match(swipe, /visibleHomeProducts\.slice\(0, 6\)/);
+  assert.match(swipe, /visibleHomeProducts\.slice\(0, 3\)/);
   assert.match(swipe, /swipe-card--layer-/);
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-card--layer-2/);
   assert.match(swipe, /ArrowLeft/);
   assert.match(swipe, /ArrowRight/);
 });
@@ -144,4 +145,23 @@ test("Home dropdown filters the staff-featured product set without replacing the
   assert.match(swipe, /activeCategory = CATEGORIES\.includes/);
   assert.match(swipeStyles, /swipe-category-menu/);
   assert.match(swipeStyles, /translateY\(102%\)/);
+});
+
+
+test("Home quick navigation is icon-only and retains accessible control names", () => {
+  const dock = index.match(/<nav class="mobile-dock"[\s\S]*?<\/nav>/)?.[0] || "";
+  assert.doesNotMatch(dock, /<small>/);
+  for (const label of ["Home", "Category", "Open cart", "Search products", "Profile"]) {
+    assert.ok(dock.includes('aria-label="' + label + '"'), "missing accessible label: " + label);
+  }
+  assert.match(swipeStyles, /background:rgba\(92,54,60,\.42\)/);
+  assert.match(swipeStyles, /border-radius:44px/);
+});
+
+test("liked product detail offers a saved personal rating and rounded similar-product cards", () => {
+  assert.match(swipe, /data-rate-product/);
+  assert.match(swipe, /data-set-rating/);
+  assert.match(swipe, /steptown-product-ratings-v1/);
+  assert.match(swipe, /You rated /);
+  assert.match(swipeStyles, /\.swipe-related-card[\s\S]*border-radius:22px/);
 });
