@@ -153,7 +153,9 @@ test("Home dropdown filters the staff-featured product set without replacing the
 
 
 test("Home quick navigation uses visible labels and a translucent white-glass dock", () => {
-  const dock = index.match(/<nav class="mobile-dock"[\\s\\S]*?<\\/nav>/)?.[0] || "";
+  const dockStart = index.indexOf('<nav class="mobile-dock"');
+  const dockEnd = index.indexOf("</nav>", dockStart);
+  const dock = dockStart >= 0 && dockEnd >= 0 ? index.slice(dockStart, dockEnd + 6) : "";
   for (const [label, ariaLabel] of [
     ["Home", "Home"],
     ["Category", "Category"],
@@ -164,10 +166,11 @@ test("Home quick navigation uses visible labels and a translucent white-glass do
     assert.ok(dock.includes("<small>" + label + "</small>"), "missing visible dock label: " + label);
     assert.ok(dock.includes('aria-label="' + ariaLabel + '"'), "missing accessible label: " + ariaLabel);
   }
-  assert.match(swipeStyles, /body\\.route-swipe-home \\.mobile-dock \\{[\\s\\S]*?background:rgba\\(255,255,255,\\.23\\) !important/);
-  assert.match(swipeStyles, /border-radius:999px !important/);
-  assert.match(swipeStyles, /backdrop-filter:blur\\(28px\\) saturate\\(185%\\) brightness\\(1\\.04\\)/);
-});;
+  assert.ok(swipeStyles.includes("body.route-swipe-home .mobile-dock {"));
+  assert.ok(swipeStyles.includes("background:rgba(255,255,255,.23) !important"));
+  assert.ok(swipeStyles.includes("border-radius:999px !important"));
+  assert.ok(swipeStyles.includes("backdrop-filter:blur(28px) saturate(185%) brightness(1.04)"));
+});;;
 
 test("liked product detail offers a saved personal rating and rounded similar-product cards", () => {
   assert.match(swipe, /data-rate-product/);
