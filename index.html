@@ -84,35 +84,32 @@
   </div>
 
   <main>
-    <section class="swipe-home" id="swipe-home" aria-label="Discover food on steptown">
+    <section class="swipe-home" id="swipe-home" aria-label="Discover food on steptown by swiping">
       <div class="swipe-home-shell">
         <div class="swipe-home-topbar">
-          <a class="swipe-wordmark" href="/" aria-label="steptown home">steptown<span>.</span></a>
+          <a class="swipe-wordmark" href="/" aria-label="steptown home">steptown</a>
           <div class="swipe-home-tools">
-            <button type="button" class="swipe-search-button" data-open-search aria-label="Search products" title="Search products">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
-            </button>
-            <a class="swipe-order-button" href="/categories">Order</a>
-            <a class="swipe-category-button" href="/categories">Categories <span aria-hidden="true">↗</span></a>
+            <div class="swipe-category-control" id="swipe-category-control">
+              <button type="button" class="swipe-category-button" id="swipe-category-toggle" aria-label="Order in: All" aria-haspopup="true" aria-expanded="false" aria-controls="swipe-category-menu">
+                <span id="swipe-category-label">All</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"></path></svg>
+              </button>
+              <div class="swipe-category-menu" id="swipe-category-menu" role="group" aria-label="Filter featured food by category" hidden>
+                <button type="button" data-home-category="All" class="is-selected" aria-pressed="true">All</button>
+                <button type="button" data-home-category="Catering" aria-pressed="false">Catering</button>
+                <button type="button" data-home-category="Barbeque" aria-pressed="false">Barbeque</button>
+                <button type="button" data-home-category="Cakes" aria-pressed="false">Cakes</button>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="swipe-home-intro">
-          <p>DISCOVER YOUR NEXT FAVOURITE</p>
-          <h1>What are you craving?</h1>
-          <span>Swipe left to pass · right to match</span>
         </div>
         <div class="swipe-deck" id="swipe-deck" aria-live="polite">
           <p class="swipe-deck-status">Loading the steptown menu…</p>
         </div>
-        <div class="swipe-controls" id="swipe-controls" hidden>
-          <button type="button" class="swipe-control swipe-control-pass" data-swipe-pass aria-label="Pass on this product" title="Pass">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
-          </button>
-          <button type="button" class="swipe-control swipe-control-match" data-swipe-match aria-label="Match with this product" title="Match">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.7Z"></path></svg>
-          </button>
-        </div>
-        <p class="swipe-home-hint" id="swipe-home-hint">Keep swiping to discover more from steptown</p>
+        <p class="swipe-home-hint" id="swipe-home-hint">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 11V5a2 2 0 0 1 4 0v6-2a2 2 0 0 1 4 0v3-1a2 2 0 0 1 4 0v4c0 3-2 5-5 5h-3c-2 0-3.5-.8-4.5-2L4 13a1.8 1.8 0 0 1 2.8-2.2L8 12"></path></svg>
+          <span>Keep swiping</span>
+        </p>
       </div>
     </section>
 
