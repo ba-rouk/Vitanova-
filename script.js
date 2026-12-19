@@ -52,7 +52,6 @@ import { supabase, supabaseConfigured } from "./src/supabase.js";
   const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
   const activeDockRoute = currentPath === "/" ? "home"
     : currentPath.startsWith("/categories") ? "categories"
-    : currentPath.startsWith("/gallery") ? "gallery"
     : currentPath.startsWith("/cart") ? "cart"
     : currentPath.startsWith("/profile") || currentPath.startsWith("/account") || currentPath === "/login" || currentPath === "/register" ? "profile"
     : "";
