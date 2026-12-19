@@ -16,6 +16,8 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   const productHeading = document.querySelector("#product-heading");
   const categoryFilterRow = document.querySelector("#category-filter-row");
   const searchInput = document.querySelector("#menu-search");
+  const initialSearch = new URLSearchParams(window.location.search).get("q") || "";
+  if (searchInput && initialSearch) searchInput.value = initialSearch;
   const mobileCartOpen = document.querySelector(".mobile-dock-cart");
   const cartCount = document.querySelector("#mobile-cart-count");
 
@@ -24,8 +26,8 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   let categories = [];
   let products = [];
   const pathname = decodeURIComponent(window.location.pathname.replace(/\/+$/, "") || "/");
+  if (pathname === "/gallery") { window.location.replace("/categories"); return; }
   const categoryRoute = pathname === "/categories" || pathname.startsWith("/categories/");
-  const galleryRoute = pathname === "/gallery";
   const categorySlug = categoryRoute && pathname.startsWith("/categories/") ? pathname.split("/").filter(Boolean).at(-1) : "";
   if (pathname === "/cart" || pathname === "/order" || pathname === "/order/confirmation") return;
   let selectedCategory = "all";
@@ -132,7 +134,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     const search = searchInput ? searchInput.value.trim().toLowerCase() : "";
     return products.filter((product) => {
       const inCategory = selectedCategory === "all" || product.category_id === selectedCategory;
-      const text = (product.name + " " + (product.description || "") + " " + categoryName(product.category_id)).toLowerCase();
+      const text = [product.name, product.description, product.description_1, product.description_2, product.description_3, categoryName(product.category_id)].filter(Boolean).join(" ").toLowerCase();
       return inCategory && (!search || text.includes(search));
     });
   }
@@ -221,6 +223,9 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       slug: String(product.slug || ""),
       name: String(product.name || "Menu item"),
       description: String(product.description || ""),
+      description_1: String(product.description_1 || ""),
+      description_2: String(product.description_2 || ""),
+      description_3: String(product.description_3 || ""),
       category_name: categoryName(product.category_id),
       price: Number.isFinite(price) ? price : null,
       price_unit: String(product.price_unit || "unit"),
@@ -245,7 +250,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   const menuCacheKey = "vitanova-menu-v2:" + (categorySlug || "all");
   let menuOffset = 0;
   let menuHasMore = false;
-  let menuSearch = "";
+  let menuSearch = initialSearch.trim();
   let menuLoadingMore = false;
   let searchTimer = null;
 
@@ -373,7 +378,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     try {
       // Hydrate from the server cache in the background while embedded or
       // last-known products remain visible and interactive.
-      await fetchMenuPage(0, "", false);
+      await fetchMenuPage(0, menuSearch, false);
     } catch (error) {
       console.error("Vitanova catalogue refresh failed:", error);
       if (!products.length) {
