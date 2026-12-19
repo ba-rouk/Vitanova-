@@ -875,3 +875,53 @@ body.staff-page-body,
   color:#c4efce;
   font-size:11px;
 }
+
+
+/* Password visibility controls for staff login, staff setup and secure prompts. */
+.staff-password-control,
+.vitanova-password-control {
+  position:relative;
+  display:flex;
+  align-items:center;
+  width:100%;
+  min-width:0;
+}
+.staff-password-control input,
+.vitanova-password-control input { padding-right:52px !important; }
+.staff-password-toggle,
+.vitanova-password-toggle {
+  position:absolute;
+  top:50%;
+  right:6px;
+  display:grid;
+  place-items:center;
+  width:36px;
+  height:36px;
+  padding:8px;
+  border:0;
+  border-radius:8px;
+  color:#d7c6b7;
+  background:transparent;
+  transform:translateY(-50%);
+  cursor:pointer;
+}
+.staff-password-toggle svg,
+.vitanova-password-toggle svg {
+  display:block;
+  width:19px;
+  height:19px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.staff-password-toggle.is-visible,
+.vitanova-password-toggle.is-visible {
+  color:#f0bf8f;
+  background:rgba(240,191,143,.1);
+}
+.vitanova-action-field [data-dialog-control] { display:block; min-width:0; }
+.vitanova-action-field .vitanova-password-control input { width:100%; min-width:0; }
+.vitanova-password-toggle { color:#64748b; }
+.vitanova-password-toggle.is-visible { color:#059669; background:rgba(5,150,105,.08); }

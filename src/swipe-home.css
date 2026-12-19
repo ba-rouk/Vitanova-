@@ -5274,3 +5274,344 @@ body.route-swipe-home .swipe-home-hint {
     margin:12px auto 0 !important;
   }
 }
+
+
+/* Mobile quick navigation: larger independent glass touch targets. */
+@media (max-width:720px) {
+  body.route-swipe-home .mobile-dock,
+  body.route-categories .mobile-dock,
+  body.route-cart .mobile-dock,
+  body.route-order .mobile-dock,
+  body.route-confirmation .mobile-dock,
+  body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock,
+  body.route-product-detail .mobile-dock {
+    gap:8px !important;
+  }
+  body.route-swipe-home .mobile-dock > a,
+  body.route-swipe-home .mobile-dock > button,
+  body.route-categories .mobile-dock > a,
+  body.route-categories .mobile-dock > button,
+  body.route-cart .mobile-dock > a,
+  body.route-cart .mobile-dock > button,
+  body.route-order .mobile-dock > a,
+  body.route-order .mobile-dock > button,
+  body.route-confirmation .mobile-dock > a,
+  body.route-confirmation .mobile-dock > button,
+  body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock > a,
+  body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock > button,
+  body.route-product-detail .mobile-dock > a,
+  body.route-product-detail .mobile-dock > button {
+    flex-basis:54px !important;
+    width:54px !important;
+    min-width:54px !important;
+    max-width:54px !important;
+    height:54px !important;
+    min-height:54px !important;
+  }
+  body.route-swipe-home .mobile-dock .dock-icon,
+  body.route-categories .mobile-dock .dock-icon,
+  body.route-cart .mobile-dock .dock-icon,
+  body.route-order .mobile-dock .dock-icon,
+  body.route-confirmation .mobile-dock .dock-icon,
+  body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock .dock-icon,
+  body.route-product-detail .mobile-dock .dock-icon {
+    width:24px !important;
+    height:24px !important;
+    flex-basis:24px !important;
+  }
+  body.route-swipe-home .mobile-dock > .dock-active,
+  body.route-categories .mobile-dock > .dock-active,
+  body.route-cart .mobile-dock > .dock-active,
+  body.route-order .mobile-dock > .dock-active,
+  body.route-confirmation .mobile-dock > .dock-active,
+  body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock > .dock-active,
+  body.route-product-detail .mobile-dock > .dock-active {
+    flex-basis:120px !important;
+    width:120px !important;
+    min-width:120px !important;
+    max-width:120px !important;
+    height:54px !important;
+    min-height:54px !important;
+  }
+}
+@media (max-width:380px) {
+  body.route-swipe-home .mobile-dock,
+  body.route-categories .mobile-dock,
+  body.route-cart .mobile-dock,
+  body.route-order .mobile-dock,
+  body.route-confirmation .mobile-dock,
+  body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock,
+  body.route-product-detail .mobile-dock { gap:5px !important; }
+  body.route-swipe-home .mobile-dock > a,
+  body.route-swipe-home .mobile-dock > button,
+  body.route-categories .mobile-dock > a,
+  body.route-categories .mobile-dock > button,
+  body.route-cart .mobile-dock > a,
+  body.route-cart .mobile-dock > button,
+  body.route-order .mobile-dock > a,
+  body.route-order .mobile-dock > button,
+  body.route-confirmation .mobile-dock > a,
+  body.route-confirmation .mobile-dock > button,
+  body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock > a,
+  body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock > button,
+  body.route-product-detail .mobile-dock > a,
+  body.route-product-detail .mobile-dock > button {
+    flex-basis:50px !important;
+    width:50px !important;
+    min-width:50px !important;
+    max-width:50px !important;
+    height:50px !important;
+    min-height:50px !important;
+  }
+  body.route-swipe-home .mobile-dock > .dock-active,
+  body.route-categories .mobile-dock > .dock-active,
+  body.route-cart .mobile-dock > .dock-active,
+  body.route-order .mobile-dock > .dock-active,
+  body.route-confirmation .mobile-dock > .dock-active,
+  body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock > .dock-active,
+  body.route-product-detail .mobile-dock > .dock-active {
+    flex-basis:108px !important;
+    width:108px !important;
+    min-width:108px !important;
+    max-width:108px !important;
+    height:50px !important;
+    min-height:50px !important;
+  }
+}
+
+/* Keep the swipe hint centered in the gap between the deck and floating dock. */
+body.route-swipe-home .swipe-home-shell {
+  grid-template-rows:48px minmax(0,1fr) 108px !important;
+}
+body.route-swipe-home .swipe-home-hint {
+  grid-row:3 !important;
+  align-self:center !important;
+  justify-self:center !important;
+  margin:0 auto !important;
+  transform:none !important;
+}
+@media (max-height:680px) {
+  body.route-swipe-home .swipe-home-shell {
+    grid-template-rows:48px minmax(0,1fr) 84px !important;
+  }
+  body.route-swipe-home .swipe-home-hint { margin:0 auto !important; }
+}
+
+/* Compact five-star rating picker. Unselected stars remain neutral grey. */
+#swipe-product-overlay .swipe-rating-picker:not([hidden]) {
+  gap:7px;
+  padding:9px 10px;
+  border-radius:13px;
+  background:rgba(255,255,255,.075);
+}
+#swipe-product-overlay .swipe-rating-stars { gap:3px; }
+#swipe-product-overlay .swipe-rating-stars button {
+  width:29px;
+  height:29px;
+  border:0;
+  border-radius:7px;
+  color:#9ca3af;
+  background:transparent;
+  font-size:21px;
+  line-height:1;
+  box-shadow:none;
+}
+#swipe-product-overlay .swipe-rating-stars button.is-selected {
+  color:#f4b740;
+  background:rgba(244,183,64,.1);
+}
+#swipe-product-overlay .swipe-rating-picker-actions { justify-content:space-between; }
+#swipe-product-overlay .swipe-rating-error {
+  margin:0;
+  color:#fca5a5;
+  font:500 11px/1.45 Inter,system-ui,sans-serif;
+}
+#swipe-product-overlay .swipe-rating-error:empty { display:none; }
+#swipe-product-overlay .swipe-your-rating {
+  display:block;
+  margin-top:4px;
+  color:rgba(255,255,255,.62);
+  font:600 10px/1.4 Inter,system-ui,sans-serif;
+}
+#swipe-product-overlay .swipe-your-rating[hidden] { display:none !important; }
+
+/* Login and registration are deliberately plain, focused account screens. */
+body.route-auth-login,
+body.route-auth-register {
+  min-height:100dvh !important;
+  padding:0 !important;
+  background:#f7f8fa !important;
+}
+body.route-auth-login .site-header,
+body.route-auth-register .site-header,
+body.route-auth-login .mobile-dock,
+body.route-auth-register .mobile-dock,
+body.route-auth-login > footer,
+body.route-auth-register > footer {
+  display:none !important;
+}
+body.route-auth-login > main#customer-account,
+body.route-auth-register > main#customer-account {
+  display:grid !important;
+  place-items:center;
+  width:100% !important;
+  min-height:100dvh !important;
+  margin:0 !important;
+  padding:28px 18px !important;
+  background:#f7f8fa !important;
+}
+body.route-auth-login .customer-auth,
+body.route-auth-register .customer-auth {
+  display:grid;
+  place-items:center;
+  width:min(390px,100%);
+  min-height:0;
+  margin:0 auto;
+  padding:0;
+}
+body.route-auth-login .customer-auth-card,
+body.route-auth-register .customer-auth-card {
+  width:100% !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  color:#171717 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+body.route-auth-login .customer-kicker,
+body.route-auth-register .customer-kicker,
+body.route-auth-login .customer-intro,
+body.route-auth-register .customer-intro,
+body.route-auth-login .customer-divider,
+body.route-auth-register .customer-divider {
+  display:none !important;
+}
+body.route-auth-login .customer-auth-card h1,
+body.route-auth-register .customer-auth-card h1 {
+  margin:0 0 24px !important;
+  color:#111827 !important;
+  font:750 27px/1.15 Inter,system-ui,sans-serif !important;
+  letter-spacing:-.6px;
+}
+body.route-auth-login .customer-auth-card form,
+body.route-auth-register .customer-auth-card form {
+  display:grid;
+  gap:15px;
+}
+body.route-auth-login .customer-auth-card label,
+body.route-auth-register .customer-auth-card label {
+  display:grid;
+  gap:7px;
+  color:#374151 !important;
+  font:600 12px/1.35 Inter,system-ui,sans-serif;
+}
+body.route-auth-login .customer-auth-card input,
+body.route-auth-register .customer-auth-card input {
+  min-height:48px;
+  padding:12px 14px;
+  border:1px solid #d1d5db !important;
+  border-radius:10px !important;
+  color:#111827 !important;
+  background:#fff !important;
+  font:400 14px/1.4 Inter,system-ui,sans-serif;
+}
+body.route-auth-login .customer-auth-card input::placeholder,
+body.route-auth-register .customer-auth-card input::placeholder { color:#9ca3af !important; }
+body.route-auth-login .customer-auth-card input:focus,
+body.route-auth-register .customer-auth-card input:focus {
+  outline:0 !important;
+  border-color:#10b981 !important;
+  box-shadow:0 0 0 3px rgba(16,185,129,.12) !important;
+}
+body.route-auth-login .customer-password-wrap,
+body.route-auth-register .customer-password-wrap { width:100%; }
+body.route-auth-login .customer-password-wrap input,
+body.route-auth-register .customer-password-wrap input { padding-right:48px !important; }
+body.route-auth-login .customer-password-toggle,
+body.route-auth-register .customer-password-toggle {
+  right:6px;
+  width:36px;
+  height:36px;
+  padding:8px;
+  color:#6b7280 !important;
+  background:transparent !important;
+  transform:translateY(-50%);
+}
+body.route-auth-login .customer-password-toggle.is-visible,
+body.route-auth-register .customer-password-toggle.is-visible { color:#059669 !important; }
+body.route-auth-login .customer-password-toggle svg,
+body.route-auth-register .customer-password-toggle svg {
+  width:19px;
+  height:19px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+body.route-auth-login .customer-submit,
+body.route-auth-register .customer-submit {
+  min-height:48px;
+  margin:0 !important;
+  border:0 !important;
+  border-radius:10px !important;
+  color:#fff !important;
+  background:#059669 !important;
+  font:700 14px/1 Inter,system-ui,sans-serif;
+}
+body.route-auth-login .customer-google,
+body.route-auth-register .customer-google {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  min-height:48px;
+  margin:12px 0 0 !important;
+  padding:0 16px;
+  border:1px solid #d1d5db !important;
+  border-radius:10px !important;
+  color:#1f2937 !important;
+  background:#fff !important;
+  text-decoration:none;
+  font:650 13px/1 Inter,system-ui,sans-serif;
+}
+body.route-auth-login .customer-google span,
+body.route-auth-register .customer-google span { color:#1f2937 !important; }
+body.route-auth-login .customer-google-mark,
+body.route-auth-register .customer-google-mark {
+  display:block;
+  flex:0 0 20px;
+  width:20px;
+  height:20px;
+  border-radius:0 !important;
+  color:inherit;
+  background:transparent !important;
+}
+body.route-auth-login .customer-auth-links,
+body.route-auth-register .customer-auth-links {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:18px;
+  margin:19px 0 0 !important;
+  color:#6b7280 !important;
+  font:500 12px/1.4 Inter,system-ui,sans-serif;
+  text-align:center;
+}
+body.route-auth-login .customer-auth-links a,
+body.route-auth-register .customer-auth-links a {
+  color:#047857 !important;
+  font-weight:650;
+  text-decoration:none;
+}
+body.route-auth-login .customer-error,
+body.route-auth-register .customer-error {
+  min-height:0;
+  margin:0;
+  color:#b91c1c !important;
+  font:500 12px/1.4 Inter,system-ui,sans-serif;
+}

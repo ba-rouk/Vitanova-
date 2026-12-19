@@ -1,5 +1,6 @@
 import "../customer.css";
 import { apiFetch } from "./api.js";
+import { supabase, supabaseConfigured } from "./supabase.js";
 import { renderProductCard } from "./product-card.js";
 import { bindProductGallery, flashCartButton, showProductToast } from "./product-gallery.js";
 import { GUEST_CART_STORAGE_KEY, LEGACY_GUEST_CART_STORAGE_KEYS } from "./cart-config.js";
@@ -11,6 +12,8 @@ const isAuthRoute = ["/login","/register","/profile","/profile/orders","/profile
 
 if (isAuthRoute) {
   document.body.classList.add("route-customer-page");
+  if (route === "/login") document.body.classList.add("route-auth-login");
+  if (route === "/register") document.body.classList.add("route-auth-register");
   const nextParam = new URLSearchParams(window.location.search).get("next");
   const safeNext = typeof nextParam === "string" &&
     nextParam.startsWith("/") &&
@@ -33,76 +36,98 @@ if (isAuthRoute) {
 
   const errorFromQuery = new URLSearchParams(window.location.search).get("error");
   const authError = errorFromQuery
-    ? "Google sign-in could not be completed. Please try again or use your phone number."
+    ? "Google sign-in could not be completed. Please try again or use your email and password."
     : "";
 
   const passwordField = (label, autocomplete = "current-password", minLength = 8) =>
     '<label class="customer-field"><span>' + label + '</span><span class="customer-password-wrap"><input name="password" type="password" minlength="' + minLength + '" maxlength="128" required autocomplete="' + autocomplete + '" placeholder="At least ' + minLength + ' characters"><button class="customer-password-toggle" type="button" data-toggle-password aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.8"></circle></svg></button></span></label>';
 
   function wirePasswordToggles(root) {
+    const eye = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.8"></circle></svg>';
+    const eyeOff = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 5.7A10.7 10.7 0 0 1 12 5.6c6.1 0 9.5 6.4 9.5 6.4a16 16 0 0 1-3.1 3.8"></path><path d="M6.2 6.8C3.9 8.3 2.5 12 2.5 12s3.4 6.4 9.5 6.4c1.4 0 2.6-.3 3.7-.8"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path></svg>';
     root.querySelectorAll("[data-toggle-password]").forEach((button) => {
       button.addEventListener("click", () => {
         const input = button.parentElement.querySelector("input");
+        if (!input) return;
         const show = input.type === "password";
         input.type = show ? "text" : "password";
         button.setAttribute("aria-label", show ? "Hide password" : "Show password");
         button.title = show ? "Hide password" : "Show password";
         button.classList.toggle("is-visible", show);
+        button.innerHTML = show ? eyeOff : eye;
       });
     });
   }
 
+  let syncedServerAccessToken = "";
+  let sessionSyncQueue = Promise.resolve();
+  async function syncCustomerSession(session, redirectAfterSync = false) {
+    if (!session?.access_token || !session?.refresh_token) return false;
+    sessionSyncQueue = sessionSyncQueue.catch(() => {}).then(async () => {
+      if (syncedServerAccessToken !== session.access_token) {
+        const metadata = session.user?.user_metadata || {};
+        const response = await apiFetch("/api/auth/session", {
+          method: "POST",
+          body: {
+            access_token: session.access_token,
+            refresh_token: session.refresh_token,
+            expires_at: session.expires_at || Math.floor(Date.now() / 1000 + Number(session.expires_in || 3600)),
+            username: metadata.username || metadata.name || metadata.full_name || "",
+            phone: metadata.phone || session.user?.phone || ""
+          }
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "Your account session could not be saved.");
+        syncedServerAccessToken = session.access_token;
+      }
+      if (redirectAfterSync && (route === "/login" || route === "/register")) {
+        window.location.assign(safeNext);
+      }
+      return true;
+    });
+    return sessionSyncQueue;
+  }
+
+  if (supabaseConfigured && supabase) {
+    supabase.auth.onAuthStateChange((event, session) => {
+      if (!session?.access_token || !["INITIAL_SESSION", "SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event)) return;
+      Promise.resolve().then(() =>
+        syncCustomerSession(session, route === "/login" || route === "/register")
+      ).catch(error => console.warn("Customer session sync:", error.message));
+    });
+  }
+
   function shell(content, kicker = "STEPTOWN ACCOUNT") {
-    app.innerHTML = '<section class="customer-auth"><div class="customer-auth-card"><p class="customer-kicker">' + kicker + '</p>' + content + '</div></section>';
+    app.innerHTML = '<section class="customer-auth"><div class="customer-auth-card">' + (kicker ? '<p class="customer-kicker">' + kicker + '</p>' : "") + content + '</div></section>';
     app.focus({ preventScroll: true });
   }
 
   function authForm(mode, message = "") {
     const registering = mode === "register";
-    const fields =
-      (registering ? '<label class="customer-field"><span>Full name</span><input name="name" type="text" autocomplete="name" minlength="2" maxlength="120" required placeholder="Your full name"></label>' : "") +
-      '<label class="customer-field"><span>' + (registering ? "Phone number" : "Phone number or email") + '</span><input name="phone" type="' + (registering ? "tel" : "text") + '" autocomplete="' + (registering ? "tel" : "username") + '" ' + (registering ? 'inputmode="tel" placeholder="+250 793 607 387"' : 'placeholder="+250 793 607 387 or you@example.com"') + ' required></label>' +
-      passwordField("Password", registering ? "new-password" : "current-password", registering ? 10 : 8);
+    const googleButton = '<a class="customer-google" href="/api/auth/google?next=' + encodeURIComponent(safeNext) + '"><svg class="customer-google-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.3 30.4 0 24 0 14.6 0 6.5 5.4 2.5 13.3l7.9 6.1C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47.5 24.5c0-1.6-.2-3.2-.5-4.7H24v9h13.2c-.6 2.9-2.2 5.3-4.6 6.9l7.5 5.8c4.6-4.2 7.4-10.2 7.4-17z"/><path fill="#FBBC05" d="M10.4 28.6A14.5 14.5 0 0 1 9.6 24c0-1.6.3-3.1.8-4.6l-7.9-6.1A23.7 23.7 0 0 0 0 24c0 3.8.9 7.5 2.5 10.7z"/><path fill="#34A853" d="M24 48c6.4 0 11.8-2.1 15.7-5.8l-7.5-5.8c-2.1 1.4-4.8 2.2-8.2 2.2-6.3 0-11.7-4.1-13.6-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>Continue with Google</span></a>';
+    const fields = registering
+      ? '<label class="customer-field"><span>Username</span><input name="username" type="text" autocomplete="username" minlength="2" maxlength="40" required placeholder="Username"></label>' +
+        '<label class="customer-field"><span>Email</span><input name="email" type="email" autocomplete="email" maxlength="254" required placeholder="Email address"></label>' +
+        '<label class="customer-field"><span>Phone number</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" minlength="8" maxlength="40" required placeholder="+250 7…"></label>' +
+        passwordField("Password", "new-password", 10)
+      : '<label class="customer-field"><span>Email</span><input name="email" type="email" autocomplete="email" maxlength="254" required placeholder="Email address"></label>' +
+        passwordField("Password", "current-password", 8);
+
     shell(
-      '<h1>' + (registering ? "Create your account." : "Welcome back.") + '</h1>' +
-      '<p class="customer-intro">' + (registering ? "Create a Steptown account to keep your orders and details together." : "Sign in to view your profile and order history, or send an order request.") + '</p>' +
-      '<form id="email-code-request" novalidate>' +
-      (registering ? '<label class="customer-field"><span>Full name</span><input name="name" type="text" autocomplete="name" minlength="2" maxlength="120" required placeholder="Your full name"></label>' : '') +
-      '<label class="customer-field"><span>Email address</span><input name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></label>' +
-      '<p class="customer-error" role="alert" aria-live="polite"></p><button class="customer-submit" type="submit">Email me a login code</button></form>' +
-      '<div class="customer-divider"><span>OR USE PASSWORD</span></div>' +
-      '<form id="customer-auth-form" novalidate>' + fields +
+      '<h1>' + (registering ? "Create account" : "Login") + '</h1>' +
+      '<form id="customer-auth-form" class="customer-auth-form" novalidate>' + fields +
       '<p class="customer-error" role="alert" aria-live="polite">' + escapeHtml(message) + '</p>' +
-      '<button class="customer-submit" type="submit">' + (registering ? "Create account" : "Sign in") + '</button></form>' +
-      '<div class="customer-divider"><span>OR</span></div>' +
-      '<a class="customer-google" href="/api/auth/google?next=' + encodeURIComponent(safeNext) + '"><svg class="customer-google-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.3 30.4 0 24 0 14.6 0 6.5 5.4 2.5 13.3l7.9 6.1C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47.5 24.5c0-1.6-.2-3.2-.5-4.7H24v9h13.2c-.6 2.9-2.2 5.3-4.6 6.9l7.5 5.8c4.6-4.2 7.4-10.2 7.4-17z"/><path fill="#FBBC05" d="M10.4 28.6A14.5 14.5 0 0 1 9.6 24c0-1.6.3-3.1.8-4.6l-7.9-6.1A23.7 23.7 0 0 0 0 24c0 3.8.9 7.5 2.5 10.7z"/><path fill="#34A853" d="M24 48c6.4 0 11.8-2.1 15.7-5.8l-7.5-5.8c-2.1 1.4-4.8 2.2-8.2 2.2-6.3 0-11.7-4.1-13.6-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg> Continue with Google</a>' +
-      '<p class="customer-note">' + (registering ? 'Already have an account? <a href="/login?next=' + encodeURIComponent(safeNext) + '">Sign in</a>.' : 'New to Steptown? <a href="/register?next=' + encodeURIComponent(safeNext) + '">Create an account</a>.') + '</p>' +
-      '<p class="customer-note">Staff use the separate <a href="/staff/login">staff sign-in</a>.</p>',
-      registering ? "JOIN THE STEPTOWN TABLE" : "YOUR STEPTOWN ACCOUNT"
+      '<button class="customer-submit" type="submit">' + (registering ? "Create account" : "Login") + '</button></form>' +
+      googleButton +
+      (registering
+        ? '<p class="customer-note customer-auth-links"><a href="/login?next=' + encodeURIComponent(safeNext) + '">Login</a></p>'
+        : '<p class="customer-note customer-auth-links"><a href="/register?next=' + encodeURIComponent(safeNext) + '">Create account</a><a href="/staff/login">Staff sign in</a></p>'),
+      ""
     );
-    const codeRequest = app.querySelector("#email-code-request");
-    codeRequest?.addEventListener("submit", async event => {
-      event.preventDefault();
-      const error = codeRequest.querySelector(".customer-error");
-      if (!codeRequest.reportValidity()) return;
-      const values = Object.fromEntries(new FormData(codeRequest).entries());
-      const button = codeRequest.querySelector('button[type="submit"]');
-      button.disabled = true;
-      button.textContent = "Sending code…";
-      try {
-        const response = await apiFetch("/api/auth/email-code/request", {method:"POST",body:{email:values.email}});
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(payload.error || "Please try again shortly.");
-        emailCodeVerificationForm(String(values.email).trim().toLowerCase(),String(values.name||""));
-      } catch (errorValue) {
-        error.textContent = errorValue.message || "We could not send a code. Please try again.";
-      } finally {
-        if (button.isConnected) {button.disabled=false;button.textContent="Email me a login code";}
-      }
-    });
+
     const form = app.querySelector("#customer-auth-form");
     wirePasswordToggles(form);
-    form.addEventListener("submit", async (event) => {
+    form.addEventListener("submit", async event => {
       event.preventDefault();
       const error = form.querySelector(".customer-error");
       error.textContent = "";
@@ -110,28 +135,51 @@ if (isAuthRoute) {
       const button = form.querySelector('button[type="submit"]');
       const values = Object.fromEntries(new FormData(form).entries());
       button.disabled = true;
-      button.textContent = registering ? "Creating account…" : "Signing in…";
+      button.textContent = registering ? "Creating…" : "Logging in…";
       try {
-        const response = await apiFetch(registering ? "/api/auth/register" : "/api/auth/login", {
-          method: "POST",
-          body: { ...values, next: safeNext }
-        });
-        const payload = await response.json().catch(() => ({}));
-        if (response.status === 202 && payload.requiresVerification) {
-          verificationForm(payload.phone, values.name || "");
+        if (registering) {
+          if (!supabaseConfigured || !supabase) throw new Error("Account creation is not configured. Please try again later.");
+          const username = String(values.username || "").trim();
+          const email = String(values.email || "").trim().toLowerCase();
+          const phone = String(values.phone || "").trim();
+          const redirectUrl = new URL("/login", window.location.origin);
+          redirectUrl.searchParams.set("next", safeNext);
+          const { data, error: signUpError } = await supabase.auth.signUp({
+            email,
+            password: values.password,
+            options: {
+              data: { username, name: username, full_name: username, phone },
+              emailRedirectTo: redirectUrl.toString()
+            }
+          });
+          if (signUpError) throw signUpError;
+          if (data.session) {
+            await syncCustomerSession(data.session, true);
+            return;
+          }
+          shell(
+            '<h1>Check your email</h1><p class="customer-intro">A confirmation link was sent to <strong>' + escapeHtml(email) + '</strong>.</p><p class="customer-note"><a href="/login?next=' + encodeURIComponent(safeNext) + '">Back to login</a></p>',
+            ""
+          );
           return;
         }
+
+        const response = await apiFetch("/api/auth/login", {
+          method: "POST",
+          body: { email: String(values.email || "").trim().toLowerCase(), password: values.password, next: safeNext }
+        });
+        const payload = await response.json().catch(() => ({}));
         if (!response.ok) {
-          error.textContent = payload.error || "We couldn't sign you in. Please try again.";
+          error.textContent = payload.error || "Email or password is incorrect.";
           return;
         }
         window.location.assign(payload.next || safeNext);
       } catch (cause) {
-        error.textContent = cause.message || "We couldn't reach the sign-in service. Try again.";
+        error.textContent = cause.message || (registering ? "Account creation failed. Please try again." : "We couldn't sign you in. Please try again.");
       } finally {
         if (button.isConnected) {
           button.disabled = false;
-          button.textContent = registering ? "Create account" : "Sign in";
+          button.textContent = registering ? "Create account" : "Login";
         }
       }
     });

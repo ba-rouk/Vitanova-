@@ -20,6 +20,20 @@ const ORDER_STATUSES = ["new", "confirmed", "preparing", "ready", "completed", "
 const ENQUIRY_STATUSES = ["new", "contacted", "quoted", "won", "lost", "confirmed", "closed"];
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+const staffEyeOpen = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.8"></circle></svg>';
+const staffEyeOff = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 5.7A10.7 10.7 0 0 1 12 5.6c6.1 0 9.5 6.4 9.5 6.4a16 16 0 0 1-3.1 3.8"></path><path d="M6.2 6.8C3.9 8.3 2.5 12 2.5 12s3.4 6.4 9.5 6.4c1.4 0 2.6-.3 3.7-.8"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path></svg>';
+document.addEventListener("click", event => {
+  const button = event.target.closest("[data-staff-password-toggle]");
+  if (!button) return;
+  const input = button.parentElement?.querySelector("input");
+  if (!input) return;
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  button.innerHTML = show ? staffEyeOff : staffEyeOpen;
+  button.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  button.title = show ? "Hide password" : "Show password";
+  button.classList.toggle("is-visible", show);
+});
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[ch]));
@@ -409,7 +423,7 @@ function loginView(message = "") {
         '<p class="staff-muted">Sign in with the account created by your Manager.</p>' +
         '<form id="staff-login-form">' +
           '<label>Email address<input name="email" type="email" autocomplete="username" required placeholder="name@example.com"></label>' +
-          '<label>Password<input name="password" type="password" autocomplete="current-password" required></label>' +
+          '<label>Password<span class="staff-password-control"><input name="password" type="password" autocomplete="current-password" required><button type="button" class="staff-password-toggle" data-staff-password-toggle aria-label="Show password" title="Show password">' + staffEyeOpen + '</button></span></label>' +
           '<p id="staff-login-error" class="staff-error" role="alert">' + esc(message) + "</p>" +
           '<button class="staff-primary" type="submit">Sign in securely</button>' +
         "</form><p class=\"staff-login-foot\">Staff accounts are invitation-only. There is no public staff registration.</p>" +
@@ -1255,7 +1269,7 @@ async function teamPage() {
       '<label>Full name<input name="full_name" required maxlength="120"></label><label>Email<input name="email" type="email" required maxlength="254"></label>' +
       '<label>Phone<input name="phone" type="tel" maxlength="40"></label><label>Role<select name="role"><option value="accountant">Accountant</option><option value="cashier">Cashier</option></select></label>' +
       '<label class="wide" id="team-parent-wrap" hidden>Reports to Accountant<select name="reports_to"><option value="">Choose an Accountant</option>' + accountants.map(x => '<option value="' + x.id + '">' + esc(x.full_name) + "</option>").join("") + '</select></label>' +
-      '<label class="wide">Temporary password<input name="password" type="password" required minlength="12" autocomplete="new-password"></label>' +
+      '<label class="wide">Temporary password<span class="staff-password-control"><input name="password" type="password" required minlength="12" autocomplete="new-password"><button type="button" class="staff-password-toggle" data-staff-password-toggle aria-label="Show password" title="Show password">' + staffEyeOpen + '</button></span></label>' +
       '<button class="staff-primary" type="submit">Create account</button><p id="team-message" class="staff-muted" role="status">New staff will be required to change their temporary password.</p>' +
     "</form></section>" +
     '<section class="staff-panel"><h2>Staff accounts</h2>' +
@@ -1404,8 +1418,8 @@ function changePasswordPage() {
         '<h1>Secure your account.</h1>' +
         '<p class="staff-muted">Before opening the staff workspace, replace your temporary password with a private password of at least 12 characters. The workspace menu is hidden until this step is complete.</p>' +
         '<form id="change-password-form">' +
-          '<label>New password<input name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>' +
-          '<label>Confirm new password<input name="confirm" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>' +
+          '<label>New password<span class="staff-password-control"><input name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"><button type="button" class="staff-password-toggle" data-staff-password-toggle aria-label="Show password" title="Show password">' + staffEyeOpen + '</button></span></label>' +
+          '<label>Confirm new password<span class="staff-password-control"><input name="confirm" type="password" required minlength="12" maxlength="128" autocomplete="new-password"><button type="button" class="staff-password-toggle" data-staff-password-toggle aria-label="Show password" title="Show password">' + staffEyeOpen + '</button></span></label>' +
           '<p id="password-message" class="staff-error" role="alert" aria-live="polite"></p>' +
           '<button class="staff-primary" type="submit">Update password and continue</button>' +
         '</form>' +

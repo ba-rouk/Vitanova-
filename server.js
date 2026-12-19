@@ -252,7 +252,7 @@ async function profileUpsert(session,user,name,phone) {
     await sb("/rest/v1/customer_profiles?on_conflict=user_id",{
       method:"POST",access:session.access_token,
       headers:{Prefer:"resolution=merge-duplicates,return=minimal"},
-      body:{user_id:user.id,full_name:String(name||user.user_metadata?.full_name||user.user_metadata?.name||"").trim(),phone:phone||user.phone||null}
+      body:{user_id:user.id,full_name:String(name||user.user_metadata?.username||user.user_metadata?.full_name||user.user_metadata?.name||"").trim(),phone:phone||user.phone||null}
     });
   } catch(e) { console.warn("Customer profile sync:",e.message); }
 }
@@ -261,6 +261,28 @@ async function authRoutes(req,res,url) {
   if(!csrfValid(req))return sendJson(res,403,{error:"Your security check expired. Refresh and try again."});
   if(!configured())return sendJson(res,503,{error:"Customer sign-in is not configured on the server."});
   const route=url.pathname;
+  if(route==="/api/auth/session"){
+    const b=await body(req,12000);
+    const accessToken=String(b.access_token||"");
+    const refreshToken=String(b.refresh_token||"");
+    if(accessToken.length<20||refreshToken.length<20||accessToken.length>8192||refreshToken.length>8192)
+      return sendJson(res,400,{error:"The sign-in session is invalid. Sign in again."});
+    try{
+      const user=await sb("/auth/v1/user",{access:accessToken});
+      if(!user?.id)return sendJson(res,401,{error:"The sign-in session could not be verified."});
+      const session={
+        access_token:accessToken,
+        refresh_token:refreshToken,
+        expires_at:Number(b.expires_at||Date.now()/1000+Number(b.expires_in||3600))
+      };
+      setSession(res,req,session);
+      const phone=phoneNumber(b.phone||user.phone||user.user_metadata?.phone);
+      await profileUpsert(session,user,b.username||b.full_name||user.user_metadata?.username||user.user_metadata?.full_name,phone);
+      return sendJson(res,200,{authenticated:true,next:safeNext(b.next||"/profile")});
+    }catch(error){
+      return sendJson(res,error.status&&error.status<500?401:502,{error:error.status===401?"The sign-in session expired. Please sign in again.":"The account session could not be saved."});
+    }
+  }
   if(route==="/api/auth/email-code/request"){
     const b=await body(req,4000);
     const email=String(b.email||"").trim().toLowerCase();
@@ -329,14 +351,14 @@ async function authRoutes(req,res,url) {
     const b=await body(req),identifier=String(b.phone||b.email||"").trim(),password=String(b.password||"");
     const emailLogin=identifier.includes("@")&&identifier.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
     const phone=phoneNumber(identifier);
-    if((!emailLogin&&!phone)||!password||password.length>128)return sendJson(res,400,{error:"Enter a valid phone number or email address and password."});
+    if(!emailLogin||!password||password.length>128)return sendJson(res,400,{error:"Enter a valid email address and password."});
     try{
       const credentials=emailLogin?{email:identifier.toLowerCase(),password}:{phone,password};
       const session=await sb("/auth/v1/token?grant_type=password",{method:"POST",body:credentials});
       if(!session.access_token||!session.user)return sendJson(res,401,{error:"The phone number/email or password is incorrect."});
-      setSession(res,req,session);if(phone)await profileUpsert(session,session.user,session.user.user_metadata?.full_name,phone);
+      setSession(res,req,session);await profileUpsert(session,session.user,session.user.user_metadata?.username||session.user.user_metadata?.full_name||session.user.user_metadata?.name,phone||session.user.phone||session.user.user_metadata?.phone);
       return sendJson(res,200,{authenticated:true,next:safeNext(b.next)});
-    }catch(e){return sendJson(res,e.status&&e.status<500?401:502,{error:e.status===400?"The phone number/email or password is incorrect.":e.message});}
+    }catch(e){return sendJson(res,e.status&&e.status<500?401:502,{error:e.status===400?"The email or password is incorrect.":e.message});}
   }
   if(route==="/api/auth/logout"){
     const current=await currentUser(req,res);
@@ -374,6 +396,27 @@ async function oauthCallback(req,res,url) {
     res.writeHead(303,{Location:"/login?error="+encodeURIComponent(e.message||"oauth")}).end();
   }
 }
+
+async function productRatingSummary(productId,current) {
+  const aggregate=await sb("/rest/v1/rpc/get_store_product_rating_summary",{
+    method:"POST",
+    body:{p_product_id:productId}
+  });
+  const result={
+    product_id:productId,
+    rating_count:Number(aggregate?.rating_count||0),
+    average_rating:aggregate?.average_rating==null?null:Number(aggregate.average_rating),
+    user_rating:null
+  };
+  if(current?.session?.access_token){
+    const own=await sb("/rest/v1/store_product_ratings?select=rating&product_id=eq."+encodeURIComponent(productId)+"&limit=1",{
+      access:current.session.access_token
+    });
+    result.user_rating=Array.isArray(own)&&own.length?Number(own[0].rating):null;
+  }
+  return result;
+}
+
 async function api(req,res,url) {
   const route=url.pathname;
   if(req.method==="GET"&&route==="/api/csrf"){
@@ -383,6 +426,46 @@ async function api(req,res,url) {
   }
   if(["POST","PUT","PATCH","DELETE"].includes(req.method)&&route.startsWith("/api/")&&!csrfValid(req))
     return sendJson(res,403,{error:"Your security check expired. Refresh and try again."});
+  if(req.method==="GET"&&route==="/api/catalog/ratings"){
+    const productId=String(url.searchParams.get("product_id")||"").trim();
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId))
+      return sendJson(res,400,{error:"A valid product ID is required."});
+    try{
+      const current=await currentUser(req,res);
+      const summary=await productRatingSummary(productId,current);
+      return sendJson(res,200,summary,{"Cache-Control":"no-store"});
+    }catch(error){
+      console.warn("Product rating summary:",error.message);
+      return sendJson(res,error.status||502,{error:"Product ratings could not be loaded."});
+    }
+  }
+  if(req.method==="POST"&&route==="/api/catalog/rating"){
+    const current=await currentUser(req,res);
+    if(!current)return sendJson(res,401,{error:"Sign in to rate this item."});
+    if(!rateLimit(req,"product-rating",30))return sendJson(res,429,{error:"Too many rating changes. Try again shortly."});
+    const b=await body(req,4000);
+    const productId=String(b.product_id||"").trim();
+    const rating=Number(b.rating);
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId))
+      return sendJson(res,400,{error:"A valid product ID is required."});
+    if(!Number.isInteger(rating)||rating<1||rating>5)
+      return sendJson(res,400,{error:"Choose a rating from 1 to 5 stars."});
+    try{
+      const product=await fetchPublicProduct(productId);
+      if(!product)return sendJson(res,404,{error:"This menu item is no longer available for rating."});
+      await sb("/rest/v1/store_product_ratings?on_conflict=product_id,user_id",{
+        method:"POST",
+        access:current.session.access_token,
+        headers:{Prefer:"resolution=merge-duplicates,return=representation"},
+        body:{product_id:productId,user_id:current.user.id,rating,updated_at:new Date().toISOString()}
+      });
+      const summary=await productRatingSummary(productId,current);
+      return sendJson(res,200,{ok:true,...summary});
+    }catch(error){
+      console.warn("Product rating save:",error.message);
+      return sendJson(res,error.status&&error.status<500?400:502,{error:error.status&&error.status<500?error.message:"Your rating could not be saved. Please try again."});
+    }
+  }
   if(req.method==="GET"&&route.startsWith("/api/orders/track/")){
     const token=route.split("/").filter(Boolean).at(-1)||"";
     if(!/^[0-9a-f]{32}$/.test(token))return sendJson(res,404,{error:"Order tracking link is invalid."});
