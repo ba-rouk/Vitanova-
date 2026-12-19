@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const root = new URL("../", import.meta.url);
 const read = path => readFile(new URL(path, root), "utf8");
 
-const [index, main, swipe, swipeStyles, store, staff, card, order, cart, server, manifest, staffHtml] = await Promise.all([
+const [index, main, swipe, swipeStyles, store, staff, card, order, cart, server, manifest, staffHtml, siteScript] = await Promise.all([
   read("index.html"),
   read("src/main.js"),
   read("src/swipe-home.js"),
@@ -17,7 +17,8 @@ const [index, main, swipe, swipeStyles, store, staff, card, order, cart, server,
   read("src/cart-page.js"),
   read("server.js"),
   read("manifest.json"),
-  read("staff.html")
+  read("staff.html"),
+  read("script.js")
 ]);
 
 test("public navigation exposes Home, Categories, Cart, Search and Profile only", () => {
@@ -296,4 +297,41 @@ test("Categories products use two portrait columns with readable descriptions be
   assert.match(swipeStyles, /body\.route-categories \.product-grid \.product-card\s*\{[\s\S]*?flex-direction:column/);
   assert.match(swipeStyles, /body\.route-categories \.product-grid \.product-description\s*\{[\s\S]*?display:block/);
   assert.match(card, /product-description/);
+});
+
+
+test("swipe left and right use smooth directional card exits with reduced-motion support", () => {
+  assert.match(swipe, /SWIPE_EXIT_MS = window\.matchMedia[\s\S]*?: 420/);
+  assert.match(swipe, /current\.horizontal && current\.dx >= 90\) removeTopProduct\("like"\)/);
+  assert.match(swipe, /current\.horizontal && current\.dx <= -90\) removeTopProduct\("pass"\)/);
+  assert.match(swipe, /}, SWIPE_EXIT_MS\)/);
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-card-leave-left\s*\{[\s\S]*?translate3d\(-120%,12px,0\) rotate\(-17deg\)/);
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-card-leave-right\s*\{[\s\S]*?translate3d\(120%,12px,0\) rotate\(17deg\)/);
+  assert.match(swipeStyles, /transform \.42s cubic-bezier\(\.22,1,\.36,1\)/);
+});
+
+test("floating navigation matches the reference active-pill sizing, spacing and transparent wrapper", () => {
+  assert.match(swipeStyles, /gap:12px !important/);
+  assert.match(swipeStyles, /flex:0 0 48px !important/);
+  assert.match(swipeStyles, /width:48px !important/);
+  assert.match(swipeStyles, /flex:0 0 110px !important/);
+  assert.match(swipeStyles, /width:110px !important/);
+  assert.match(swipeStyles, /background:transparent !important/);
+  assert.match(swipeStyles, /box-shadow:none !important/);
+  assert.match(swipeStyles, /max-width:76px !important/);
+  assert.match(swipeStyles, /background:rgba\(72,73,84,\.88\) !important/);
+});
+
+test("active dock pill expands before the selected route opens and Search uses the same active state", () => {
+  assert.match(siteScript, /event\.preventDefault\(\)/);
+  assert.match(siteScript, /item\.classList\.toggle\("dock-active", item === link\)/);
+  assert.match(siteScript, /window\.setTimeout\(\(\) => window\.location\.assign\(link\.href\), 260\)/);
+  assert.match(swipe, /setDockActive\("search"\)/);
+  assert.match(swipe, /setDockActive\(dockRouteForPath\(\)\)/);
+});
+
+test("Keep swiping is centered below the raised deck with clear separation", () => {
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-deck\s*\{[\s\S]*?transform:translateY\(-14px\) !important/);
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-home-hint\s*\{[\s\S]*?justify-self:center;[\s\S]*?margin:28px auto 12px !important/);
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-home-hint\s*\{[\s\S]*?transform:none !important/);
 });
