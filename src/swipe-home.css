@@ -1898,3 +1898,242 @@ body.route-swipe-home .swipe-card-caption h2 {
 body.route-swipe-home .swipe-dish-tag {
   box-shadow:0 3px 14px rgba(0,0,0,.2);
 }
+
+
+/* Final home discovery refinements and shared route typography. */
+body.route-swipe-home .swipe-home-topbar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+body.route-swipe-home .swipe-home-tools,
+body.route-swipe-home .swipe-category-control {
+  margin-left:auto;
+  justify-self:end;
+}
+body.route-swipe-home .swipe-category-button {
+  min-width:92px;
+  justify-content:space-between;
+  padding-inline:16px;
+  font-size:13px;
+}
+body.route-swipe-home .swipe-deck {
+  width:min(540px,calc(100% + 24px));
+  margin-left:-12px;
+  margin-right:-12px;
+}
+body.route-swipe-home .swipe-card {
+  box-shadow:
+    0 25px 54px rgba(74,13,20,.48),
+    0 8px 25px rgba(50,8,13,.38),
+    inset 0 1px 0 rgba(255,255,255,.08);
+}
+body.route-swipe-home .swipe-card--layer-1 {
+  transform:translateY(-23px) scale(.95);
+}
+body.route-swipe-home .swipe-card--layer-2 {
+  transform:translateY(-43px) scale(.89);
+}
+
+/* Star selection is deliberate: choose first, then save to close the picker. */
+#swipe-product-overlay .swipe-rating-picker:not([hidden]) {
+  display:grid;
+  gap:10px;
+  margin-top:10px;
+  padding:12px;
+  border:1px solid rgba(255,255,255,.15);
+  border-radius:16px;
+  background:rgba(255,255,255,.07);
+}
+#swipe-product-overlay .swipe-rating-picker[hidden] { display:none !important; }
+.swipe-rating-stars {
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+.swipe-rating-stars button {
+  display:grid;
+  place-items:center;
+  width:38px;
+  height:38px;
+  padding:0;
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:11px;
+  color:rgba(255,255,255,.62);
+  background:rgba(255,255,255,.07);
+  font:700 24px/1 Inter,system-ui,sans-serif;
+  cursor:pointer;
+  transition:background .15s ease,color .15s ease,transform .15s ease;
+}
+.swipe-rating-stars button.is-selected {
+  color:#ffd27d;
+  border-color:rgba(255,210,125,.42);
+  background:rgba(255,190,92,.16);
+}
+.swipe-rating-stars button:active { transform:scale(.94); }
+.swipe-rating-picker-actions {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.swipe-rating-picker-actions > span {
+  color:rgba(255,255,255,.72);
+  font:600 11px/1.35 Inter,system-ui,sans-serif;
+}
+.swipe-rating-picker-actions [data-save-rating] {
+  min-height:36px;
+  padding:0 14px;
+  border:1px solid rgba(255,255,255,.24);
+  border-radius:999px;
+  color:#2b1016;
+  background:#fff;
+  font:700 11px/1 Inter,system-ui,sans-serif;
+  cursor:pointer;
+}
+.swipe-rating-picker-actions [data-save-rating]:disabled {
+  color:rgba(255,255,255,.45);
+  border-color:rgba(255,255,255,.12);
+  background:rgba(255,255,255,.08);
+  cursor:not-allowed;
+}
+
+/* Translucent floating glass: the page colour remains visible beneath the dock. */
+.mobile-dock {
+  width:min(520px,calc(100vw - 28px)) !important;
+  min-height:70px;
+  padding:7px 9px !important;
+  border:1px solid rgba(255,255,255,.38) !important;
+  border-radius:999px !important;
+  background:rgba(255,255,255,.22) !important;
+  -webkit-backdrop-filter:blur(28px) saturate(185%) brightness(1.04) !important;
+  backdrop-filter:blur(28px) saturate(185%) brightness(1.04) !important;
+  box-shadow:
+    0 14px 38px rgba(27,8,15,.2),
+    inset 0 1px 0 rgba(255,255,255,.66) !important;
+}
+.mobile-dock > a,
+.mobile-dock > button {
+  min-height:52px;
+  border-radius:22px;
+}
+.mobile-dock .dock-icon {
+  width:23px;
+  height:23px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2.2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.mobile-dock small {
+  color:inherit;
+  font:650 10px/1.08 Inter,system-ui,sans-serif;
+  letter-spacing:0;
+}
+body.route-swipe-home .mobile-dock > a,
+body.route-swipe-home .mobile-dock > button {
+  color:rgba(255,255,255,.94) !important;
+}
+body.route-swipe-home .mobile-dock .dock-active {
+  color:#fff !important;
+  border-color:rgba(255,255,255,.44) !important;
+  background:rgba(255,255,255,.23) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 12px rgba(28,7,13,.12) !important;
+}
+body.route-categories .mobile-dock,
+body.route-product-detail .mobile-dock,
+body.route-customer-page .mobile-dock,
+body.route-cart .mobile-dock,
+body.route-order .mobile-dock,
+body.route-confirmation .mobile-dock {
+  border-color:rgba(255,255,255,.72) !important;
+  background:rgba(255,255,255,.58) !important;
+  box-shadow:0 12px 32px rgba(17,24,39,.12),inset 0 1px 0 rgba(255,255,255,.88) !important;
+}
+body.route-categories .mobile-dock > a,
+body.route-categories .mobile-dock > button,
+body.route-product-detail .mobile-dock > a,
+body.route-product-detail .mobile-dock > button,
+body.route-customer-page .mobile-dock > a,
+body.route-customer-page .mobile-dock > button,
+body.route-cart .mobile-dock > a,
+body.route-cart .mobile-dock > button,
+body.route-order .mobile-dock > a,
+body.route-order .mobile-dock > button,
+body.route-confirmation .mobile-dock > a,
+body.route-confirmation .mobile-dock > button {
+  color:rgba(17,24,39,.74) !important;
+}
+body.route-categories .mobile-dock .dock-active,
+body.route-product-detail .mobile-dock .dock-active,
+body.route-customer-page .mobile-dock .dock-active,
+body.route-cart .mobile-dock .dock-active,
+body.route-order .mobile-dock .dock-active,
+body.route-confirmation .mobile-dock .dock-active {
+  color:#111827 !important;
+  border-color:rgba(255,255,255,.9) !important;
+  background:rgba(255,255,255,.68) !important;
+  box-shadow:0 3px 12px rgba(17,24,39,.1),inset 0 1px 0 #fff !important;
+}
+
+/* Keep Categories and the Profile/Favourites surfaces on the same sans-serif UI. */
+body.route-categories,
+body.route-product-detail,
+body.route-customer-page,
+body.route-cart,
+body.route-order,
+body.route-confirmation {
+  font-family:Inter,system-ui,sans-serif;
+}
+body.route-categories h1,
+body.route-categories h2,
+body.route-categories h3,
+body.route-product-detail h1,
+body.route-product-detail h2,
+body.route-product-detail h3,
+body.route-customer-page h1,
+body.route-customer-page h2,
+body.route-customer-page h3,
+body.route-cart h1,
+body.route-cart h2,
+body.route-cart h3,
+body.route-order h1,
+body.route-order h2,
+body.route-order h3,
+body.route-confirmation h1,
+body.route-confirmation h2,
+body.route-confirmation h3 {
+  font-family:Inter,system-ui,sans-serif !important;
+  font-weight:800;
+  letter-spacing:-.035em;
+}
+body.route-categories button,
+body.route-product-detail button,
+body.route-customer-page button,
+body.route-cart button,
+body.route-order button,
+body.route-confirmation button {
+  font-family:Inter,system-ui,sans-serif;
+  font-weight:650;
+}
+body.route-customer-page .customer-favourites h2 {
+  font:800 22px/1.15 Inter,system-ui,sans-serif;
+  letter-spacing:-.035em;
+}
+body.route-customer-page .customer-favourite-card {
+  border-radius:18px;
+  box-shadow:0 7px 22px rgba(17,24,39,.07);
+}
+@media (max-width:560px) {
+  body.route-swipe-home .swipe-deck {
+    width:min(540px,calc(100% + 22px));
+    margin-left:-11px;
+    margin-right:-11px;
+  }
+  .mobile-dock { min-height:66px; padding:6px 7px !important; }
+  .mobile-dock > a,.mobile-dock > button { min-height:50px; border-radius:19px; }
+  .mobile-dock .dock-icon { width:22px; height:22px; }
+  .mobile-dock small { font-size:9.5px; }
+}
