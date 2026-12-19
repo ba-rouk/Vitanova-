@@ -498,7 +498,7 @@ function bindSwipeGestures() {
     if (!gesture || event.pointerId !== gesture.pointerId) return;
     gesture.dx = event.clientX - gesture.startX;
     gesture.dy = event.clientY - gesture.startY;
-    if (Math.abs(gesture.dx) > 10 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15) {
+    if (gesture.horizontal || (Math.abs(gesture.dx) > 10 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15)) {
       gesture.horizontal = true;
       event.preventDefault();
       gesture.card.classList.add("is-dragging");
