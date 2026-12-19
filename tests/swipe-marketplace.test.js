@@ -86,11 +86,13 @@ test("Home swipe feed only loads products explicitly featured by staff", () => {
   assert.match(staff, /is_home_featured: fields\.has\("is_home_featured"\)/);
 });
 
-test("category marketplace renders one large photo and two supporting photos in a row", () => {
+test("category marketplace renders one taller featured product with details and a two-column grid", () => {
   assert.match(store, /category-photo-featured/);
-  assert.match(store, /category-photo-pair/);
-  assert.match(swipeStyles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.doesNotMatch(store, /category-photo-pair/);
+  assert.match(store, /category-featured-info/);
+  assert.match(store, /category-featured-price/);
   assert.match(swipeStyles, /category-photo-featured/);
+  assert.match(swipeStyles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
 
 test("mobile navigation is inset and uses a frosted glass pill", () => {
@@ -239,22 +241,59 @@ test("rating picker requires an explicit star selection and save action", () => 
 });
 
 
-test("Home swipe cards stay centered at one width and highlight tags stay on one row", () => {
+test("Home swipe cards stay centered with progressively narrower backing images", () => {
   assert.match(swipeStyles, /body\.route-swipe-home \.swipe-deck\s*\{[^}]*width:min\(560px,calc\(100vw - 32px\)\)/s);
   const layerRules = [...swipeStyles.matchAll(/body\.route-swipe-home \.swipe-card--layer-[12]\s*\{[^}]*\}/gs)].map(([rule]) => rule);
+  const lastRule = layer => layerRules.filter(value => value.includes("swipe-card--" + layer)).at(-1) || "";
+  assert.match(lastRule("layer-1"), /width:94% !important/);
+  assert.match(lastRule("layer-2"), /width:88% !important/);
   for (const layer of ["layer-1", "layer-2"]) {
-    const rule = layerRules.filter(value => value.includes("swipe-card--" + layer)).at(-1) || "";
-    assert.match(rule, /width:100% !important/);
-    assert.match(rule, /left:0 !important/);
-    assert.match(rule, /right:auto !important/);
+    assert.match(lastRule(layer), /left:50% !important/);
+    assert.match(lastRule(layer), /right:auto !important/);
+    assert.match(lastRule(layer), /translateX\(-50%\)/);
   }
   assert.match(swipeStyles, /body\.route-swipe-home \.swipe-dish-tags\s*\{[^}]*grid-auto-flow:column/);
   assert.match(swipeStyles, /white-space:nowrap/);
 });
 
-test("Home filter stays at the top-right and hint sits above the translucent navigation", () => {
+test("Home filter stays top-right and the swipe hint remains below the raised image stack", () => {
   assert.match(swipeStyles, /body\.route-swipe-home \.swipe-home-tools\s*\{[^}]*position:absolute;[^}]*right:0/s);
-  assert.match(swipeStyles, /transform:translateY\(clamp\(-76px,-8svh,-40px\)\)/);
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-deck\s*\{[^}]*transform:translateY\(-20px\)/s);
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-home-hint\s*\{[^}]*transform:none !important/s);
   assert.match(swipeStyles, /background:rgba\(255,255,255,\.22\) !important/);
   assert.match(swipeStyles, /border-radius:999px !important/);
+});
+
+
+test("Floating navigation has no enclosing bar and only the active destination expands", () => {
+  assert.match(swipeStyles, /\.mobile-dock\s*\{[\s\S]*?background:transparent !important;[\s\S]*?box-shadow:none !important;/);
+  assert.match(swipeStyles, /\.mobile-dock > a,[\s\S]*?border-radius:50% !important/);
+  assert.match(swipeStyles, /\.mobile-dock > \.dock-active\s*\{[\s\S]*?border-radius:999px !important/);
+  assert.match(swipeStyles, /\.mobile-dock > \.dock-active small\s*\{[\s\S]*?display:inline !important/);
+});
+
+test("Categories header uses the Steptown mark and wordmark without the search control or intro copy", () => {
+  assert.match(index, /<a class="brand" href="\/" aria-label="steptown home">/);
+  assert.match(index, /src="\/step-town-logo\.png"/);
+  assert.doesNotMatch(index, /<h1>Explore all categories<\/h1>/);
+  assert.doesNotMatch(index, /Find something delicious for your table, celebration or event\./);
+  assert.match(swipeStyles, /body\.route-categories \.brand\s*\{[\s\S]*?display:flex !important/);
+  assert.match(swipeStyles, /body\.route-categories \.header-search-toggle\s*\{ display:none !important; \}/);
+});
+
+test("Categories feature the saved favourite with product details, highlights and price", () => {
+  assert.match(store, /YOUR MOST-LIKED PICK/);
+  assert.match(store, /category-featured-info/);
+  assert.match(store, /category-featured-price/);
+  assert.match(store, /data-category-featured-favourite/);
+  assert.match(store, /featuredCategoryProductId/);
+  assert.match(store, /categoryShowcase\.addEventListener\("click"/);
+  assert.match(swipeStyles, /category-photo-featured\s*\{[\s\S]*?height:clamp\(360px,42vw,500px\)/);
+});
+
+test("Categories products use two portrait columns with readable descriptions below each image", () => {
+  assert.match(swipeStyles, /body\.route-categories \.product-grid\s*\{[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\) !important/);
+  assert.match(swipeStyles, /body\.route-categories \.product-grid \.product-card\s*\{[\s\S]*?flex-direction:column/);
+  assert.match(swipeStyles, /body\.route-categories \.product-grid \.product-description\s*\{[\s\S]*?display:block/);
+  assert.match(card, /product-description/);
 });
