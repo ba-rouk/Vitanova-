@@ -443,5 +443,5 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   });
   renderCart();
   void syncAccountCart();
-  loadCatalog();
+  if (pathname !== "/") loadCatalog();
 })();
