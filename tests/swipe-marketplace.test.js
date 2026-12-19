@@ -434,14 +434,18 @@ test("Categories fills the viewport width and keeps its filter pills in one hori
 
 
 test("mobile Categories overrides the shared one-column rule with two compact product columns", () => {
-  const targetedRule = productCards.lastIndexOf("html body.route-categories main #menu #product-grid.product-grid:not(.product-detail-grid)");
+  const targetSelector = "html body.route-categories main #menu #product-grid.product-grid:not(.product-detail-grid) {";
+  const targetedRule = productCards.lastIndexOf(targetSelector);
   const sharedRule = productCards.lastIndexOf("html body main #menu #product-grid.product-grid");
   assert.ok(targetedRule > sharedRule, "the route-specific two-column rule must come after the shared mobile rule");
-  const rule = productCards.slice(targetedRule);
-  assert.match(rule, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\) !important/);
-  assert.match(rule, /\.product-card:not\(\.product-card-detail\)\s*\{[\s\S]*?grid-column:auto !important/);
+  const gridRuleEnd = productCards.indexOf("}", targetedRule);
+  const gridRule = productCards.slice(targetedRule, gridRuleEnd + 1);
+  assert.match(gridRule, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\) !important/);
+  const cardSelector = "html body.route-categories main #menu #product-grid.product-grid:not(.product-detail-grid) > .product-card:not(.product-card-detail) {";
+  const cardRuleStart = productCards.lastIndexOf(cardSelector);
+  const cardRuleEnd = productCards.indexOf("}", cardRuleStart);
+  assert.match(productCards.slice(cardRuleStart, cardRuleEnd + 1), /grid-column:auto !important/);
 });
-
 test("Home swipe deck is centered in the remaining viewport and the hint sits below it", () => {
   const finalLayout = swipeStyles.slice(swipeStyles.lastIndexOf("Final phone layout corrections"));
   assert.match(finalLayout, /grid-template-rows:48px minmax\(0,1fr\) auto/);
