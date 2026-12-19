@@ -50,6 +50,7 @@ function renderProduct() {
     '</div><div class="cart-selected-copy"><span class="cart-selected-category">' + escapeHtml(selectedProduct.category_name || selectedProduct.category?.name || "Menu") + '</span>' +
     '<h2>' + escapeHtml(selectedProduct.name) + '</h2>' +
     (selectedProduct.description ? '<p class="cart-summary-description">' + escapeHtml(selectedProduct.description) + '</p>' : '') +
+    (() => { const points = [selectedProduct.description_1, selectedProduct.description_2, selectedProduct.description_3].map(value => String(value || "").trim()).filter(Boolean).slice(0,3); return points.length ? '<ul class="product-highlights order-product-highlights">' + points.map(value => '<li>' + escapeHtml(value) + '</li>').join("") + '</ul>' : ''; })() +
     '<div class="cart-unit-price"><span>Unit price</span><strong>' + escapeHtml(unitPrice) + '</strong></div>' +
     '<div class="cart-item-footer"><div class="order-quantity"><button type="button" data-order-quantity="decrease" aria-label="Decrease quantity" ' + (quantity <= 1 ? "disabled" : "") + '>−</button><output id="order-quantity-value">' + quantity + '</output><button type="button" data-order-quantity="increase" aria-label="Increase quantity" ' + (quantity >= 20 ? "disabled" : "") + '>+</button></div>' +
     '<div class="cart-line-total"><span>Calculated price</span><strong id="order-line-total">' + line + '</strong></div></div></div></article>' +
