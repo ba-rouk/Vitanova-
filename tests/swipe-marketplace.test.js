@@ -104,4 +104,5 @@ test("public and staff branding is steptown", () => {
   assert.match(manifest, /"name": "steptown"/);
   assert.match(staffHtml, /steptown staff workspace/i);
   assert.doesNotMatch(index.replace(/https:\/\/vitanova-1hfh\.onrender\.com/g, ""), /Vitanova/i);
+  assert.match(index, /og:image.*step-town-logo\.png/);
 });
