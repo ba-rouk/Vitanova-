@@ -14,8 +14,8 @@ test("the dedicated cart route keeps its main content visible", () => {
 });
 
 test("staff dashboard no longer exposes Gallery or its management route", () => {
-  assert.doesNotMatch(staff, /function galleryPage\\(/);
-  assert.doesNotMatch(staff, /data-staff-nav="gallery"/);
-  assert.doesNotMatch(staff, /gallery: \\["manager", "accountant"\\]/);
-  assert.match(staff, /PATH === "\/staff\/gallery"\\) \\{ location\.replace\("\/staff\/overview"\)/);
+  assert.equal(staff.includes("function galleryPage("), false);
+  assert.equal(staff.includes('data-staff-nav="gallery"'), false);
+  assert.equal(staff.includes('gallery: ["manager", "accountant"]'), false);
+  assert.ok(staff.includes('PATH === "/staff/gallery") { location.replace("/staff/overview")'));
 });
