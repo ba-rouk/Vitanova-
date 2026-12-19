@@ -248,10 +248,6 @@ test("Home swipe cards stay centered at one width and highlight tags stay on one
     assert.match(rule, /left:0 !important/);
     assert.match(rule, /right:auto !important/);
   }
-    assert.match(rule, /width:100% !important/);
-    assert.match(rule, /left:0 !important/);
-    assert.match(rule, /right:auto !important/);
-  }
   assert.match(swipeStyles, /body\.route-swipe-home \.swipe-dish-tags\s*\{[^}]*grid-auto-flow:column/);
   assert.match(swipeStyles, /white-space:nowrap/);
 });
