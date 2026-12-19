@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const root = new URL("../", import.meta.url);
 const read = path => readFile(new URL(path, root), "utf8");
 
-const [customer, server, swipe, swipeStyles, staff, dialogs, staffStyles, migrationOne, migrationTwo] = await Promise.all([
+const [customer, server, swipe, swipeStyles, staff, dialogs, staffStyles, migrationOne, migrationTwo, migrationThree] = await Promise.all([
   read("src/customer.js"),
   read("server.js"),
   read("src/swipe-home.js"),
@@ -14,7 +14,8 @@ const [customer, server, swipe, swipeStyles, staff, dialogs, staffStyles, migrat
   read("src/site-dialogs.js"),
   read("staff.css"),
   read("supabase/migrations/20261219224442_create_store_product_ratings.sql"),
-  read("supabase/migrations/20261219224536_remove_rating_summary_view_and_index_rating_owners.sql")
+  read("supabase/migrations/20261219224536_remove_rating_summary_view_and_index_rating_owners.sql"),
+  read("supabase/migrations/20261219224630_add_safe_product_rating_aggregate_rpc.sql")
 ]);
 
 test("customer login and registration use only the requested fields and actions", () => {
@@ -76,11 +77,13 @@ test("shared ratings enforce one customer rating per item and protect customer i
   assert.match(migrationOne, /with check \(\(select auth\.uid\(\)\) = user_id\)/i);
   assert.match(migrationTwo, /drop view if exists public\.store_product_rating_summary/i);
   assert.match(migrationTwo, /store_product_ratings_user_id_idx/i);
+  assert.match(migrationThree, /security invoker/i);
+  assert.match(migrationThree, /grant execute on function public\.get_store_product_rating_summary\(uuid\) to anon, authenticated/i);
 });
 
 test("server aggregates public ratings and returns only the signed-in user's own score", () => {
   assert.match(server, /async function productRatingSummary/);
-  assert.match(server, /store_product_ratings\?select=product_id,rating/);
+  assert.match(server, /get_store_product_rating_summary/);
   assert.match(server, /store_product_ratings\?select=rating&product_id=eq\./);
   assert.match(server, /route==="\/api\/catalog\/ratings"/);
   assert.match(server, /route==="\/api\/catalog\/rating"/);
