@@ -214,3 +214,26 @@ test("home dropdown is aligned to the top-right and swipe cards reveal the next 
   assert.ok(swipeStyles.includes("transform:translateY(-39px) scale(.92)"));
   assert.ok(swipeStyles.includes("rgba(74,13,20,.48)"));
 });
+
+
+test("Home card stack is wider with burgundy shadows and the category control stays at the top-right", () => {
+  assert.match(t, /width:min\(560px,calc\(100% \+ 42px\)\)/);
+  assert.match(t, /rgba\(74,13,20,\.58\)/);
+  assert.match(t, /body\.route-swipe-home \.swipe-category-control \{ margin-left:auto; \}/);
+  assert.match(t, /top:-47px/);
+});
+
+test("Categories, Profile/Favourites, Cart and Order share Home typography and icon strokes", () => {
+  for (const route of ["route-categories","route-customer-page","route-cart","route-order"]) {
+    assert.ok(swipeStyles.includes("body." + route), "missing route styling for " + route);
+  }
+  assert.match(swipeStyles, /stroke-width:1\.9/);
+  assert.match(swipeStyles, /font:650 10px\/1\.08 Inter,system-ui,sans-serif/);
+});
+
+test("rating picker requires an explicit star selection and save action", () => {
+  assert.match(swipe, /data-rating-picker/);
+  assert.match(swipe, /data-set-rating/);
+  assert.match(swipe, /data-save-rating/);
+  assert.match(swipe, /if \(saveProductRating\(activeProduct, rating\)\)/);
+});
