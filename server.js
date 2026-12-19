@@ -82,8 +82,8 @@ function isSameOrigin(req) {
 function safeNext(v) {
   if(typeof v!=="string"||!v.startsWith("/")||v.startsWith("//")||v.includes("\\")||/[\u0000-\u001f]/.test(v)) return "/profile";
   try {
-    const u=new URL(v,"https://vitanova.invalid");
-    if(u.origin!=="https://vitanova.invalid"||u.pathname.startsWith("/staff")) return "/profile";
+    const u=new URL(v,"https://steptown.invalid");
+    if(u.origin!=="https://steptown.invalid"||u.pathname.startsWith("/staff")) return "/profile";
     return u.pathname+u.search+u.hash;
   } catch { return "/profile"; }
 }
@@ -146,9 +146,10 @@ async function fetchPublicMenu(options={}) {
   const search=String(options.search||"").trim().slice(0,80).replace(/[\\%_*(),]/g," ");
   const categoriesPromise=sb("/rest/v1/store_categories?select=id,name,slug,description,cover_image_url,sort_order,is_active&is_active=eq.true&order=sort_order.asc");
   const params=new URLSearchParams();
-  params.set("select","id,category_id,name,description,description_1,description_2,description_3,price,price_unit,price_unit_label,image_url,image_urls,sort_order,is_available,is_visible,slug,created_at,category:store_categories!store_products_category_id_fkey!inner(id,name,slug),images:product_images!product_images_product_id_fkey(id,url,public_id,position,alt_text,variants)");
+  params.set("select","id,category_id,name,description,description_1,description_2,description_3,price,price_unit,price_unit_label,image_url,image_urls,sort_order,is_available,is_visible,is_home_featured,slug,created_at,category:store_categories!store_products_category_id_fkey!inner(id,name,slug),images:product_images!product_images_product_id_fkey(id,url,public_id,position,alt_text,variants)");
   params.set("is_available","eq.true");
   params.set("is_visible","eq.true");
+  if(options.homeFeatured)params.set("is_home_featured","eq.true");
   if(categorySlug)params.set("category.slug","eq."+categorySlug);
   if(productSlug)params.set("slug","eq."+productSlug);
   if(productIds.length)params.set("id","in.("+productIds.join(",")+")");
@@ -186,7 +187,8 @@ async function getPublicMenu(options={}) {
     slug:String(options.slug||""),
     productId:String(options.productId||""),
     productIds,
-    search:String(options.search||"").trim().slice(0,80)
+    search:String(options.search||"").trim().slice(0,80),
+    homeFeatured:Boolean(options.homeFeatured)
   };
   const key=JSON.stringify(normalized),now=Date.now(),cached=publicMenuCache.get(key);
   if(cached&&now<cached.expiresAt)return cached.data;
@@ -415,7 +417,8 @@ async function api(req,res,url) {
         slug:url.searchParams.get("slug")||"",
         productId:url.searchParams.get("product_id")||"",
         productIds,
-        search:url.searchParams.get("q")||""
+        search:url.searchParams.get("q")||"",
+        homeFeatured:url.searchParams.get("featured")==="true"
       });
       return sendJson(res,200,menu,publicMenuHeaders());
     }catch(error){
@@ -654,14 +657,14 @@ async function api(req,res,url) {
     }catch(error){
       console.error("Order request:",error.status||502,error.message);
       const status=error.status&&error.status<500?error.status:502;
-      const message=status===400?"Some order details were invalid. Check the form and try again.":status===403?"The order service could not accept this request. Refresh the page and retry.":status===429?"Too many requests. Wait before sending another order.":"We could not save your order just now. Please retry or contact Vitanova on WhatsApp.";
+      const message=status===400?"Some order details were invalid. Check the form and try again.":status===403?"The order service could not accept this request. Refresh the page and retry.":status===429?"Too many requests. Wait before sending another order.":"We could not save your order just now. Please retry or contact Steptown on WhatsApp.";
       return sendJson(res,status,{error:message});
     }
   }
   return sendJson(res,404,{error:"API endpoint not found."});
 }
 function pageTitle(pathname){
-  const titles={"/":"Vitanova","/categories":"Categories","/categories/cake":CAKE_CATEGORY_LABEL,"/gallery":"Gallery","/cart":"Your cart","/order":"Place an order","/order/confirmation":"Order confirmation","/profile":"Profile","/profile/orders":"Order history","/profile/cart-history":"Order history","/login":"Customer login","/register":"Create an account"};
+  const titles={"/":"Steptown","/categories":"Categories","/categories/cake":CAKE_CATEGORY_LABEL,"/gallery":"Gallery","/cart":"Your cart","/order":"Place an order","/order/confirmation":"Order confirmation","/profile":"Profile","/profile/orders":"Order history","/profile/cart-history":"Order history","/login":"Customer login","/register":"Create an account"};
   if(pathname==="/categories/cake")return CAKE_CATEGORY_LABEL;
   if(pathname.startsWith("/categories/")){
     const slug=pathname.split("/").filter(Boolean).at(-1);
@@ -707,7 +710,7 @@ async function staticPage(res,pathname,url=new URL(pathname,APP_URL)){
     const lowerHtml=html.toLowerCase();
     const titleStart=lowerHtml.indexOf("<title>");
     const titleEnd=lowerHtml.indexOf("</title>",titleStart);
-    const title=pathname==="/"?"Vitanova":pageTitle(pathname)+" | Vitanova";
+    const title=pathname==="/"?"steptown":pageTitle(pathname)+" | steptown";
     if(titleStart>=0&&titleEnd>titleStart){
       html=html.slice(0,titleStart)+"<title>"+title+"</title>"+html.slice(titleEnd+8);
     }
@@ -745,7 +748,7 @@ async function staticPage(res,pathname,url=new URL(pathname,APP_URL)){
             const numericPrice=product.price==null||product.price===""?null:Number(product.price);
             const unitPrice=numericPrice==null?"Price to be confirmed":new Intl.NumberFormat("en-RW",{style:"currency",currency:"RWF",maximumFractionDigits:0}).format(numericPrice)+" per "+esc(product.price_unit_label||product.price_unit||"unit");
             const line=numericPrice==null?"Quote required":new Intl.NumberFormat("en-RW",{style:"currency",currency:"RWF",maximumFractionDigits:0}).format(numericPrice);
-            markup='<p class="eyebrow">THE ITEM YOU SELECTED</p><article class="cart-selected-item order-selected-item"><div class="cart-selected-image">'+(image?'<img src="'+esc(image)+'" alt="'+esc(product.name)+'">':'<div class="product-image-placeholder">VITANOVA</div>')+'</div><div class="cart-selected-copy"><span class="cart-selected-category">'+esc(product.category_name||product.category?.name||"Menu")+'</span><h2>'+esc(product.name)+'</h2>'+(product.description?'<p class="cart-summary-description">'+esc(product.description)+'</p>':'')+'<div class="cart-unit-price"><span>Unit price</span><strong>'+unitPrice+'</strong></div><div class="cart-item-footer"><div class="order-quantity"><button type="button" data-order-quantity="decrease" disabled aria-label="Decrease quantity">−</button><output id="order-quantity-value">1</output><button type="button" data-order-quantity="increase" aria-label="Increase quantity">+</button></div><div class="cart-line-total"><span>Calculated price</span><strong id="order-line-total">'+line+'</strong></div></div></div></article><p class="order-price-note">Calculated from the current menu price. Vitanova confirms final availability and pricing before accepting the order.</p>';
+            markup='<p class="eyebrow">THE ITEM YOU SELECTED</p><article class="cart-selected-item order-selected-item"><div class="cart-selected-image">'+(image?'<img src="'+esc(image)+'" alt="'+esc(product.name)+'">':'<div class="product-image-placeholder">STEPTOWN</div>')+'</div><div class="cart-selected-copy"><span class="cart-selected-category">'+esc(product.category_name||product.category?.name||"Menu")+'</span><h2>'+esc(product.name)+'</h2>'+(product.description?'<p class="cart-summary-description">'+esc(product.description)+'</p>':'')+'<div class="cart-unit-price"><span>Unit price</span><strong>'+unitPrice+'</strong></div><div class="cart-item-footer"><div class="order-quantity"><button type="button" data-order-quantity="decrease" disabled aria-label="Decrease quantity">−</button><output id="order-quantity-value">1</output><button type="button" data-order-quantity="increase" aria-label="Increase quantity">+</button></div><div class="cart-line-total"><span>Calculated price</span><strong id="order-line-total">'+line+'</strong></div></div></div></article><p class="order-price-note">Calculated from the current menu price. Steptown confirms final availability and pricing before accepting the order.</p>';
           }else{
             markup='<div class="cart-empty"><strong>'+(productReference?"We could not load this menu item.":"Choose a menu item to start an order.")+'</strong><p>'+(productReference?"Please return to the menu and select an available item.":"Open the item you want from the menu to see its details and price here.")+'</p><a class="button button-dark" href="/categories">Browse the menu</a></div>';
           }
@@ -813,5 +816,5 @@ async function handle(req,res){
 }
 if(PROD&&!KEY)console.warn("SESSION_SECRET is missing: customer login remains disabled until configured.");
 const server=http.createServer((req,res)=>{res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Referrer-Policy","strict-origin-when-cross-origin");res.setHeader("X-Frame-Options","SAMEORIGIN");void handle(req,res).catch(e=>{console.error("Unhandled request:",e);if(!res.headersSent)sendJson(res,500,{error:"Unexpected server error."});else res.end();});});
-server.listen(PORT,"0.0.0.0",()=>console.log("Vitanova server listening on "+PORT));
+server.listen(PORT,"0.0.0.0",()=>console.log("steptown server listening on "+PORT));
 setInterval(()=>{const now=Date.now();for(const [key,b] of limits)if(b.reset<=now)limits.delete(key);},60000).unref();
