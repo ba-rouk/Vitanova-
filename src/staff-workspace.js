@@ -135,7 +135,7 @@ function shell(title, body, subtitle = "") {
     '<header class="staff-top">' +
       '<a class="staff-brand" href="/" aria-label="Steptown home">' +
         '<img class="staff-logo" src="/step-town-logo.png" alt="Steptown brand icon">' +
-        '<span><b>STEPTOWN</b><small>STAFF WORKSPACE</small></span>' +
+        '<span><b>steptown</b><small>STAFF WORKSPACE</small></span>' +
       "</a>" +
       '<div class="staff-top-meta"><span>' + name + "</span><small>" + role + "</small></div>" +
       '<button id="staff-menu-toggle" class="staff-menu-toggle" type="button" aria-label="Open staff menu" aria-expanded="false" aria-controls="staff-sidebar"><span></span><span></span><span></span></button>' +
@@ -403,7 +403,7 @@ async function getProfile() {
 function loginView(message = "") {
   app.innerHTML =
     '<div class="staff-login-wrap">' +
-      '<a class="staff-brand staff-login-brand" href="' + PUBLIC_HOME_URL + '" aria-label="Steptown home"><img class="staff-logo" src="/step-town-logo.png" alt="Steptown brand icon"><span><b>STEPTOWN</b><small>STAFF ACCESS</small></span></a>' +
+      '<a class="staff-brand staff-login-brand" href="' + PUBLIC_HOME_URL + '" aria-label="Steptown home"><img class="staff-logo" src="/step-town-logo.png" alt="Steptown brand icon"><span><b>steptown</b><small>STAFF ACCESS</small></span></a>' +
       '<section class="staff-login-card">' +
         '<p class="staff-eyebrow">PRIVATE TEAM PORTAL</p><h1>Welcome back.</h1>' +
         '<p class="staff-muted">Sign in with the account created by your Manager.</p>' +
@@ -1397,7 +1397,7 @@ function changePasswordPage() {
     '<div class="staff-login-wrap">' +
       '<a class="staff-brand staff-login-brand" href="' + PUBLIC_HOME_URL + '" aria-label="Return to Steptown home">' +
         '<img class="staff-logo" src="/step-town-logo.png" alt="Steptown brand icon">' +
-        '<span><b>STEPTOWN</b><small>STAFF ACCESS</small></span>' +
+        '<span><b>steptown</b><small>STAFF ACCESS</small></span>' +
       '</a>' +
       '<section class="staff-login-card staff-password">' +
         '<p class="staff-eyebrow">FIRST SIGN-IN SECURITY</p>' +
