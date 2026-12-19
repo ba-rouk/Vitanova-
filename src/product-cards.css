@@ -734,3 +734,29 @@ body.route-category-detail .product-grid,
 @media (max-width:720px) {
   .product-image-nav { display: none; }
 }
+
+
+/* Categories is the deliberate exception to the one-column mobile contract.
+   Keep the shared one-column layout on other screens, but force two compact
+   cards per row on the category storefront with higher specificity. */
+@media (max-width: 639px) {
+  html body.route-categories main #menu #product-grid.product-grid:not(.product-detail-grid) {
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    align-items:stretch;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0;
+    margin-inline:0 !important;
+    gap:10px !important;
+  }
+
+  html body.route-categories main #menu #product-grid.product-grid:not(.product-detail-grid) > .product-card:not(.product-card-detail) {
+    grid-column:auto !important;
+    justify-self:stretch;
+    width:100% !important;
+    min-width:0;
+    max-width:none;
+    aspect-ratio:4 / 5;
+  }
+}

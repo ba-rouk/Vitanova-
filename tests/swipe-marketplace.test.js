@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const root = new URL("../", import.meta.url);
 const read = path => readFile(new URL(path, root), "utf8");
 
-const [index, main, swipe, swipeStyles, store, staff, card, order, cart, server, manifest, staffHtml, siteScript] = await Promise.all([
+const [index, main, swipe, swipeStyles, store, staff, card, order, cart, server, manifest, staffHtml, siteScript, productCards] = await Promise.all([
   read("index.html"),
   read("src/main.js"),
   read("src/swipe-home.js"),
@@ -18,7 +18,8 @@ const [index, main, swipe, swipeStyles, store, staff, card, order, cart, server,
   read("server.js"),
   read("manifest.json"),
   read("staff.html"),
-  read("script.js")
+  read("script.js"),
+  read("src/product-cards.css")
 ]);
 
 test("public navigation exposes Home, Categories, Cart, Search and Profile only", () => {
@@ -429,4 +430,31 @@ test("Categories fills the viewport width and keeps its filter pills in one hori
   assert.ok(swipeStyles.includes("body.route-categories .category-filter-row"));
   assert.ok(swipeStyles.includes("flex-wrap:nowrap !important"));
   assert.ok(swipeStyles.includes("overflow-x:auto !important"));
+});
+
+
+test("mobile Categories overrides the shared one-column rule with two compact product columns", () => {
+  const targetSelector = "html body.route-categories main #menu #product-grid.product-grid:not(.product-detail-grid) {";
+  const targetedRule = productCards.lastIndexOf(targetSelector);
+  const sharedRule = productCards.lastIndexOf("html body main #menu #product-grid.product-grid");
+  assert.ok(targetedRule > sharedRule, "the route-specific two-column rule must come after the shared mobile rule");
+  const gridRuleEnd = productCards.indexOf("}", targetedRule);
+  const gridRule = productCards.slice(targetedRule, gridRuleEnd + 1);
+  assert.match(gridRule, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\) !important/);
+  const cardSelector = "html body.route-categories main #menu #product-grid.product-grid:not(.product-detail-grid) > .product-card:not(.product-card-detail) {";
+  const cardRuleStart = productCards.lastIndexOf(cardSelector);
+  const cardRuleEnd = productCards.indexOf("}", cardRuleStart);
+  assert.match(productCards.slice(cardRuleStart, cardRuleEnd + 1), /grid-column:auto !important/);
+});
+test("Home swipe deck is centered in the remaining viewport and the hint sits below it", () => {
+  const finalLayout = swipeStyles.slice(swipeStyles.lastIndexOf("Final phone layout corrections"));
+  assert.match(finalLayout, /grid-template-rows:48px minmax\(0,1fr\) auto/);
+  assert.match(finalLayout, /\.swipe-deck\s*\{[\s\S]*?grid-row:2;[\s\S]*?align-self:center;[\s\S]*?margin:0 auto !important/);
+  assert.match(finalLayout, /\.swipe-home-hint\s*\{[\s\S]*?grid-row:3;[\s\S]*?margin:20px auto 0 !important/);
+});
+
+test("legacy dark pseudo-element behind floating navigation is removed on storefront routes", () => {
+  const finalLayout = swipeStyles.slice(swipeStyles.lastIndexOf("Final phone layout corrections"));
+  assert.match(finalLayout, /\.mobile-dock::after[\s\S]*?display:none !important;[\s\S]*?content:none !important/);
+  assert.match(finalLayout, /body\.route-swipe-home \.mobile-dock > a,[\s\S]*?background:rgba\(255,255,255,\.28\) !important/);
 });
