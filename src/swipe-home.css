@@ -517,6 +517,7 @@ body.route-categories {
   color:var(--swipe-ink);
   background:#fff !important;
 }
+body.route-categories .site-footer { display:none !important; }
 body.route-categories .site-header {
   position:sticky;
   top:0;
