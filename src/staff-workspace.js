@@ -816,6 +816,10 @@ async function productsPage() {
         '<label id="price-unit-wrap" hidden>Price measured per<select name="price_unit"><option value="unit">Each / unit</option><option value="kg">Kilogram (kg)</option><option value="g">Gram (g)</option><option value="litre">Litre</option><option value="dozen">Dozen</option><option value="serving">Serving</option><option value="tray">Tray</option><option value="other">Other measure</option></select></label><label id="price-unit-custom-wrap" hidden>Custom measure<input name="price_unit_label" maxlength="24" value="' + esc(product?.price_unit_label || "") + '" placeholder="e.g. tray, metre"></label>' +
         '<label>Stock quantity<input name="stock_quantity" type="number" min="0" step="1" value="' + (product?.stock_quantity ?? "") + '" placeholder="Blank means not tracked"></label>' +
         '<label class="wide">Description<textarea name="description" rows="3">' + esc(product?.description || "") + "</textarea></label>" +
+        '<div class="wide product-highlight-fields"><p class="staff-muted">Three short highlights shown on discovery cards, product orders and the cart.</p>' +
+        '<label>Highlight 1<input name="description_1" maxlength="120" value="' + esc(product?.description_1 || "") + '" placeholder="e.g. Slow-cooked and tender"></label>' +
+        '<label>Highlight 2<input name="description_2" maxlength="120" value="' + esc(product?.description_2 || "") + '" placeholder="e.g. Serves 6–8 people"></label>' +
+        '<label>Highlight 3<input name="description_3" maxlength="120" value="' + esc(product?.description_3 || "") + '" placeholder="e.g. Made fresh to order"></label></div>' +
         '<div class="wide product-image-uploader"><label>Product photos · JPG, PNG or WEBP · up to 25 MB originals, compressed to 5 MB WebP<input name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><div id="product-image-list" class="staff-product-image-list"></div><p class="staff-muted">Up to 10 images. Drag to reorder, or use the controls. The first image is the cover.</p></div>' +
         '<label class="staff-check"><input type="checkbox" name="is_available" ' + (product?.is_available === false ? "" : "checked") + '> Available</label>' +
         '<label class="staff-check"><input type="checkbox" name="has_stock" ' + (product?.has_stock === false ? "" : "checked") + '> In stock</label>' +
@@ -927,6 +931,9 @@ async function productsPage() {
           price_unit: unit,
           price_unit_label: unitLabel || null,
           description: String(fields.get("description") || "").trim() || null,
+          description_1: String(fields.get("description_1") || "").trim().slice(0,120) || null,
+          description_2: String(fields.get("description_2") || "").trim().slice(0,120) || null,
+          description_3: String(fields.get("description_3") || "").trim().slice(0,120) || null,
           image_urls: imageUrls,
           image_url: imageUrls[0] || null,
           stock_quantity: stock,
