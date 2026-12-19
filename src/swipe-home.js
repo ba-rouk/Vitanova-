@@ -73,6 +73,7 @@ let swipeBusy = false;
 let searchTimer = null;
 let activeProduct = null;
 let activeProductLiked = false;
+let activeRatingSelection = 0;
 const productCache = new Map();
 const PRODUCT_RATINGS_KEY = "steptown-product-ratings-v1";
 let relatedProductsCache = new Map();
@@ -220,6 +221,24 @@ function saveProductRating(product, value) {
   }
 }
 
+function syncRatingPickerSelection(value) {
+  const selected = Number(value) || 0;
+  const picker = document.querySelector("#swipe-product-overlay [data-rating-picker]");
+  if (!picker) return;
+  picker.querySelectorAll("[data-set-rating]").forEach(button => {
+    const star = Number(button.dataset.setRating);
+    const chosen = star === selected;
+    const filled = selected > 0 && star <= selected;
+    button.classList.toggle("is-selected", filled);
+    button.textContent = filled ? "★" : "☆";
+    button.setAttribute("aria-pressed", String(chosen));
+  });
+  const label = picker.querySelector("[data-rating-choice-label]");
+  if (label) label.textContent = selected ? selected + "/5 selected" : "Choose 1–5 stars";
+  const saveButton = picker.querySelector("[data-save-rating]");
+  if (saveButton) saveButton.disabled = selected < 1 || selected > 5;
+}
+
 function addProductToCart(product) {
   if (!product?.id) return false;
   try {
@@ -292,6 +311,7 @@ function renderProductDetail(product, liked, related) {
   productCache.set(String(product.id), product);
   const image = imageFor(product);
   const savedRating = readProductRating(product);
+  activeRatingSelection = savedRating;
   const relatedMarkup = related.length
     ? related.map(relatedCardMarkup).join("")
     : '<p class="swipe-related-empty">More items in this category will appear here.</p>';
@@ -309,10 +329,13 @@ function renderProductDetail(product, liked, related) {
       (product.description ? '<p class="swipe-product-description">' + escapeHtml(product.description) + '</p>' : '') +
       '<div class="swipe-product-info">' +
         '<div><span>Delivery</span><b>Confirm on order</b></div>' +
-        '<div class="swipe-product-rating"><span>Rating <button class="swipe-rate-button" type="button" data-rate-product>Rate</button></span>' +
+        '<div class="swipe-product-rating"><span>Rating <button class="swipe-rate-button" type="button" data-rate-product>' + (savedRating ? 'Change' : 'Rate') + '</button></span>' +
           '<b data-current-rating aria-live="polite">' + (savedRating ? 'You rated ' + savedRating + '/5' : 'Not rated') + '</b>' +
           '<div class="swipe-rating-picker" data-rating-picker hidden aria-label="Choose your rating">' +
-            [1,2,3,4,5].map(value => '<button type="button" data-set-rating="' + value + '" aria-label="Rate ' + value + ' out of 5 stars">★</button>').join("") +
+            '<div class="swipe-rating-stars" role="group" aria-label="Select a star rating">' +
+              [1,2,3,4,5].map(value => '<button type="button" data-set-rating="' + value + '" aria-pressed="' + (savedRating === value) + '" class="' + (savedRating >= value ? 'is-selected' : '') + '" aria-label="Rate ' + value + ' out of 5 stars">' + (savedRating >= value ? '★' : '☆') + '</button>').join("") +
+            '</div>' +
+            '<div class="swipe-rating-picker-actions"><span data-rating-choice-label>' + (savedRating ? savedRating + '/5 selected' : 'Choose 1–5 stars') + '</span><button type="button" data-save-rating' + (savedRating ? '' : ' disabled') + '>Save rating</button></div>' +
           '</div>' +
         '</div>' +
         '<div><span>Category</span><b>' + escapeHtml(categoryFor(product)) + '</b></div>' +
@@ -551,12 +574,20 @@ document.addEventListener("click", event => {
   }
   if (event.target.closest("[data-rate-product]") && activeProduct) {
     const picker = document.querySelector("#swipe-product-overlay [data-rating-picker]");
-    if (picker) picker.hidden = !picker.hidden;
+    if (picker) {
+      picker.hidden = !picker.hidden;
+      if (!picker.hidden) syncRatingPickerSelection(activeRatingSelection);
+    }
     return;
   }
   const ratingChoice = event.target.closest("[data-set-rating]");
   if (ratingChoice && activeProduct) {
-    const rating = Number(ratingChoice.dataset.setRating);
+    activeRatingSelection = Number(ratingChoice.dataset.setRating);
+    syncRatingPickerSelection(activeRatingSelection);
+    return;
+  }
+  if (event.target.closest("[data-save-rating]") && activeProduct) {
+    const rating = activeRatingSelection;
     if (saveProductRating(activeProduct, rating)) {
       const current = document.querySelector("#swipe-product-overlay [data-current-rating]");
       const picker = document.querySelector("#swipe-product-overlay [data-rating-picker]");
