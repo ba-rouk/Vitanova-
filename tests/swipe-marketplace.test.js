@@ -37,9 +37,9 @@ test("swipe discovery is wired into the main app and supports pass, match, cart 
   assert.match(main, /import "\.\/swipe-home\.css"/);
   assert.match(index, /id="swipe-deck"/);
   assert.match(swipe, /removeTopProduct\("pass"\)/);
-  assert.match(swipe, /removeTopProduct\("match"\)/);
-  assert.match(swipe, /addMatchedProduct\(activeMatch\)/);
-  assert.match(swipe, /orderProduct\(activeMatch\)/);
+  assert.match(swipe, /removeTopProduct\("like"\)/);
+  assert.match(swipe, /addProductToCart\(activeProduct\)/);
+  assert.match(swipe, /orderProduct\(activeProduct\)/);
   assert.match(swipeStyles, /\.swipe-card-leave-left/);
   assert.match(swipeStyles, /\.swipe-card-leave-right/);
 });
