@@ -135,9 +135,9 @@ function shell(title, body, subtitle = "") {
   const role = esc(ROLE_LABEL[profile?.role] || "Staff");
   app.innerHTML =
     '<header class="staff-top">' +
-      '<a class="staff-brand" href="/" aria-label="Vitanova home">' +
-        '<img class="staff-logo" src="/vitanova-mark.svg" alt="Vitanova brand icon">' +
-        '<span><b>VITANOVA</b><small>STAFF WORKSPACE</small></span>' +
+      '<a class="staff-brand" href="/" aria-label="Steptown home">' +
+        '<img class="staff-logo" src="/step-town-logo.png" alt="Steptown brand icon">' +
+        '<span><b>STEPTOWN</b><small>STAFF WORKSPACE</small></span>' +
       "</a>" +
       '<div class="staff-top-meta"><span>' + name + "</span><small>" + role + "</small></div>" +
       '<button id="staff-menu-toggle" class="staff-menu-toggle" type="button" aria-label="Open staff menu" aria-expanded="false" aria-controls="staff-sidebar"><span></span><span></span><span></span></button>' +
@@ -324,7 +324,7 @@ async function getProfile() {
 function loginView(message = "") {
   app.innerHTML =
     '<div class="staff-login-wrap">' +
-      '<a class="staff-brand staff-login-brand" href="' + PUBLIC_HOME_URL + '" aria-label="Vitanova home"><img class="staff-logo" src="/vitanova-mark.svg" alt="Vitanova brand icon"><span><b>VITANOVA</b><small>STAFF ACCESS</small></span></a>' +
+      '<a class="staff-brand staff-login-brand" href="' + PUBLIC_HOME_URL + '" aria-label="Steptown home"><img class="staff-logo" src="/step-town-logo.png" alt="Steptown brand icon"><span><b>STEPTOWN</b><small>STAFF ACCESS</small></span></a>' +
       '<section class="staff-login-card">' +
         '<p class="staff-eyebrow">PRIVATE TEAM PORTAL</p><h1>Welcome back.</h1>' +
         '<p class="staff-muted">Sign in with the account created by your Manager.</p>' +
@@ -357,7 +357,7 @@ function loginView(message = "") {
       const staff = await getProfile();
       if (!staff) {
         await supabase.auth.signOut({ scope: "global" });
-        throw new Error("This account does not have active Vitanova staff access. Contact your Manager.");
+        throw new Error("This account does not have active Steptown staff access. Contact your Manager.");
       }
       void writeAudit("staff_login", "staff_profile", staff.id, {}).catch(error => console.warn("Login audit deferred:", error));
       const next = new URLSearchParams(location.search).get("next");
@@ -678,9 +678,9 @@ async function orderDetailPage(id) {
     const paymentRows = payments.map(payment =>
       "<tr><td>" + esc(statusLabel(payment.method)) + "</td><td>" + money(payment.amount) + "</td><td>" + esc(payment.reference || "—") + "</td><td>" + esc(fmtDate(payment.recorded_at)) + "</td></tr>"
     ).join("");
-    const html = "<!doctype html><html><head><meta charset='utf-8'><title>Receipt " + esc(order.order_number) + " | Vitanova</title><style>" +
+    const html = "<!doctype html><html><head><meta charset='utf-8'><title>Receipt " + esc(order.order_number) + " | Steptown</title><style>" +
       "body{font:14px Arial,sans-serif;color:#171717;margin:32px}h1{font-size:21px;margin:0 0 5px}h2{font-size:14px;margin:22px 0 8px;text-transform:uppercase;letter-spacing:.08em}p{margin:5px 0}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #ddd}th{font-size:11px;text-transform:uppercase}.total{font-size:18px;font-weight:bold;margin-top:14px}.meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:14px}.cashier{margin-top:24px;padding-top:12px;border-top:1px solid #ccc}@media print{body{margin:12mm}}" +
-      "</style></head><body><h1>VITANOVA</h1><p>Receipt · " + esc(order.order_number) + "</p><h2>Customer</h2><p><b>" + esc(order.customer_name) + "</b></p><p>" + esc(order.customer_phone) + "</p><p>" + esc(order.customer_email || "") + "</p>" +
+      "</style></head><body><h1>STEPTOWN</h1><p>Receipt · " + esc(order.order_number) + "</p><h2>Customer</h2><p><b>" + esc(order.customer_name) + "</b></p><p>" + esc(order.customer_phone) + "</p><p>" + esc(order.customer_email || "") + "</p>" +
       "<div class='meta'><p><b>Order type:</b> " + esc(statusLabel(order.fulfillment)) + "</p><p><b>Requested:</b> " + esc(order.requested_date || "Not set") + " " + esc(order.requested_time || "") + "</p><p><b>Pickup / delivery:</b> " + esc(order.delivery_location || "Pickup") + "</p><p><b>Order date:</b> " + esc(fmtDate(order.created_at)) + "</p></div>" +
       "<h2>Order</h2><table><thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead><tbody>" + receiptItems + "</tbody></table><p class='total'>Total: " + money(order.estimated_total) + "</p>" +
       "<h2>Payment details</h2><table><thead><tr><th>Method</th><th>Amount</th><th>Reference</th><th>Date</th></tr></thead><tbody>" + (paymentRows || "<tr><td colspan='4'>No payment recorded</td></tr>") + "</tbody></table>" +
@@ -824,6 +824,8 @@ async function productsPage() {
         '<label class="staff-check"><input type="checkbox" name="is_available" ' + (product?.is_available === false ? "" : "checked") + '> Available</label>' +
         '<label class="staff-check"><input type="checkbox" name="has_stock" ' + (product?.has_stock === false ? "" : "checked") + '> In stock</label>' +
         '<label class="staff-check"><input type="checkbox" name="is_visible" ' + (product?.is_visible === false ? "" : "checked") + '> Visible on public menu</label>' +
+        '<label class="staff-check"><input type="checkbox" name="is_home_featured" ' + (product?.is_home_featured === true ? "checked" : "") + '> Feature this cover photo on Home</label>' +
+        '<p class="staff-muted wide">Only selected products appear in the Home swipe feed. Use “Set cover” above to choose the exact photo shown to customers.</p>' +
         '<div class="staff-form-actions wide"><a class="staff-quiet" href="/staff/products">Cancel</a><button class="staff-primary" type="submit">' + (isNew ? "Publish product" : "Save changes") + "</button></div>" +
         '<p id="product-message" class="staff-muted wide" role="status"></p>' +
       "</form></section>");
@@ -924,6 +926,7 @@ async function productsPage() {
           return saved?{...saved,alt_text:payloadName+" photo"}:image;
         });
         const imageUrls=orderedImages.map(image=>image.url);
+        if(fields.has("is_home_featured") && !imageUrls.length) throw new Error("Upload a product photo and set it as the cover before featuring it on Home.");
         const payload = {
           name: String(fields.get("name") || "").trim(),
           category_id: fields.get("category_id"),
@@ -940,6 +943,7 @@ async function productsPage() {
           has_stock: fields.has("has_stock") && (stock === null || stock > 0),
           is_available: fields.has("is_available"),
           is_visible: fields.has("is_visible"),
+          is_home_featured: fields.has("is_home_featured"),
           updated_by: profile.user_id,
           updated_at: new Date().toISOString()
         };
@@ -1073,7 +1077,7 @@ async function galleryPage() {
     lightboxIndex = (index + items.length) % items.length;
     const item = items[lightboxIndex];
     $("#staff-gallery-lightbox-image").src = item.image_url;
-    $("#staff-gallery-lightbox-image").alt = item.alt_text || item.title || "Vitanova gallery image";
+    $("#staff-gallery-lightbox-image").alt = item.alt_text || item.title || "Steptown gallery image";
     $("#staff-gallery-lightbox-count").textContent = (lightboxIndex + 1) + " / " + items.length;
     if (!lightbox.open) lightbox.showModal();
   };
@@ -1564,9 +1568,9 @@ async function auditPage() {
 function changePasswordPage() {
   app.innerHTML =
     '<div class="staff-login-wrap">' +
-      '<a class="staff-brand staff-login-brand" href="' + PUBLIC_HOME_URL + '" aria-label="Return to Vitanova home">' +
-        '<img class="staff-logo" src="/vitanova-mark.svg" alt="Vitanova brand icon">' +
-        '<span><b>VITANOVA</b><small>STAFF ACCESS</small></span>' +
+      '<a class="staff-brand staff-login-brand" href="' + PUBLIC_HOME_URL + '" aria-label="Return to Steptown home">' +
+        '<img class="staff-logo" src="/step-town-logo.png" alt="Steptown brand icon">' +
+        '<span><b>STEPTOWN</b><small>STAFF ACCESS</small></span>' +
       '</a>' +
       '<section class="staff-login-card staff-password">' +
         '<p class="staff-eyebrow">FIRST SIGN-IN SECURITY</p>' +
@@ -1580,7 +1584,7 @@ function changePasswordPage() {
         '</form>' +
         '<button id="staff-password-signout" class="staff-quiet" type="button" style="margin-top:14px">Sign out</button>' +
       '</section>' +
-      '<a class="staff-cancel" href="' + PUBLIC_HOME_URL + '" aria-label="Return to Vitanova website">×</a>' +
+      '<a class="staff-cancel" href="' + PUBLIC_HOME_URL + '" aria-label="Return to Steptown website">×</a>' +
     '</div>';
 
   $("#staff-password-signout")?.addEventListener("click", async () => {
