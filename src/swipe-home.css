@@ -5122,3 +5122,83 @@ body.route-customer-page .reveal-ready * {
     display:none !important;
   }
 }
+
+
+/* Final navigation polish: the active label is translucent too, never a black tab. */
+body.route-swipe-home .mobile-dock > .dock-active {
+  color:#fff !important;
+  background:rgba(255,255,255,.2) !important;
+  border-color:rgba(255,255,255,.5) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(165%) !important;
+  backdrop-filter:blur(18px) saturate(165%) !important;
+  box-shadow:0 6px 16px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.22) !important;
+}
+body.route-categories .mobile-dock > a,
+body.route-categories .mobile-dock > button,
+body.route-cart .mobile-dock > a,
+body.route-cart .mobile-dock > button,
+body.route-order .mobile-dock > a,
+body.route-order .mobile-dock > button,
+body.route-confirmation .mobile-dock > a,
+body.route-confirmation .mobile-dock > button,
+body.route-customer-page .mobile-dock > a,
+body.route-customer-page .mobile-dock > button {
+  border-color:rgba(31,41,55,.12) !important;
+  color:#374151 !important;
+  background:rgba(255,255,255,.58) !important;
+  -webkit-backdrop-filter:blur(16px) saturate(165%) !important;
+  backdrop-filter:blur(16px) saturate(165%) !important;
+  box-shadow:0 4px 13px rgba(17,24,39,.08),inset 0 1px 0 rgba(255,255,255,.9) !important;
+}
+body.route-categories .mobile-dock > .dock-active,
+body.route-cart .mobile-dock > .dock-active,
+body.route-order .mobile-dock > .dock-active,
+body.route-confirmation .mobile-dock > .dock-active,
+body.route-customer-page .mobile-dock > .dock-active {
+  color:#111827 !important;
+  background:rgba(255,255,255,.92) !important;
+  border-color:rgba(255,255,255,.98) !important;
+  box-shadow:0 5px 16px rgba(16,185,129,.14),inset 0 1px 0 #fff !important;
+}
+body.route-categories .mobile-dock > .dock-active .dock-icon,
+body.route-cart .mobile-dock > .dock-active .dock-icon,
+body.route-order .mobile-dock > .dock-active .dock-icon,
+body.route-confirmation .mobile-dock > .dock-active .dock-icon,
+body.route-customer-page .mobile-dock > .dock-active .dock-icon {
+  color:#059669 !important;
+}
+body.route-categories .mobile-dock > .dock-active small,
+body.route-cart .mobile-dock > .dock-active small,
+body.route-order .mobile-dock > .dock-active small,
+body.route-confirmation .mobile-dock > .dock-active small,
+body.route-customer-page .mobile-dock > .dock-active small { color:#111827 !important; }
+
+body.route-cart .brand-logo,
+body.route-order .brand-logo,
+body.route-confirmation .brand-logo,
+body.route-customer-page .brand-logo {
+  flex-basis:40px !important;
+  width:40px !important;
+  height:40px !important;
+}
+
+/* Give the dock room above the order forms and long account screens on phones. */
+@media (max-width:720px) {
+  body.route-cart,
+  body.route-order,
+  body.route-confirmation,
+  body.route-customer-page { padding-bottom:0 !important; }
+  body.route-cart main,
+  body.route-order main,
+  body.route-confirmation main { padding-bottom:0 !important; }
+  body.route-cart .cart-page,
+  body.route-order .order-page,
+  body.route-confirmation .order-confirmation-page { padding-bottom:120px !important; }
+  body.route-customer-page > main#customer-account { padding-bottom:120px !important; }
+  body.route-cart .header-inner,
+  body.route-order .header-inner,
+  body.route-confirmation .header-inner,
+  body.route-customer-page .header-inner {
+    width:min(416px,calc(100% - 30px)) !important;
+  }
+}
