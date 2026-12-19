@@ -398,28 +398,23 @@ async function oauthCallback(req,res,url) {
 }
 
 async function productRatingSummary(productId,current) {
-  const rows=[];
-  const pageSize=1000;
-  const maximumRows=100000;
-  for(let offset=0;offset<maximumRows;offset+=pageSize){
-    const page=await sb("/rest/v1/store_product_ratings?select=product_id,rating&product_id=eq."+encodeURIComponent(productId)+"&limit="+pageSize+"&offset="+offset);
-    if(!Array.isArray(page))throw new Error("Product ratings could not be loaded.");
-    rows.push(...page);
-    if(page.length<pageSize)break;
-  }
-  const count=rows.length;
-  const total=rows.reduce((sum,row)=>sum+Number(row.rating||0),0);
-  let userRating=null;
-  if(current?.session?.access_token){
-    const own=await sb("/rest/v1/store_product_ratings?select=rating&product_id=eq."+encodeURIComponent(productId)+"&limit=1",{access:current.session.access_token});
-    userRating=Array.isArray(own)&&own.length?Number(own[0].rating):null;
-  }
-  return {
+  const aggregate=await sb("/rest/v1/rpc/get_store_product_rating_summary",{
+    method:"POST",
+    body:{p_product_id:productId}
+  });
+  const result={
     product_id:productId,
-    rating_count:count,
-    average_rating:count?Math.round((total/count)*10)/10:null,
-    user_rating:userRating
+    rating_count:Number(aggregate?.rating_count||0),
+    average_rating:aggregate?.average_rating==null?null:Number(aggregate.average_rating),
+    user_rating:null
   };
+  if(current?.session?.access_token){
+    const own=await sb("/rest/v1/store_product_ratings?select=rating&product_id=eq."+encodeURIComponent(productId)+"&limit=1",{
+      access:current.session.access_token
+    });
+    result.user_rating=Array.isArray(own)&&own.length?Number(own[0].rating):null;
+  }
+  return result;
 }
 
 async function api(req,res,url) {
