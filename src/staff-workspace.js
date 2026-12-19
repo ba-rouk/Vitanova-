@@ -19,7 +19,7 @@ const ROLE_ACCESS = {
 const ORDER_STATUSES = ["new", "confirmed", "preparing", "ready", "completed", "cancelled"];
 const ENQUIRY_STATUSES = ["new", "contacted", "quoted", "won", "lost", "confirmed", "closed"];
 const $ = (selector, root = document) => root.querySelector(selector);
-const $ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 const staffEyeOpen = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.8"></circle></svg>';
 const staffEyeOff = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 5.7A10.7 10.7 0 0 1 12 5.6c6.1 0 9.5 6.4 9.5 6.4a16 16 0 0 1-3.1 3.8"></path><path d="M6.2 6.8C3.9 8.3 2.5 12 2.5 12s3.4 6.4 9.5 6.4c1.4 0 2.6-.3 3.7-.8"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path></svg>';
 document.addEventListener("click", event => {
