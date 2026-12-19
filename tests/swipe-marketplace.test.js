@@ -37,9 +37,9 @@ test("swipe discovery is wired into the main app and supports pass, match, cart 
   assert.match(main, /import "\.\/swipe-home\.css"/);
   assert.match(index, /id="swipe-deck"/);
   assert.match(swipe, /removeTopProduct\("pass"\)/);
-  assert.match(swipe, /removeTopProduct\("match"\)/);
-  assert.match(swipe, /addMatchedProduct\(activeMatch\)/);
-  assert.match(swipe, /orderProduct\(activeMatch\)/);
+  assert.match(swipe, /removeTopProduct\("like"\)/);
+  assert.match(swipe, /addProductToCart\(activeProduct\)/);
+  assert.match(swipe, /orderProduct\(activeProduct\)/);
   assert.match(swipeStyles, /\.swipe-card-leave-left/);
   assert.match(swipeStyles, /\.swipe-card-leave-right/);
 });
@@ -105,4 +105,43 @@ test("public and staff branding is steptown", () => {
   assert.match(staffHtml, /steptown staff workspace/i);
   assert.doesNotMatch(index.replace(/https:\/\/vitanova-1hfh\.onrender\.com/g, ""), /Vitanova/i);
   assert.match(index, /og:image.*step-town-logo\.png/);
+});
+
+
+test("Steptown Home uses the category dropdown and renders a six-card staircase", () => {
+  assert.match(index, /id="swipe-category-toggle"/);
+  assert.match(index, /data-home-category="Catering"/);
+  assert.match(index, /data-home-category="Barbeque"/);
+  assert.match(index, /data-home-category="Cakes"/);
+  assert.match(swipe, /visibleHomeProducts\.slice\(0, 6\)/);
+  assert.match(swipe, /swipe-card--layer-/);
+  assert.match(swipe, /ArrowLeft/);
+  assert.match(swipe, /ArrowRight/);
+});
+
+test("right swipe opens the product sheet with persistent like, buy and add-to-cart actions", () => {
+  assert.match(swipe, /swipe-product-overlay/);
+  assert.match(swipe, /data-detail-like/);
+  assert.match(swipe, /data-detail-buy/);
+  assert.match(swipe, /data-detail-add/);
+  assert.match(swipe, /writeFavouriteIds/);
+  assert.match(swipe, /addCartItem/);
+  assert.match(swipe, /orderProduct\(activeProduct\)/);
+});
+
+test("product sheet displays category-related items and honest delivery/rating metadata", () => {
+  assert.match(swipe, /loadRelatedProducts/);
+  assert.match(swipe, /More in /);
+  assert.match(swipe, /Confirm on order/);
+  assert.match(swipe, /Not rated/);
+  assert.match(swipeStyles, /swipe-related-row/);
+  assert.match(swipeStyles, /swipe-product-actions/);
+});
+
+test("Home dropdown filters the staff-featured product set without replacing the real category pages", () => {
+  assert.match(swipe, /featured=true/);
+  assert.match(swipe, /function categoryMatches/);
+  assert.match(swipe, /activeCategory = CATEGORIES\.includes/);
+  assert.match(swipeStyles, /swipe-category-menu/);
+  assert.match(swipeStyles, /translateY\(102%\)/);
 });

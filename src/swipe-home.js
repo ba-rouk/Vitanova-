@@ -1,11 +1,21 @@
 import { GUEST_CART_STORAGE_KEY, LEGACY_GUEST_CART_STORAGE_KEYS } from "./cart-config.js";
 import { addCartItem, cartItemCount, readCartStorage, writeCartStorage } from "./cart-state.js";
+import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
+import { apiFetch } from "./api.js";
 
 const path = window.location.pathname.replace(/\/+$/, "") || "/";
 const searchPanel = document.querySelector("#quick-search-panel");
 const searchForm = document.querySelector("#quick-search-form");
 const searchInput = document.querySelector("#quick-search-input");
 const menuSearchInput = document.querySelector("#menu-search");
+const deck = document.querySelector("#swipe-deck");
+const hint = document.querySelector("#swipe-home-hint");
+const categoryControl = document.querySelector("#swipe-category-control");
+const categoryToggle = document.querySelector("#swipe-category-toggle");
+const categoryLabel = document.querySelector("#swipe-category-label");
+const categoryMenu = document.querySelector("#swipe-category-menu");
+
+const CATEGORIES = ["All", "Catering", "Barbeque", "Cakes"];
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 })[character]);
@@ -24,7 +34,15 @@ function imageFor(product) {
 }
 
 function categoryFor(product) {
-  return String(product?.category_name || product?.category?.name || "Steptown menu");
+  return String(product?.category_name || product?.category?.name || "Menu");
+}
+
+function categoryMatches(selected, product) {
+  if (selected === "All") return true;
+  const name = categoryFor(product).trim().toLowerCase();
+  if (selected === "Cakes") return name.includes("cake");
+  if (selected === "Barbeque") return name.includes("barbeque") || name.includes("barbecue") || name.includes("bbq");
+  return name.includes("catering");
 }
 
 function money(value) {
@@ -35,6 +53,13 @@ function money(value) {
     : "Price on request";
 }
 
+function priceWithUnit(product) {
+  const amount = money(product?.price);
+  return product?.price == null || product?.price === ""
+    ? amount
+    : amount + " per " + String(product.price_unit_label || product.price_unit || "unit");
+}
+
 function productHighlights(product) {
   return [product?.description_1, product?.description_2, product?.description_3]
     .map(value => String(value || "").trim()).filter(Boolean).slice(0, 3);
@@ -42,100 +67,88 @@ function productHighlights(product) {
 
 let allHomeProducts = [];
 let visibleHomeProducts = [];
-let activeMatch = null;
+let activeCategory = "All";
+let activeSearch = "";
 let swipeBusy = false;
 let searchTimer = null;
+let activeProduct = null;
+let activeProductLiked = false;
+const productCache = new Map();
+let relatedProductsCache = new Map();
 
-const deck = document.querySelector("#swipe-deck");
-const controls = document.querySelector("#swipe-controls");
-const hint = document.querySelector("#swipe-home-hint");
+function setCategoryMenu(open) {
+  if (!categoryMenu || !categoryToggle) return;
+  categoryMenu.hidden = !open;
+  categoryMenu.classList.toggle("is-open", open);
+  categoryToggle.setAttribute("aria-expanded", String(open));
+}
+
+function syncCategoryMenuSelection() {
+  if (!categoryMenu) return;
+  categoryMenu.querySelectorAll("[data-home-category]").forEach(button => {
+    const selected = button.dataset.homeCategory === activeCategory;
+    button.classList.toggle("is-selected", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+  if (categoryLabel) categoryLabel.textContent = activeCategory;
+  categoryToggle?.setAttribute("aria-label", "Order in: " + activeCategory);
+}
+
+function filteredProducts() {
+  const query = activeSearch.trim().toLowerCase();
+  return allHomeProducts.filter(product => {
+    if (!categoryMatches(activeCategory, product)) return false;
+    const searchable = [
+      product.name, product.description, product.description_1, product.description_2,
+      product.description_3, categoryFor(product)
+    ].filter(Boolean).join(" ").toLowerCase();
+    return !query || searchable.includes(query);
+  });
+}
+
+function filterHomeProducts(value) {
+  activeSearch = String(value || "").trim();
+  visibleHomeProducts = filteredProducts();
+  renderDeck();
+}
 
 function renderDeck() {
   if (!deck) return;
   if (!visibleHomeProducts.length) {
+    const heading = activeSearch
+      ? "No featured picks match that search."
+      : (activeCategory === "All" ? "Steptown’s featured picks are being prepared." : "No featured " + activeCategory.toLowerCase() + " picks yet.");
+    const copy = activeSearch
+      ? "Try another search or choose a different category."
+      : "Explore the full menu or ask the team to feature more products.";
     deck.innerHTML = '<div class="swipe-empty"><span aria-hidden="true">✦</span><strong>' +
-      (allHomeProducts.length ? "No menu items match that search." : "Steptown’s featured picks are being prepared.") +
-      '</strong><p>' + (allHomeProducts.length ? "Try another search or explore all categories." : "Please check back soon, or browse the menu categories.") +
+      escapeHtml(heading) + '</strong><p>' + escapeHtml(copy) +
       '</p><a href="/categories">Explore categories <span aria-hidden="true">↗</span></a></div>';
-    if (controls) controls.hidden = true;
-    if (hint) hint.textContent = "Your next favourite is only a swipe away";
+    if (hint) hint.textContent = "Keep swiping";
     return;
   }
 
-  const cards = visibleHomeProducts.slice(0, 3);
+  const cards = visibleHomeProducts.slice(0, 6);
   deck.innerHTML = cards.map((product, index) => {
     const image = imageFor(product);
     const highlights = productHighlights(product);
-    const caption = highlights.map(value => '<span class="swipe-dish-tag">' + escapeHtml(value) + '</span>').join("");
-    const price = money(product.price);
+    const tags = highlights.length ? highlights : [categoryFor(product)];
+    const caption = tags.map(value => '<span class="swipe-dish-tag">' + escapeHtml(value) + '</span>').join("");
     const className = index === 0 ? "swipe-card--top" : "swipe-card--layer-" + index;
-    return '<article class="swipe-card ' + className + '" data-swipe-card="' + escapeHtml(product.id) + '"' +
+    return '<article class="swipe-card ' + className + '" data-swipe-card="' + escapeHtml(product.id) + '" data-stack-index="' + index + '"' +
       ' aria-label="' + escapeHtml(product.name || "Menu item") + '">' +
       (image ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(product.name || "Steptown menu item") + '"' +
         (index === 0 ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"') + ' decoding="async" draggable="false">' :
-        '<div class="swipe-card-placeholder">STEPTOWN</div>') +
+        '<div class="swipe-card-placeholder">steptown</div>') +
       '<div class="swipe-card-vignette"></div>' +
-      '<div class="swipe-card-topline"><span>' + escapeHtml(categoryFor(product)) + '</span><b>' + escapeHtml(price) + '</b></div>' +
       '<div class="swipe-card-feedback swipe-card-feedback-pass" aria-hidden="true">×</div>' +
       '<div class="swipe-card-feedback swipe-card-feedback-match" aria-hidden="true">♥</div>' +
       '<div class="swipe-card-caption"><h2>' + escapeHtml(product.name || "Steptown menu item") + '</h2>' +
-      (product.description ? '<p>' + escapeHtml(product.description) + '</p>' : '') +
       (caption ? '<div class="swipe-dish-tags">' + caption + '</div>' : '') +
       '</div></article>';
   }).join("");
 
-  if (controls) controls.hidden = false;
-  if (hint) hint.textContent = visibleHomeProducts.length > 1
-    ? visibleHomeProducts.length + " delicious finds left to discover"
-    : "One more swipe to discover your next favourite";
-}
-
-function closeMatchOverlay() {
-  const overlay = document.querySelector("#swipe-match-overlay");
-  if (!overlay) return;
-  overlay.classList.remove("is-open");
-  overlay.setAttribute("aria-hidden", "true");
-  window.setTimeout(() => {
-    if (!overlay.classList.contains("is-open")) overlay.hidden = true;
-  }, 260);
-  activeMatch = null;
-}
-
-function openMatchOverlay(product) {
-  activeMatch = product;
-  let overlay = document.querySelector("#swipe-match-overlay");
-  if (!overlay) {
-    overlay = document.createElement("section");
-    overlay.id = "swipe-match-overlay";
-    overlay.className = "swipe-match-overlay";
-    overlay.hidden = true;
-    overlay.setAttribute("aria-hidden", "true");
-    overlay.setAttribute("role", "dialog");
-    overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-labelledby", "swipe-match-title");
-    document.body.append(overlay);
-  }
-  const image = imageFor(product);
-  const highlights = productHighlights(product);
-  overlay.innerHTML = '<div class="swipe-match-panel">' +
-    '<div class="swipe-match-top"><span>STEPTOWN · YOUR NEXT ORDER</span>' +
-    '<button type="button" class="swipe-match-close" data-match-close aria-label="Close match">×</button></div>' +
-    '<div class="swipe-match-heading"><p>IT’S A MATCH</p><h2 id="swipe-match-title">That looks delicious<span>♥</span></h2></div>' +
-    '<div class="swipe-match-hero">' +
-    (image ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(product.name || "Selected menu item") + '">' : '<div class="swipe-card-placeholder">STEPTOWN</div>') +
-    '<span class="swipe-match-emoji swipe-match-emoji-one">✦</span><span class="swipe-match-emoji swipe-match-emoji-two">♥</span></div>' +
-    '<div class="swipe-match-copy"><span>' + escapeHtml(categoryFor(product)) + '</span><h3>' + escapeHtml(product.name || "Steptown menu item") + '</h3>' +
-    (product.description ? '<p>' + escapeHtml(product.description) + '</p>' : '') +
-    (highlights.length ? '<ul class="product-highlights">' + highlights.map(value => '<li>' + escapeHtml(value) + '</li>').join("") + '</ul>' : '') +
-    '<strong class="swipe-match-price">' + escapeHtml(money(product.price)) + (product.price == null ? "" : ' per ' + escapeHtml(product.price_unit_label || product.price_unit || "unit")) + '</strong></div>' +
-    '<div class="swipe-match-actions"><button type="button" class="swipe-match-add" data-match-add>Add to cart</button>' +
-    '<button type="button" class="swipe-match-order" data-match-order>Order now <span aria-hidden="true">↗</span></button></div>' +
-    '<p class="swipe-match-note">Steptown will confirm availability and final pricing before accepting your order.</p></div>';
-
-  overlay.hidden = false;
-  overlay.setAttribute("aria-hidden", "false");
-  requestAnimationFrame(() => overlay.classList.add("is-open"));
-  overlay.querySelector("[data-match-close]")?.focus();
+  if (hint) hint.textContent = "Keep swiping";
 }
 
 function updateCartBadge() {
@@ -148,39 +161,65 @@ function updateCartBadge() {
       badge.hidden = count === 0;
     }
   } catch {
-    // Cart navigation remains available if browser storage is blocked.
+    // The cart route still works when browser storage is unavailable.
   }
 }
 
-function addMatchedProduct(product) {
+async function syncFavouriteAccount(ids) {
+  try {
+    const sessionResponse = await fetch("/api/session", { credentials:"same-origin" });
+    const session = await sessionResponse.json();
+    if (!session.authenticated) return;
+    await apiFetch("/api/profile/favourites", { method:"PUT", body:{ product_ids:ids } });
+  } catch (error) {
+    console.warn("Favourite sync deferred:", error.message);
+  }
+}
+
+function setProductFavourite(product, liked) {
+  if (!product?.id) return [];
+  let ids = [];
+  try {
+    ids = readFavouriteIds();
+    const id = String(product.id);
+    ids = liked ? [...new Set([...ids, id])] : ids.filter(value => value !== id);
+    ids = writeFavouriteIds(ids);
+    void syncFavouriteAccount(ids);
+  } catch (error) {
+    console.warn("This favourite could not be saved:", error);
+  }
+  return ids;
+}
+
+function isProductFavourite(product) {
+  try { return readFavouriteIds().includes(String(product?.id || "")); }
+  catch { return false; }
+}
+
+function addProductToCart(product) {
   if (!product?.id) return false;
   try {
     const rows = readCartStorage(localStorage, GUEST_CART_STORAGE_KEY, LEGACY_GUEST_CART_STORAGE_KEYS);
     const image = imageFor(product);
     const item = {
-      product_id: String(product.id),
-      slug: String(product.slug || ""),
-      name: String(product.name || "Menu item"),
-      description: String(product.description || ""),
-      description_1: String(product.description_1 || ""),
-      description_2: String(product.description_2 || ""),
-      description_3: String(product.description_3 || ""),
-      category_name: categoryFor(product),
-      price: product.price == null || product.price === "" ? null : Number(product.price),
-      price_unit: String(product.price_unit || "unit"),
-      price_unit_label: String(product.price_unit_label || product.price_unit || "unit"),
-      image_url: image,
-      image_urls: Array.isArray(product.image_urls) ? product.image_urls : (image ? [image] : []),
-      quantity: 1
+      product_id:String(product.id),
+      slug:String(product.slug || ""),
+      name:String(product.name || "Menu item"),
+      description:String(product.description || ""),
+      description_1:String(product.description_1 || ""),
+      description_2:String(product.description_2 || ""),
+      description_3:String(product.description_3 || ""),
+      category_name:categoryFor(product),
+      price:product.price == null || product.price === "" ? null : Number(product.price),
+      price_unit:String(product.price_unit || "unit"),
+      price_unit_label:String(product.price_unit_label || product.price_unit || "unit"),
+      image_url:image,
+      image_urls:Array.isArray(product.image_urls) ? product.image_urls : (image ? [image] : []),
+      quantity:1
     };
     const next = addCartItem(rows, item);
     if (!writeCartStorage(localStorage, GUEST_CART_STORAGE_KEY, next)) return false;
     updateCartBadge();
-    const button = document.querySelector("[data-match-add]");
-    if (button) {
-      button.textContent = "Added to cart";
-      button.disabled = true;
-    }
     return true;
   } catch (error) {
     console.warn("The selected product could not be added to the cart:", error);
@@ -190,8 +229,142 @@ function addMatchedProduct(product) {
 
 function orderProduct(product) {
   const reference = product?.slug || product?.id;
-  if (!reference) return;
-  window.location.assign("/order?product=" + encodeURIComponent(reference));
+  if (reference) window.location.assign("/order?product=" + encodeURIComponent(reference));
+}
+
+function ensureProductOverlay() {
+  let overlay = document.querySelector("#swipe-product-overlay");
+  if (overlay) return overlay;
+  overlay = document.createElement("section");
+  overlay.id = "swipe-product-overlay";
+  overlay.className = "swipe-product-overlay";
+  overlay.hidden = true;
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "Product details");
+  document.body.append(overlay);
+  return overlay;
+}
+
+function productTagsMarkup(product) {
+  const highlights = productHighlights(product);
+  return '<span class="swipe-product-tag swipe-product-category-chip">' + escapeHtml(categoryFor(product)) + '</span>' +
+    highlights.map(tag => '<span class="swipe-product-tag">' + escapeHtml(tag) + '</span>').join("");
+}
+
+function relatedCardMarkup(product) {
+  const image = imageFor(product);
+  return '<button class="swipe-related-card" type="button" data-related-product="' + escapeHtml(product.id) + '">' +
+    '<span class="swipe-related-photo">' +
+      (image ? '<img src="' + escapeHtml(image) + '" alt="" loading="lazy" decoding="async">' : '<span>steptown</span>') +
+    '</span><strong>' + escapeHtml(product.name || "Menu item") + '</strong>' +
+    '<small>' + escapeHtml(money(product.price)) + '</small></button>';
+}
+
+function renderProductDetail(product, liked, related) {
+  const overlay = ensureProductOverlay();
+  activeProduct = product;
+  activeProductLiked = Boolean(liked);
+  productCache.set(String(product.id), product);
+  const image = imageFor(product);
+  const relatedMarkup = related.length
+    ? related.map(relatedCardMarkup).join("")
+    : '<p class="swipe-related-empty">More items in this category will appear here.</p>';
+  overlay.innerHTML = '<div class="swipe-product-sheet">' +
+    '<div class="swipe-product-hero">' +
+      (image ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(product.name || "Selected food") + '" decoding="async">' :
+        '<div class="swipe-card-placeholder">steptown</div>') +
+      '<div class="swipe-product-hero-shade"></div>' +
+      '<button class="swipe-product-back" type="button" data-product-back aria-label="Back to swiping"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>' +
+    '</div>' +
+    '<div class="swipe-product-body">' +
+      '<h1>' + escapeHtml(product.name || "Menu item") + '</h1>' +
+      '<strong class="swipe-product-price">' + escapeHtml(priceWithUnit(product)) + '</strong>' +
+      '<div class="swipe-product-tags">' + productTagsMarkup(product) + '</div>' +
+      (product.description ? '<p class="swipe-product-description">' + escapeHtml(product.description) + '</p>' : '') +
+      '<div class="swipe-product-info">' +
+        '<div><span>Delivery</span><b>Confirm on order</b></div>' +
+        '<div><span>Rating</span><b>Not rated</b></div>' +
+        '<div><span>Category</span><b>' + escapeHtml(categoryFor(product)) + '</b></div>' +
+      '</div>' +
+      '<h2>More in ' + escapeHtml(categoryFor(product)) + '</h2>' +
+      '<div class="swipe-related-row">' + relatedMarkup + '</div>' +
+    '</div>' +
+    '<div class="swipe-product-actions">' +
+      '<button class="swipe-product-like' + (activeProductLiked ? ' is-liked' : '') + '" type="button" data-detail-like aria-label="Like" aria-pressed="' + activeProductLiked + '">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>' +
+      '</button>' +
+      '<button class="swipe-product-buy" type="button" data-detail-buy>Buy it now</button>' +
+      '<button class="swipe-product-add" type="button" data-detail-add>Add to cart</button>' +
+    '</div>' +
+  '</div>';
+  overlay.hidden = false;
+  document.body.classList.add("swipe-product-open");
+  requestAnimationFrame(() => overlay.classList.add("is-open"));
+  overlay.querySelector("[data-product-back]")?.focus();
+}
+
+async function loadRelatedProducts(product) {
+  const id = String(product?.id || "");
+  if (!id) return [];
+  if (relatedProductsCache.has(id)) return relatedProductsCache.get(id);
+  const categorySlug = String(product.category?.slug || product.category_slug || "").trim();
+  const params = new URLSearchParams({ limit:"36", offset:"0" });
+  if (categorySlug) params.set("category", categorySlug);
+  try {
+    const response = await fetch("/api/catalog?" + params.toString(), {
+      credentials:"same-origin",
+      headers:{ Accept:"application/json" },
+      cache:"default"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Related items could not be loaded.");
+    const fetched = Array.isArray(data.products) ? data.products : [];
+    fetched.forEach(item => productCache.set(String(item.id), item));
+    const pool = [...allHomeProducts, ...fetched];
+    const unique = new Map(pool.map(item => [String(item.id), item]));
+    const related = [...unique.values()].filter(item =>
+      String(item.id) !== id && categoryFor(item).toLowerCase() === categoryFor(product).toLowerCase()
+    );
+    relatedProductsCache.set(id, related);
+    return related;
+  } catch (error) {
+    console.warn("Related menu items could not be loaded:", error.message);
+    const related = allHomeProducts.filter(item =>
+      String(item.id) !== id && categoryFor(item).toLowerCase() === categoryFor(product).toLowerCase()
+    );
+    relatedProductsCache.set(id, related);
+    return related;
+  }
+}
+
+async function openProductDetail(product, liked) {
+  const alreadyLiked = liked === true || isProductFavourite(product);
+  if (liked === true) setProductFavourite(product, true);
+  const firstRelated = allHomeProducts.filter(item =>
+    String(item.id) !== String(product.id) && categoryFor(item).toLowerCase() === categoryFor(product).toLowerCase()
+  );
+  renderProductDetail(product, alreadyLiked, firstRelated);
+  const related = await loadRelatedProducts(product);
+  if (activeProduct && String(activeProduct.id) === String(product.id)) {
+    const overlay = document.querySelector("#swipe-product-overlay");
+    if (overlay) {
+      const row = overlay.querySelector(".swipe-related-row");
+      if (row) row.innerHTML = related.length ? related.map(relatedCardMarkup).join("") : '<p class="swipe-related-empty">More items in this category will appear here.</p>';
+    }
+  }
+}
+
+function closeProductDetail() {
+  const overlay = document.querySelector("#swipe-product-overlay");
+  if (!overlay || !overlay.classList.contains("is-open")) return;
+  overlay.classList.remove("is-open");
+  window.setTimeout(() => {
+    if (overlay.classList.contains("is-open")) return;
+    overlay.hidden = true;
+    document.body.classList.remove("swipe-product-open");
+    activeProduct = null;
+  }, 360);
 }
 
 function removeTopProduct(direction) {
@@ -199,15 +372,13 @@ function removeTopProduct(direction) {
   const product = visibleHomeProducts[0];
   const card = deck?.querySelector(".swipe-card--top");
   swipeBusy = true;
-  if (card) {
-    card.classList.add(direction === "match" ? "swipe-card-leave-right" : "swipe-card-leave-left");
-  }
+  if (card) card.classList.add(direction === "like" ? "swipe-card-leave-right" : "swipe-card-leave-left");
   window.setTimeout(() => {
-    visibleHomeProducts = visibleHomeProducts.filter(item => String(item.id) !== String(product.id));
+    visibleHomeProducts = [...visibleHomeProducts.slice(1), product];
     renderDeck();
     swipeBusy = false;
-    if (direction === "match") openMatchOverlay(product);
-  }, 230);
+    if (direction === "like") void openProductDetail(product, true);
+  }, 250);
 }
 
 function bindSwipeGestures() {
@@ -231,9 +402,11 @@ function bindSwipeGestures() {
       const rotation = Math.max(-14, Math.min(14, gesture.dx / 18));
       gesture.card.style.transform = "translate3d(" + gesture.dx + "px, " + (gesture.dy * .12) + "px, 0) rotate(" + rotation + "deg)";
       const pass = gesture.card.querySelector(".swipe-card-feedback-pass");
-      const match = gesture.card.querySelector(".swipe-card-feedback-match");
+      const like = gesture.card.querySelector(".swipe-card-feedback-match");
+      const amount = Math.min(1, Math.abs(gesture.dx) / 90);
       if (pass) pass.classList.toggle("is-visible", gesture.dx < -18);
-      if (match) match.classList.toggle("is-visible", gesture.dx > 18);
+      if (like) like.classList.toggle("is-visible", gesture.dx > 18);
+      gesture.card.style.setProperty("--swipe-progress", String(amount));
     }
   });
 
@@ -242,8 +415,8 @@ function bindSwipeGestures() {
     const current = gesture;
     gesture = null;
     current.card.classList.remove("is-dragging");
-    if (current.horizontal && current.dx > 84) removeTopProduct("match");
-    else if (current.horizontal && current.dx < -84) removeTopProduct("pass");
+    if (current.horizontal && current.dx >= 90) removeTopProduct("like");
+    else if (current.horizontal && current.dx <= -90) removeTopProduct("pass");
     else {
       current.card.style.transform = "";
       current.card.querySelectorAll(".swipe-card-feedback").forEach(node => node.classList.remove("is-visible"));
@@ -251,40 +424,6 @@ function bindSwipeGestures() {
   };
   deck.addEventListener("pointerup", finish);
   deck.addEventListener("pointercancel", finish);
-}
-
-function filterHomeProducts(value) {
-  const query = String(value || "").trim().toLowerCase();
-  visibleHomeProducts = allHomeProducts.filter(product => {
-    const terms = [product.name, product.description, product.description_1, product.description_2,
-      product.description_3, categoryFor(product)].filter(Boolean).join(" ").toLowerCase();
-    return !query || terms.includes(query);
-  });
-  renderDeck();
-}
-
-async function loadHomeMenu() {
-  if (!deck) return;
-  try {
-    const response = await fetch("/api/catalog?limit=36&offset=0&featured=true", {
-      credentials:"same-origin",
-      headers:{ Accept:"application/json" },
-      cache:"default"
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "The menu could not be loaded.");
-    allHomeProducts = Array.isArray(data.products) ? data.products : [];
-    visibleHomeProducts = [...allHomeProducts];
-    if (!allHomeProducts.length && deck) {
-      deck.innerHTML = '<div class="swipe-empty"><span aria-hidden="true">✦</span><strong>Steptown’s featured picks are being prepared.</strong><p>Please check back soon or explore all categories.</p><a href="https://wa.me/250793607387">Message Steptown</a></div>';
-    } else {
-      renderDeck();
-    }
-  } catch (error) {
-    console.error("Steptown swipe menu failed:", error);
-    deck.innerHTML = '<div class="swipe-empty"><span aria-hidden="true">!</span><strong>We could not load the menu.</strong><p>Check your connection and try the categories page instead.</p><a href="/categories">Browse categories</a></div>';
-    if (controls) controls.hidden = true;
-  }
 }
 
 function openSearch() {
@@ -308,13 +447,44 @@ function syncCategorySearch(value) {
   menuSearchInput.dispatchEvent(new Event("input", { bubbles:true }));
 }
 
+async function loadHomeMenu() {
+  if (!deck) return;
+  try {
+    const response = await fetch("/api/catalog?limit=36&offset=0&featured=true", {
+      credentials:"same-origin",
+      headers:{ Accept:"application/json" },
+      cache:"default"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "The menu could not be loaded.");
+    allHomeProducts = Array.isArray(data.products) ? data.products : [];
+    allHomeProducts.forEach(product => productCache.set(String(product.id), product));
+    visibleHomeProducts = filteredProducts();
+    renderDeck();
+  } catch (error) {
+    console.error("Steptown swipe menu failed:", error);
+    deck.innerHTML = '<div class="swipe-empty"><span aria-hidden="true">!</span><strong>We could not load featured picks.</strong><p>Check your connection and try the categories page instead.</p><a href="/categories">Browse categories</a></div>';
+  }
+}
+
+categoryToggle?.addEventListener("click", event => {
+  event.stopPropagation();
+  setCategoryMenu(categoryMenu?.hidden !== false);
+});
+categoryMenu?.addEventListener("click", event => {
+  const button = event.target.closest("[data-home-category]");
+  if (!button) return;
+  activeCategory = CATEGORIES.includes(button.dataset.homeCategory) ? button.dataset.homeCategory : "All";
+  syncCategoryMenuSelection();
+  setCategoryMenu(false);
+  visibleHomeProducts = filteredProducts();
+  renderDeck();
+});
+
 document.querySelectorAll("[data-open-search]").forEach(button => button.addEventListener("click", openSearch));
 document.querySelectorAll("[data-close-search]").forEach(button => button.addEventListener("click", closeSearch));
 searchPanel?.addEventListener("click", event => {
   if (event.target === searchPanel) closeSearch();
-});
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape") closeSearch();
 });
 
 searchInput?.addEventListener("input", () => {
@@ -331,36 +501,64 @@ searchForm?.addEventListener("submit", event => {
   const value = String(searchInput?.value || "").trim();
   closeSearch();
   if (!value) return;
-  if (path === "/") {
-    filterHomeProducts(value);
-  } else if (path === "/categories" || path.startsWith("/categories/")) {
-    syncCategorySearch(value);
-  } else {
-    window.location.assign("/categories?q=" + encodeURIComponent(value));
-  }
+  if (path === "/") filterHomeProducts(value);
+  else if (path === "/categories" || path.startsWith("/categories/")) syncCategorySearch(value);
+  else window.location.assign("/categories?q=" + encodeURIComponent(value));
 });
 
 document.addEventListener("click", event => {
-  const close = event.target.closest("[data-match-close]");
-  if (close) { closeMatchOverlay(); return; }
-  const add = event.target.closest("[data-match-add]");
-  if (add && activeMatch) {
-    if (!addMatchedProduct(activeMatch)) add.textContent = "Could not add — try again";
+  if (categoryControl && !categoryControl.contains(event.target)) setCategoryMenu(false);
+
+  if (event.target.closest("[data-product-back]")) { closeProductDetail(); return; }
+  if (event.target.closest("[data-detail-like]") && activeProduct) {
+    activeProductLiked = !activeProductLiked;
+    setProductFavourite(activeProduct, activeProductLiked);
+    const button = event.target.closest("[data-detail-like]");
+    button.classList.toggle("is-liked", activeProductLiked);
+    button.setAttribute("aria-pressed", String(activeProductLiked));
+    button.setAttribute("aria-label", activeProductLiked ? "Unlike" : "Like");
     return;
   }
-  const order = event.target.closest("[data-match-order]");
-  if (order && activeMatch) { orderProduct(activeMatch); return; }
-  const pass = event.target.closest("[data-swipe-pass]");
-  if (pass) { removeTopProduct("pass"); return; }
-  const match = event.target.closest("[data-swipe-match]");
-  if (match) { removeTopProduct("match"); }
+  if (event.target.closest("[data-detail-buy]") && activeProduct) { orderProduct(activeProduct); return; }
+  if (event.target.closest("[data-detail-add]") && activeProduct) {
+    const button = event.target.closest("[data-detail-add]");
+    if (addProductToCart(activeProduct)) {
+      button.textContent = "Added to cart";
+      button.disabled = true;
+    } else button.textContent = "Try again";
+    return;
+  }
+  const relatedButton = event.target.closest("[data-related-product]");
+  if (relatedButton) {
+    const next = productCache.get(String(relatedButton.dataset.relatedProduct));
+    if (next) void openProductDetail(next, isProductFavourite(next));
+    return;
+  }
+  if (event.target.closest("[data-swipe-pass]")) { removeTopProduct("pass"); return; }
+  if (event.target.closest("[data-swipe-match]")) { removeTopProduct("like"); }
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closeSearch();
+    setCategoryMenu(false);
+    closeProductDetail();
+    return;
+  }
+  if (path !== "/" || activeProduct || event.target.closest("input,textarea,select,[contenteditable=true]")) return;
+  if (event.key === "ArrowLeft") { event.preventDefault(); removeTopProduct("pass"); }
+  if (event.key === "ArrowRight") { event.preventDefault(); removeTopProduct("like"); }
 });
 
 if (path === "/gallery") {
   window.location.replace("/categories");
 } else if (path === "/") {
   document.body.classList.add("route-swipe-home");
+  const homeTab = document.querySelector('.mobile-dock [data-dock-route="home"]');
+  homeTab?.classList.add("dock-active");
+  homeTab?.setAttribute("aria-current", "page");
   bindSwipeGestures();
+  syncCategoryMenuSelection();
   void loadHomeMenu();
 }
 
