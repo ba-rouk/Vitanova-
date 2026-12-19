@@ -146,7 +146,7 @@ async function fetchPublicMenu(options={}) {
   const search=String(options.search||"").trim().slice(0,80).replace(/[\\%_*(),]/g," ");
   const categoriesPromise=sb("/rest/v1/store_categories?select=id,name,slug,description,cover_image_url,sort_order,is_active&is_active=eq.true&order=sort_order.asc");
   const params=new URLSearchParams();
-  params.set("select","id,category_id,name,description,price,price_unit,price_unit_label,image_url,image_urls,sort_order,is_available,is_visible,slug,created_at,category:store_categories!store_products_category_id_fkey!inner(id,name,slug),images:product_images!product_images_product_id_fkey(id,url,public_id,position,alt_text,variants)");
+  params.set("select","id,category_id,name,description,description_1,description_2,description_3,price,price_unit,price_unit_label,image_url,image_urls,sort_order,is_available,is_visible,slug,created_at,category:store_categories!store_products_category_id_fkey!inner(id,name,slug),images:product_images!product_images_product_id_fkey(id,url,public_id,position,alt_text,variants)");
   params.set("is_available","eq.true");
   params.set("is_visible","eq.true");
   if(categorySlug)params.set("category.slug","eq."+categorySlug);
@@ -155,7 +155,7 @@ async function fetchPublicMenu(options={}) {
   else if(productId)params.set("id","eq."+productId);
   if(search){
     if(search.toLowerCase()===CAKE_CATEGORY_LABEL.toLowerCase())params.set("category.slug","eq.cake");
-    else params.set("or","(name.ilike.*"+search+"*,description.ilike.*"+search+"*)");
+    else params.set("or","(name.ilike.*"+search+"*,description.ilike.*"+search+"*,description_1.ilike.*"+search+"*,description_2.ilike.*"+search+"*,description_3.ilike.*"+search+"*)");
   }
   params.set("order","sort_order.asc,created_at.desc");
   const productsPromise=(async()=>{
@@ -211,7 +211,7 @@ async function fetchPublicProduct(reference) {
   const byId=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
   if(!byId&&!/^[a-z0-9-]+$/i.test(value))return null;
   const params=new URLSearchParams();
-  params.set("select","id,category_id,name,description,price,price_unit,price_unit_label,image_url,image_urls,slug,category:store_categories!store_products_category_id_fkey(name,slug),images:product_images!product_images_product_id_fkey(id,url,position,alt_text,variants)");
+  params.set("select","id,category_id,name,description,description_1,description_2,description_3,price,price_unit,price_unit_label,image_url,image_urls,slug,category:store_categories!store_products_category_id_fkey(name,slug),images:product_images!product_images_product_id_fkey(id,url,position,alt_text,variants)");
   params.set("is_available","eq.true");
   params.set("is_visible","eq.true");
   params.set(byId?"id":"slug","eq."+value);
