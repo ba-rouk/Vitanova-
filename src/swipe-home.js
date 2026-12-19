@@ -1,7 +1,7 @@
 import { GUEST_CART_STORAGE_KEY, LEGACY_GUEST_CART_STORAGE_KEYS } from "./cart-config.js";
 import { addCartItem, cartItemCount, readCartStorage, writeCartStorage } from "./cart-state.js";
 
-const path = window.location.pathname.replace(/\\/+$/, "") || "/";
+const path = window.location.pathname.replace(/\/+$/, "") || "/";
 const searchPanel = document.querySelector("#quick-search-panel");
 const searchForm = document.querySelector("#quick-search-form");
 const searchInput = document.querySelector("#quick-search-input");
