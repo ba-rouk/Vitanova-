@@ -20,6 +20,8 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   if (searchInput && initialSearch) searchInput.value = initialSearch;
   const mobileCartOpen = document.querySelector(".mobile-dock-cart");
   const cartCount = document.querySelector("#mobile-cart-count");
+  const headerCartCount = document.querySelector("#header-cart-count");
+  const headerCartButton = document.querySelector("#headerCartBtn");
 
   if (!categoryShowcase || !productGrid) return;
 
@@ -166,6 +168,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       (typeof first === "string" ? first : first?.url));
     const href = "/product/" + encodeURIComponent(slugFor(featured));
     const title = escapeHtml(featured.name || "Menu favourite");
+    const category = categoryName(featured.category_id);
     const description = String(featured.description || [
       featured.description_1, featured.description_2, featured.description_3
     ].filter(Boolean).join(" · ") || "Made with care by Steptown.").trim();
@@ -195,12 +198,18 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
         '<div class="category-featured-info">' +
           '<div class="category-featured-copy">' +
             '<a href="' + href + '" class="category-featured-title">' + title + '</a>' +
-            '<p>' + escapeHtml(description) + '</p>' +
+            '<p class="category-featured-subtitle">' + escapeHtml(category + " · Featured menu pick") + '</p>' +
+            '<p class="category-featured-description">' + escapeHtml(description) + '</p>' +
             (highlights.length
               ? '<div class="category-featured-tags">' + highlights.map(value => '<span>' + escapeHtml(value) + '</span>').join("") + '</div>'
               : '') +
           '</div>' +
-          '<strong class="category-featured-price">' + escapeHtml(price) + '</strong>' +
+          '<div class="category-featured-purchase">' +
+            '<strong class="category-featured-price">' + escapeHtml(price) + '</strong>' +
+            '<button class="category-featured-add" type="button" data-category-featured-add="' + escapeHtml(featured.id) + '">' +
+              '<span aria-hidden="true">+</span> Add' +
+            '</button>' +
+          '</div>' +
         '</div>' +
       '</article>';
 
@@ -263,13 +272,17 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   }
   function renderCart() {
     const itemCount = cartItemCount(cart);
+    const label = itemCount > 0 ? "Cart, " + itemCount + " items" : "Cart";
     if (cartCount) {
       cartCount.textContent = itemCount > 99 ? "99+" : String(itemCount);
       cartCount.hidden = itemCount <= 0;
     }
-    if (mobileCartOpen) {
-      mobileCartOpen.setAttribute("aria-label", itemCount ? "Cart, " + itemCount + " items" : "Cart");
+    if (headerCartCount) {
+      headerCartCount.textContent = itemCount > 99 ? "99+" : String(itemCount);
+      headerCartCount.hidden = itemCount <= 0;
     }
+    if (mobileCartOpen) mobileCartOpen.setAttribute("aria-label", label);
+    if (headerCartButton) headerCartButton.setAttribute("aria-label", label + " — open basket");
   }
   function addProduct(productId) {
     const product = products.find((item) => String(item.id) === String(productId));
@@ -492,6 +505,25 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     }
   });
   categoryShowcase.addEventListener("click", event => {
+    const addButton = event.target.closest("[data-category-featured-add]");
+    if (addButton) {
+      event.preventDefault();
+      event.stopPropagation();
+      const id = String(addButton.dataset.categoryFeaturedAdd || "");
+      if (!id) return;
+      addProduct(id);
+      showProductToast("Added to your basket");
+      addButton.textContent = "Added";
+      addButton.disabled = true;
+      window.setTimeout(() => {
+        if (addButton.isConnected) {
+          addButton.innerHTML = '<span aria-hidden="true">+</span> Add';
+          addButton.disabled = false;
+        }
+      }, 1200);
+      return;
+    }
+
     const favourite = event.target.closest("[data-category-featured-favourite]");
     if (!favourite) return;
     event.preventDefault();
