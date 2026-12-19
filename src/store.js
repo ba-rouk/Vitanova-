@@ -103,7 +103,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
 
   function categoryName(categoryId) {
     const category = categories.find((item) => item.id === categoryId);
-    return category ? normalizeCategoryLabel(category.name) : "Vitanova";
+    return category ? normalizeCategoryLabel(category.name) : "Steptown";
   }
 
   function categorySlugFor(category) {
@@ -116,7 +116,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       const image = safeImageUrl(category.cover_image_url);
       return '<a class="category-card' + (selectedCategory === category.id ? " is-active" : "") + '" href="/categories/' + encodeURIComponent(categorySlugFor(category)) + '">' +
         (image ? '<img src="' + escapeHtml(image) + '" alt="" loading="lazy">' : "") +
-        '<span class="category-card-overlay"></span><span class="category-card-copy"><span class="category-card-kicker">VITANOVA MENU</span><strong>' + escapeHtml(normalizeCategoryLabel(category.name)) + '</strong><span class="category-card-action">Browse category</span></span></a>';
+        '<span class="category-card-overlay"></span><span class="category-card-copy"><span class="category-card-kicker">STEPTOWN MENU</span><strong>' + escapeHtml(normalizeCategoryLabel(category.name)) + '</strong><span class="category-card-action">Browse category</span></span></a>';
     }).join("");
     categoryShowcase.innerHTML = allCard + cards;
   }
@@ -151,17 +151,44 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   function savedFavourites() {
     return readFavouriteIds();
   }
+
+  function renderCategoryPhotoShowcase(items) {
+    if (!categoryShowcase || !categoryRoute || pathname === "/product") return;
+    if (!items.length) { categoryShowcase.innerHTML = ""; return; }
+    const favourites = new Set(savedFavourites().map(String));
+    const featured = items.find(item => favourites.has(String(item.id))) || items[0];
+    const supporting = items.filter(item => String(item.id) !== String(featured.id)).slice(0, 2);
+    const imageFor = product => {
+      const first = Array.isArray(product.images) ? product.images[0] : null;
+      return safeImageUrl(product.image_url || product.image_urls?.[0] || (typeof first === "string" ? first : first?.url));
+    };
+    const photoCard = (product, className, badge, eager) => {
+      const image = imageFor(product);
+      const href = "/product/" + encodeURIComponent(slugFor(product));
+      return '<a class="' + className + '" href="' + href + '" aria-label="View ' + escapeHtml(product.name || "menu item") + '">' +
+        (image ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(product.name || "Food photo") + '"' + (eager ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"') + ' decoding="async">' : '<span class="category-photo-placeholder">steptown</span>') +
+        '<span class="category-photo-shade"></span>' +
+        (badge ? '<span class="category-photo-badge">' + badge + '</span>' : '') +
+        '<span class="category-photo-name">' + escapeHtml(product.name || "Menu favourite") + '</span></a>';
+    };
+    categoryShowcase.classList.add("category-photo-showcase");
+    categoryShowcase.setAttribute("aria-label", "Featured food photos");
+    categoryShowcase.innerHTML = photoCard(featured, "category-photo-featured", favourites.has(String(featured.id)) ? "YOUR MOST-LIKED PICK" : "FEATURED PICK", true) +
+      (supporting.length ? '<div class="category-photo-pair">' + supporting.map((product,index) => photoCard(product, "category-photo-small", "", false)).join("") + '</div>' : "");
+  }
+
   function renderProducts() {
     const productRoute = pathname.startsWith("/product/");
     const productSlug = productRoute ? pathname.split("/").filter(Boolean).at(-1) : "";
     let filtered = visibleProducts();
     if (productRoute) filtered = products.filter(product => slugFor(product) === productSlug || product.id === productSlug);
+    if (categoryRoute && !productRoute) renderCategoryPhotoShowcase(filtered);
     const selected = categories.find(category => category.id === selectedCategory);
     if (productHeading) productHeading.textContent = productRoute ? (filtered[0]?.name || "Product not found") : (selected ? normalizeCategoryLabel(selected.name) : "Explore the menu");
     if (catalogCount) catalogCount.textContent = productRoute ? "" : filtered.length + (filtered.length === 1 ? " item" : " items");
     if (!filtered.length) {
       productGrid.innerHTML = "";
-      catalogStatus.textContent = productRoute ? "This product could not be found." : (products.length ? "No menu items match your search or category." : "Our menu is being prepared. Contact Vitanova for today’s catering options.");
+      catalogStatus.textContent = productRoute ? "This product could not be found." : (products.length ? "No menu items match your search or category." : "Our menu is being prepared. Contact Steptown for today’s catering options.");
       catalogStatus.hidden = false;
       return;
     }
@@ -169,7 +196,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     productGrid.classList.toggle("product-detail-grid", productRoute);
     productGrid.dataset.productList = "shared";
     productGrid.dataset.productView = productRoute ? "detail" : (categoryRoute ? "categories" : "home");
-    productGrid.setAttribute("aria-label", productRoute ? "Vitanova product details" : "Vitanova products");
+    productGrid.setAttribute("aria-label", productRoute ? "Steptown product details" : "Steptown products");
 
     if (productRoute) {
       productGrid.innerHTML = renderProductPage(filtered[0], {
@@ -185,7 +212,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     }
     if (productRoute) {
       const product = filtered[0];
-      const title = product.name + " | Vitanova";
+      const title = product.name + " | Steptown";
       document.title = title;
       const description = document.querySelector('meta[name="description"]');
       if (description) description.content = product.description || title;
@@ -375,10 +402,10 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       saveMenuCache(initial);
     } else {
       catalogStatus.hidden = false;
-      catalogStatus.textContent = "Loading the Vitanova menu…";
+      catalogStatus.textContent = "Loading the Steptown menu…";
     }
     if (!supabaseConfigured || !supabase) {
-      if (!products.length) catalogStatus.textContent = "The online menu is not connected yet. Please contact Vitanova directly.";
+      if (!products.length) catalogStatus.textContent = "The online menu is not connected yet. Please contact Steptown directly.";
       return;
     }
     try {
@@ -386,10 +413,10 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       // last-known products remain visible and interactive.
       await fetchMenuPage(0, menuSearch, false);
     } catch (error) {
-      console.error("Vitanova catalogue refresh failed:", error);
+      console.error("Steptown catalogue refresh failed:", error);
       if (!products.length) {
         catalogStatus.hidden = false;
-        catalogStatus.innerHTML = 'We could not load the menu right now. Please <a href="https://wa.me/250793607387" target="_blank" rel="noopener">contact Vitanova on WhatsApp</a>.';
+        catalogStatus.innerHTML = 'We could not load the menu right now. Please <a href="https://wa.me/250793607387" target="_blank" rel="noopener">contact Steptown on WhatsApp</a>.';
       }
     }
   }
