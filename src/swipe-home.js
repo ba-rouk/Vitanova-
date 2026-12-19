@@ -276,7 +276,7 @@ async function loadHomeMenu() {
     allHomeProducts = Array.isArray(data.products) ? data.products : [];
     visibleHomeProducts = [...allHomeProducts];
     if (!allHomeProducts.length && deck) {
-      deck.innerHTML = '<div class="swipe-empty"><span aria-hidden="true">✦</span><strong>The menu is being prepared.</strong><p>Please check back soon or explore all categories.</p><a href="https://wa.me/250793607387">Message Steptown</a></div>';
+      deck.innerHTML = '<div class="swipe-empty"><span aria-hidden="true">✦</span><strong>Steptown’s featured picks are being prepared.</strong><p>Please check back soon or explore all categories.</p><a href="https://wa.me/250793607387">Message Steptown</a></div>';
     } else {
       renderDeck();
     }
