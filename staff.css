@@ -808,3 +808,23 @@ body.staff-page-body {
   .product-highlight-fields { grid-template-columns:1fr; }
   .product-highlight-fields > p { grid-column:auto; }
 }
+
+
+/* Staff workspace follows the same burgundy surface as the Steptown Home screen. */
+body.staff-page-body,
+.staff-app,
+.staff-login-wrap {
+  background:linear-gradient(180deg,#211013 0%,#2d1418 45%,#3d181e 100%) !important;
+}
+.staff-top {
+  background:rgba(33,16,19,.78) !important;
+  border-bottom-color:rgba(255,255,255,.14);
+}
+.staff-sidebar {
+  background:rgba(45,20,24,.56) !important;
+}
+@media (max-width:760px) {
+  .staff-sidebar {
+    background:rgba(45,20,24,.97) !important;
+  }
+}
