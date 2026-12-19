@@ -1683,3 +1683,158 @@ body.route-swipe-home .swipe-card--layer-5 {
   position:absolute;
 }
 .swipe-product-category-chip { color:#fff; background:#32080d; }
+
+
+/* Steptown Home — latest phone reference: warmer burgundy, centered 3-card stack,
+   and a transparent icon-only navigation dock. */
+:root {
+  --swipe-burgundy-top:#211013;
+  --swipe-burgundy-mid:#2d1418;
+  --swipe-burgundy-bottom:#3d181e;
+}
+body.route-swipe-home,
+body.route-swipe-home .swipe-home {
+  background:linear-gradient(180deg,#211013 0%,#2d1418 45%,#3d181e 100%) !important;
+}
+body.route-swipe-home .swipe-home {
+  justify-content:center;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 20px calc(116px + env(safe-area-inset-bottom,0px));
+}
+body.route-swipe-home .swipe-home-shell {
+  width:min(390px,100%);
+  min-height:calc(100svh - 126px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  justify-content:flex-start;
+}
+body.route-swipe-home .swipe-home-topbar { min-height:72px; padding:14px 4px 10px; }
+body.route-swipe-home .swipe-wordmark {
+  color:#fff; font:800 32px/1 Inter,system-ui,sans-serif; letter-spacing:-1px;
+}
+body.route-swipe-home .swipe-category-button {
+  min-height:42px; gap:8px; padding:0 17px;
+  border:1px solid rgba(255,255,255,.14); border-radius:999px;
+  color:#fff; background:rgba(255,255,255,.08);
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  font:600 14px/1 Inter,system-ui,sans-serif;
+}
+body.route-swipe-home .swipe-category-button svg { width:14px; height:14px; }
+body.route-swipe-home .swipe-deck {
+  flex:0 0 auto; width:min(342px,100%);
+  height:min(455px,calc(100svh - 390px)); min-height:290px; max-height:455px;
+  margin:16px auto 0; overflow:visible;
+}
+body.route-swipe-home .swipe-card {
+  top:0; right:0; bottom:0; left:0; overflow:hidden;
+  border-radius:28px; box-shadow:0 20px 40px rgba(0,0,0,.55);
+}
+body.route-swipe-home .swipe-card--top {
+  z-index:3; width:100%; height:100%; transform:none; filter:none;
+}
+body.route-swipe-home .swipe-card--layer-1 {
+  z-index:2; top:-11px; right:auto; bottom:auto; left:50%;
+  width:calc(100% - 30px); height:calc(100% - 13px);
+  transform:translateX(-50%); filter:brightness(.8); pointer-events:none;
+}
+body.route-swipe-home .swipe-card--layer-2 {
+  z-index:1; top:-22px; right:auto; bottom:auto; left:50%;
+  width:calc(100% - 60px); height:calc(100% - 25px);
+  transform:translateX(-50%); filter:brightness(.65); pointer-events:none;
+}
+body.route-swipe-home .swipe-card--layer-3,
+body.route-swipe-home .swipe-card--layer-4,
+body.route-swipe-home .swipe-card--layer-5 { display:none; }
+body.route-swipe-home .swipe-card-vignette {
+  background:linear-gradient(180deg,rgba(0,0,0,.02) 45%,rgba(20,10,6,.72) 80%,rgba(15,7,4,.92) 100%);
+}
+body.route-swipe-home .swipe-card-caption { right:20px; bottom:30px; left:20px; text-align:center; }
+body.route-swipe-home .swipe-card-caption h2 {
+  margin:0 0 14px; color:#fff;
+  font:700 clamp(24px,7vw,29px)/1.12 Inter,system-ui,sans-serif;
+  letter-spacing:-.5px; text-shadow:0 2px 10px rgba(0,0,0,.4);
+}
+body.route-swipe-home .swipe-dish-tags { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+body.route-swipe-home .swipe-dish-tag {
+  margin:0; padding:7px 16px; border:1px solid rgba(255,255,255,.12);
+  border-radius:999px; color:#fff; background:rgba(255,255,255,.24);
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  font:600 13px/1 Inter,system-ui,sans-serif;
+}
+body.route-swipe-home .swipe-home-hint {
+  gap:8px; margin:34px 0 14px; color:rgba(255,255,255,.88);
+  font:500 16px/1.3 Inter,system-ui,sans-serif;
+}
+body.route-swipe-home .swipe-home-hint svg { width:20px; height:20px; }
+
+/* Transparent glass navigation: icons only, with accessible names on controls. */
+body.route-swipe-home:not(.route-categories):not(.route-product-detail):not(.route-cart):not(.route-order):not(.route-customer-page) .mobile-dock {
+  width:min(354px,calc(100vw - 36px)) !important;
+  height:76px !important; min-height:76px !important; padding:0 12px !important;
+  border:1px solid rgba(255,255,255,.16) !important; border-radius:44px !important;
+  background:rgba(92,54,60,.42) !important;
+  -webkit-backdrop-filter:blur(20px) saturate(175%) !important;
+  backdrop-filter:blur(20px) saturate(175%) !important;
+  box-shadow:0 16px 38px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+body.route-swipe-home:not(.route-categories):not(.route-product-detail):not(.route-cart):not(.route-order):not(.route-customer-page) .mobile-dock > a,
+body.route-swipe-home:not(.route-categories):not(.route-product-detail):not(.route-cart):not(.route-order):not(.route-customer-page) .mobile-dock > button {
+  position:relative; display:grid !important; place-items:center;
+  width:54px; height:54px; min-height:54px !important; padding:0 !important;
+  border:0 !important; border-radius:50%;
+  color:rgba(255,255,255,.55) !important; background:transparent !important; box-shadow:none !important;
+}
+body.route-swipe-home .mobile-dock .dock-icon {
+  display:block; width:24px; height:24px; margin:0;
+  fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;
+}
+body.route-swipe-home .mobile-dock small { display:none !important; }
+body.route-swipe-home .mobile-dock .dock-active {
+  color:#fff !important; border:0 !important; background:rgba(255,255,255,.10) !important;
+}
+body.route-swipe-home .mobile-dock .dock-count {
+  top:3px; right:3px; min-width:17px; height:17px; padding:0 4px;
+  border:1px solid rgba(255,255,255,.28); border-radius:999px;
+  color:#fff; background:#f03e3e; font:800 9px/1 Inter,system-ui,sans-serif;
+}
+
+/* Similar products are complete rounded cards, not just rounded photographs. */
+.swipe-related-card {
+  flex:0 0 158px; gap:8px; padding:8px; overflow:hidden;
+  border:1px solid #e5e7eb; border-radius:22px; color:#111827;
+  background:#fff; box-shadow:0 5px 16px rgba(15,23,42,.07);
+}
+.swipe-related-photo { width:100%; height:122px; border-radius:15px; }
+.swipe-related-photo img { display:block; }
+.swipe-related-card strong { padding:0 2px; font-size:12px; }
+.swipe-related-card small { padding:0 2px 2px; }
+.swipe-related-empty {
+  width:100%; padding:18px; border:1px solid #e5e7eb;
+  border-radius:18px; background:#f9fafb;
+}
+.swipe-product-rating { position:relative; }
+.swipe-product-rating > span {
+  display:flex; align-items:center; justify-content:space-between; gap:4px;
+}
+.swipe-rate-button {
+  padding:3px 7px; border:1px solid #d1d5db; border-radius:999px;
+  color:#7f1d1d; background:#fff; font:750 10px/1.2 Inter,system-ui,sans-serif; cursor:pointer;
+}
+.swipe-rating-picker { display:flex; gap:4px; margin-top:7px; }
+.swipe-rating-picker[hidden] { display:none !important; }
+.swipe-rating-picker button {
+  display:grid; place-items:center; width:20px; height:20px; padding:0;
+  border:0; border-radius:50%; color:#d97706; background:#fef3c7;
+  font:800 13px/1 Inter,system-ui,sans-serif; cursor:pointer;
+}
+.swipe-product-rating > b { white-space:normal; }
+@media (max-width:640px) {
+  body.route-swipe-home .swipe-home { padding-left:20px; padding-right:20px; }
+  body.route-swipe-home .swipe-home-shell { width:100%; }
+  body.route-swipe-home .swipe-deck { height:min(455px,calc(100svh - 390px)); min-height:290px; }
+  body.route-swipe-home .mobile-dock { bottom:calc(18px + env(safe-area-inset-bottom,0px)) !important; }
+  .swipe-product-info > div { padding:10px 7px; }
+  .swipe-product-rating > span { flex-wrap:wrap; }
+}
+@media (min-width:721px) {
+  body.route-swipe-home .swipe-home { padding-top:10px; }
+  body.route-swipe-home .swipe-home-shell { width:min(390px,100%); }
+  body.route-swipe-home .swipe-deck { height:455px; }
+}
