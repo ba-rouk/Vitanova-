@@ -163,6 +163,19 @@ body.route-swipe-home .site-footer { display:none !important; }
   backdrop-filter:blur(10px);
   cursor:pointer;
 }
+.swipe-order-button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:40px;
+  padding:0 13px;
+  border:1px solid rgba(255,255,255,.4);
+  border-radius:999px;
+  color:#251015;
+  background:#fff;
+  text-decoration:none;
+  font:700 12px/1 Inter,system-ui,sans-serif;
+}
 .swipe-category-button {
   display:inline-flex;
   align-items:center;
