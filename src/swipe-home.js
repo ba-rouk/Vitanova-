@@ -14,6 +14,9 @@ const categoryControl = document.querySelector("#swipe-category-control");
 const categoryToggle = document.querySelector("#swipe-category-toggle");
 const categoryLabel = document.querySelector("#swipe-category-label");
 const categoryMenu = document.querySelector("#swipe-category-menu");
+const mobileDock = document.querySelector(".mobile-dock");
+const searchDockButton = mobileDock?.querySelector(".mobile-dock-search");
+const SWIPE_EXIT_MS = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 420;
 
 const CATEGORIES = ["All", "Barbeque", "Cake", "Catering"];
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -431,7 +434,7 @@ function removeTopProduct(direction) {
     renderDeck();
     swipeBusy = false;
     if (direction === "like") void openProductDetail(product, true);
-  }, 250);
+  }, SWIPE_EXIT_MS);
 }
 
 function bindSwipeGestures() {
@@ -479,11 +482,32 @@ function bindSwipeGestures() {
   deck.addEventListener("pointercancel", finish);
 }
 
+function dockRouteForPath() {
+  if (path === "/") return "home";
+  if (path.startsWith("/categories")) return "categories";
+  if (path.startsWith("/cart")) return "cart";
+  if (path.startsWith("/profile") || path.startsWith("/account") || ["/login", "/register"].includes(path)) return "profile";
+  return "";
+}
+
+function setDockActive(route) {
+  if (!mobileDock) return;
+  mobileDock.querySelectorAll("[data-dock-route], .mobile-dock-search").forEach(item => {
+    const itemRoute = item.dataset.dockRoute || (item.classList.contains("mobile-dock-search") ? "search" : "");
+    const active = itemRoute === route;
+    item.classList.toggle("dock-active", active);
+    if (itemRoute === "search") item.setAttribute("aria-pressed", String(active));
+    else if (active) item.setAttribute("aria-current", "page");
+    else item.removeAttribute("aria-current");
+  });
+}
+
 function openSearch() {
   if (!searchPanel || !searchInput) return;
   searchPanel.hidden = false;
   searchPanel.classList.add("is-open");
   document.body.classList.add("search-panel-open");
+  setDockActive("search");
   window.setTimeout(() => searchInput.focus(), 20);
 }
 
@@ -491,6 +515,7 @@ function closeSearch() {
   if (!searchPanel) return;
   searchPanel.classList.remove("is-open");
   document.body.classList.remove("search-panel-open");
+  setDockActive(dockRouteForPath());
   window.setTimeout(() => { searchPanel.hidden = true; }, 180);
 }
 
@@ -633,9 +658,7 @@ if (path === "/gallery") {
   window.location.replace("/categories");
 } else if (path === "/") {
   document.body.classList.add("route-swipe-home");
-  const homeTab = document.querySelector('.mobile-dock [data-dock-route="home"]');
-  homeTab?.classList.add("dock-active");
-  homeTab?.setAttribute("aria-current", "page");
+  setDockActive("home");
   bindSwipeGestures();
   syncCategoryMenuSelection();
   void loadHomeMenu();
