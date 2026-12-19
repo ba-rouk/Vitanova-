@@ -5202,3 +5202,75 @@ body.route-customer-page .brand-logo {
     width:min(416px,calc(100% - 30px)) !important;
   }
 }
+
+
+/* Final phone layout corrections: disable the legacy dock's dark ::after tray,
+   center the swipe stack in the space below the wordmark, and keep the hint
+   directly underneath it. */
+body.route-swipe-home .mobile-dock::after,
+body.route-categories .mobile-dock::after,
+body.route-cart .mobile-dock::after,
+body.route-order .mobile-dock::after,
+body.route-confirmation .mobile-dock::after,
+body.route-customer-page .mobile-dock::after,
+body.route-product-detail .mobile-dock::after {
+  display:none !important;
+  content:none !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+
+body.route-swipe-home .mobile-dock > a,
+body.route-swipe-home .mobile-dock > button {
+  border-color:rgba(255,255,255,.52) !important;
+  color:#fff !important;
+  background:rgba(255,255,255,.28) !important;
+  box-shadow:0 3px 10px rgba(255,255,255,.07),inset 0 1px 0 rgba(255,255,255,.34) !important;
+}
+body.route-swipe-home .mobile-dock > .dock-active {
+  border-color:rgba(255,255,255,.72) !important;
+  color:#fff !important;
+  background:rgba(255,255,255,.36) !important;
+  box-shadow:0 3px 12px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.42) !important;
+}
+
+body.route-swipe-home .swipe-home-shell {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:48px minmax(0,1fr) auto;
+  align-items:center;
+  justify-items:stretch;
+  width:min(430px,100%) !important;
+  height:100% !important;
+  min-height:0 !important;
+  max-height:none !important;
+  margin:0 auto;
+}
+body.route-swipe-home .swipe-home-topbar {
+  grid-row:1;
+  align-self:start;
+  width:100%;
+}
+body.route-swipe-home .swipe-deck {
+  grid-row:2;
+  align-self:center;
+  justify-self:center;
+  width:100% !important;
+  margin:0 auto !important;
+}
+body.route-swipe-home .swipe-home-hint {
+  grid-row:3;
+  align-self:start;
+  justify-self:center;
+  width:100%;
+  margin:20px auto 0 !important;
+  text-align:center;
+}
+@media (max-height:680px) {
+  body.route-swipe-home .swipe-deck {
+    height:calc(clamp(248px,38dvh,310px) + 26px) !important;
+  }
+  body.route-swipe-home .swipe-home-hint {
+    margin:12px auto 0 !important;
+  }
+}
