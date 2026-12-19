@@ -2159,3 +2159,106 @@ body.route-customer-page .customer-favourite-card {
   .mobile-dock .dock-icon { width:22px; height:22px; }
   .mobile-dock small { font-size:9.5px; }
 }
+
+
+/* Final cross-route visual system: wider discovery cards, warm shadow and clear stacked edges. */
+body.route-swipe-home .swipe-home-shell { width:min(440px,100%); }
+body.route-swipe-home .swipe-home-topbar { width:100%; }
+body.route-swipe-home .swipe-category-control { margin-left:auto; }
+body.route-swipe-home .swipe-category-button { min-width:112px; }
+body.route-swipe-home .swipe-deck {
+  width:min(560px,calc(100% + 42px));
+  margin-left:-21px;
+  margin-right:-21px;
+}
+body.route-swipe-home .swipe-card {
+  box-shadow:
+    0 24px 48px rgba(74,13,20,.58),
+    0 8px 24px rgba(74,13,20,.42),
+    inset 0 1px 0 rgba(255,255,255,.1);
+}
+body.route-swipe-home .swipe-card--layer-1 {
+  top:-25px;
+  width:calc(100% - 22px);
+  transform:translateY(-25px) scale(.97);
+  filter:brightness(.84);
+}
+body.route-swipe-home .swipe-card--layer-2 {
+  top:-47px;
+  width:calc(100% - 46px);
+  transform:translateY(-47px) scale(.94);
+  filter:brightness(.7);
+}
+body.route-swipe-home .swipe-card-vignette {
+  box-shadow:inset 0 -22px 40px rgba(74,13,20,.38);
+}
+@media (max-width:560px) {
+  body.route-swipe-home .swipe-home-shell { width:100%; }
+  body.route-swipe-home .swipe-deck {
+    width:calc(100% + 36px);
+    margin-left:-18px;
+    margin-right:-18px;
+  }
+}
+
+/* One icon and typography language across Categories, Favourites/Profile, Cart and Order. */
+body.route-categories,
+body.route-product-detail,
+body.route-customer-page,
+body.route-cart,
+body.route-order,
+body.route-confirmation {
+  font-family:Inter,system-ui,sans-serif !important;
+}
+body.route-categories :is(h1,h2,h3,h4),
+body.route-product-detail :is(h1,h2,h3,h4),
+body.route-customer-page :is(h1,h2,h3,h4),
+body.route-cart :is(h1,h2,h3,h4),
+body.route-order :is(h1,h2,h3,h4),
+body.route-confirmation :is(h1,h2,h3,h4) {
+  font-family:Inter,system-ui,sans-serif !important;
+  font-weight:800;
+  letter-spacing:-.035em;
+}
+body.route-categories :is(button,a[role="button"],.button),
+body.route-product-detail :is(button,a[role="button"],.button),
+body.route-customer-page :is(button,a[role="button"],.button),
+body.route-cart :is(button,a[role="button"],.button),
+body.route-order :is(button,a[role="button"],.button),
+body.route-confirmation :is(button,a[role="button"],.button) {
+  font-family:Inter,system-ui,sans-serif !important;
+  font-weight:650;
+  letter-spacing:-.01em;
+}
+body.route-categories :is(button,a[role="button"]) svg,
+body.route-product-detail :is(button,a[role="button"]) svg,
+body.route-customer-page :is(button,a[role="button"]) svg,
+body.route-cart :is(button,a[role="button"]) svg,
+body.route-order :is(button,a[role="button"]) svg,
+body.route-confirmation :is(button,a[role="button"]) svg {
+  width:21px;
+  height:21px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.9;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+body.route-categories .mobile-dock .dock-icon,
+body.route-product-detail .mobile-dock .dock-icon,
+body.route-customer-page .mobile-dock .dock-icon,
+body.route-cart .mobile-dock .dock-icon,
+body.route-order .mobile-dock .dock-icon,
+body.route-confirmation .mobile-dock .dock-icon {
+  width:23px;
+  height:23px;
+  stroke-width:1.9;
+}
+body.route-categories .mobile-dock small,
+body.route-product-detail .mobile-dock small,
+body.route-customer-page .mobile-dock small,
+body.route-cart .mobile-dock small,
+body.route-order .mobile-dock small,
+body.route-confirmation .mobile-dock small {
+  font:650 10px/1.08 Inter,system-ui,sans-serif;
+}
