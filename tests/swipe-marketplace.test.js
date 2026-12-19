@@ -114,7 +114,8 @@ test("Steptown Home uses the category dropdown and renders the three-card phone 
   assert.match(index, /data-home-category="Barbeque"/);
   assert.match(index, /data-home-category="Cakes"/);
   assert.match(swipe, /visibleHomeProducts\.slice\(0, 3\)/);
-  assert.match(swipe, /swipe-card--layer-2/);
+  assert.match(swipe, /swipe-card--layer-/);
+  assert.match(swipeStyles, /body\\.route-swipe-home \\.swipe-card--layer-2/);
   assert.match(swipe, /ArrowLeft/);
   assert.match(swipe, /ArrowRight/);
 });
