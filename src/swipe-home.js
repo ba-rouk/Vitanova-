@@ -15,7 +15,6 @@ const categoryToggle = document.querySelector("#swipe-category-toggle");
 const categoryLabel = document.querySelector("#swipe-category-label");
 const categoryMenu = document.querySelector("#swipe-category-menu");
 const mobileDock = document.querySelector(".mobile-dock");
-const searchDockButton = mobileDock?.querySelector(".mobile-dock-search");
 const SWIPE_EXIT_MS = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 420;
 
 const CATEGORIES = ["All", "Barbeque", "Cake", "Catering"];
