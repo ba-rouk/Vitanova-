@@ -1930,10 +1930,10 @@ body.route-swipe-home .swipe-card {
     inset 0 1px 0 rgba(255,255,255,.08);
 }
 body.route-swipe-home .swipe-card--layer-1 {
-  transform:translateY(-23px) scale(.95);
+  transform:translateY(-4px) scale(.96);
 }
 body.route-swipe-home .swipe-card--layer-2 {
-  transform:translateY(-43px) scale(.89);
+  transform:translateY(-7px) scale(.92);
 }
 
 /* Star selection is deliberate: choose first, then save to close the picker. */
