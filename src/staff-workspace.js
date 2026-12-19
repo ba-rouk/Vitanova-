@@ -810,7 +810,7 @@ async function productsPage() {
     const title = isNew ? "Add product" : "Edit product";
     shell(title,
       '<section class="staff-panel"><form id="product-form" class="staff-form-grid">' +
-        '<label>Product name<input name="name" maxlength="120" required value="' + esc(product?.name || "") + '"></label>' +
+        '<label>Product title<input name="name" maxlength="120" required value="' + esc(product?.name || "") + '"></label>' +
         '<label>Category<select name="category_id" required>' + categories.map(category => '<option value="' + category.id + '" ' + (product?.category_id === category.id ? "selected" : "") + ">" + esc(normalizeCategoryLabel(category.name)) + "</option>").join("") + "</select></label>" +
         '<label>Price (RWF)<input name="price" type="number" min="0" step="1" value="' + (product?.price ?? "") + '" placeholder="Leave blank for quote"></label>' +
         '<label id="price-unit-wrap" hidden>Price measured per<select name="price_unit"><option value="unit">Each / unit</option><option value="kg">Kilogram (kg)</option><option value="g">Gram (g)</option><option value="litre">Litre</option><option value="dozen">Dozen</option><option value="serving">Serving</option><option value="tray">Tray</option><option value="other">Other measure</option></select></label><label id="price-unit-custom-wrap" hidden>Custom measure<input name="price_unit_label" maxlength="24" value="' + esc(product?.price_unit_label || "") + '" placeholder="e.g. tray, metre"></label>' +
