@@ -73,7 +73,7 @@ import { supabase, supabaseConfigured } from "./src/supabase.js";
         if (item === link) item.setAttribute("aria-current", "page");
         else item.removeAttribute("aria-current");
       });
-      window.setTimeout(() => window.location.assign(link.href), 220);
+      window.setTimeout(() => window.location.assign(link.href), 260);
     });
   });
 
