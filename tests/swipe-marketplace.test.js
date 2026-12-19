@@ -246,8 +246,8 @@ test("Home swipe cards stay centered with progressively narrower backing images"
   assert.match(swipeStyles, /body\.route-swipe-home \.swipe-deck\s*\{[^}]*width:min\(560px,calc\(100vw - 32px\)\)/s);
   const layerRules = [...swipeStyles.matchAll(/body\.route-swipe-home \.swipe-card--layer-[12]\s*\{[^}]*\}/gs)].map(([rule]) => rule);
   const lastRule = layer => layerRules.filter(value => value.includes("swipe-card--" + layer)).at(-1) || "";
-  assert.match(lastRule("layer-1"), /width:94% !important/);
-  assert.match(lastRule("layer-2"), /width:88% !important/);
+  assert.match(lastRule("layer-1"), /width:93% !important/);
+  assert.match(lastRule("layer-2"), /width:86% !important/);
   for (const layer of ["layer-1", "layer-2"]) {
     assert.match(lastRule(layer), /left:50% !important/);
     assert.match(lastRule(layer), /right:auto !important/);
