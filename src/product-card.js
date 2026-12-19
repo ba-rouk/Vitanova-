@@ -116,6 +116,11 @@ export function renderProductCard(product, options = {}) {
   const price = formatPrice(product.price) + (product.price == null ? "" : " per " + unitLabel);
   const title = escapeHtml(product.name || "Vitanova menu item");
   const description = escapeHtml(product.description || "Prepared with care by Vitanova.");
+  const highlights = [product.description_1, product.description_2, product.description_3]
+    .map(value => String(value || "").trim()).filter(Boolean).slice(0, 3);
+  const highlightMarkup = highlights.length
+    ? '<ul class="product-highlights" aria-label="Product highlights">' + highlights.map(value => '<li>' + escapeHtml(value) + '</li>').join("") + '</ul>'
+    : "";
 
   return '<article class="product-card' +
     (detail ? " product-card-detail" : "") + extraClass + '"' +
@@ -171,6 +176,7 @@ export function renderProductCard(product, options = {}) {
             description +
           '</p>' +
         '</a>' +
+        highlightMarkup +
         '<hr class="card-divider" aria-hidden="true">' +
         '<div class="product-card-bottom">' +
           (detail
