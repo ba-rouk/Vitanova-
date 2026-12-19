@@ -60,7 +60,7 @@ test("customer password fields have an accessible show/hide control", () => {
 });
 
 test("staff password fields and password prompts support visibility toggles", () => {
-  assert.equal((staff.match(/data-staff-password-toggle/g) || []).length, 4);
+  assert.equal((staff.match(/data-staff-password-toggle aria-label="Show password"/g) || []).length, 4);
   assert.match(staff, /staffEyeOpen/);
   assert.match(staff, /input\.type = show \? "text" : "password"/);
   assert.match(dialogs, /vitanova-password-toggle/);
