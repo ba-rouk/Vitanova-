@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const root = new URL("../", import.meta.url);
 const read = path => readFile(new URL(path, root), "utf8");
 
-const [index, main, swipe, swipeStyles, store, staff, card, order, cart, server] = await Promise.all([
+const [index, main, swipe, swipeStyles, store, staff, card, order, cart, server, manifest, staffHtml] = await Promise.all([
   read("index.html"),
   read("src/main.js"),
   read("src/swipe-home.js"),
@@ -15,7 +15,9 @@ const [index, main, swipe, swipeStyles, store, staff, card, order, cart, server]
   read("src/product-card.js"),
   read("src/order-page.js"),
   read("src/cart-page.js"),
-  read("server.js")
+  read("server.js"),
+  read("manifest.json"),
+  read("staff.html")
 ]);
 
 test("public navigation exposes Home, Categories, Cart, Search and Profile only", () => {
