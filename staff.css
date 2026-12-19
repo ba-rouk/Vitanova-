@@ -785,3 +785,26 @@ body.staff-page-body {
 @media(max-width:640px) {
   .staff-gallery-edit-card { padding:18px; }
 }
+
+
+/* Product editor: three compact public-facing product highlights. */
+.product-highlight-fields {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+}
+.product-highlight-fields > p { grid-column:1 / -1; margin:0; }
+.product-highlight-fields label {
+  display:grid;
+  align-content:start;
+  gap:7px;
+  min-width:0;
+}
+.product-highlight-fields input {
+  width:100%;
+  min-width:0;
+}
+@media (max-width: 720px) {
+  .product-highlight-fields { grid-template-columns:1fr; }
+  .product-highlight-fields > p { grid-column:auto; }
+}
