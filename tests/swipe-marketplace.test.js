@@ -161,7 +161,7 @@ test("Home quick navigation uses visible labels and a translucent white-glass do
   const dock = dockStart >= 0 && dockEnd >= 0 ? index.slice(dockStart, dockEnd + 6) : "";
   for (const [label, ariaLabel] of [
     ["Home", "Home"],
-    ["Category", "Category"],
+    ["Menu", "Menu"],
     ["Cart", "Open cart"],
     ["Search", "Search products"],
     ["Profile", "Profile"]
@@ -203,7 +203,7 @@ test("rating picker keeps the selection open until the user explicitly saves", (
 
 test("mobile dock has visible labels and a translucent rounded glass surface", () => {
   const dock = index.match(/<nav class="mobile-dock"[\s\S]*?<\/nav>/)?.[0] || "";
-  for (const label of ["Home","Category","Cart","Search","Profile"]) {
+  for (const label of ["Home","Menu","Cart","Search","Profile"]) {
     assert.match(dock, new RegExp("<small>" + label + "</small>"));
   }
   assert.match(swipeStyles, /background:rgba\(255,255,255,\.22\) !important/);
@@ -282,14 +282,18 @@ test("Categories header uses the Steptown mark and wordmark without the search c
   assert.match(swipeStyles, /body\.route-categories \.header-search-toggle\s*\{ display:none !important; \}/);
 });
 
-test("Categories feature the saved favourite with product details, highlights and price", () => {
+test("Categories feature the saved favourite with a real quick-add, price and responsive hero card", () => {
   assert.match(store, /YOUR MOST-LIKED PICK/);
   assert.match(store, /category-featured-info/);
   assert.match(store, /category-featured-price/);
   assert.match(store, /data-category-featured-favourite/);
+  assert.match(store, /data-category-featured-add/);
+  assert.match(store, /addProduct\(id\)/);
+  assert.match(store, /headerCartCount/);
+  assert.match(store, /headerCartButton/);
   assert.match(store, /featuredCategoryProductId/);
   assert.match(store, /categoryShowcase\.addEventListener\("click"/);
-  assert.match(swipeStyles, /category-photo-featured\s*\{[\s\S]*?height:clamp\(360px,42vw,500px\)/);
+  assert.match(swipeStyles, /body\.route-categories \.category-photo-featured\s*\{[\s\S]*?aspect-ratio:4 \/ 3\.6/);
 });
 
 test("Categories products use two portrait columns with readable descriptions below each image", () => {
@@ -300,22 +304,26 @@ test("Categories products use two portrait columns with readable descriptions be
 });
 
 
-test("swipe left and right use smooth directional card exits with reduced-motion support", () => {
-  assert.match(swipe, /SWIPE_EXIT_MS = window\.matchMedia[\s\S]*?: 420/);
-  assert.match(swipe, /current\.horizontal && current\.dx >= 90\) removeTopProduct\("like"\)/);
-  assert.match(swipe, /current\.horizontal && current\.dx <= -90\) removeTopProduct\("pass"\)/);
-  assert.match(swipe, /}, SWIPE_EXIT_MS\)/);
-  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-card-leave-left\s*\{[\s\S]*?translate3d\(-120%,12px,0\) rotate\(-17deg\)/);
-  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-card-leave-right\s*\{[\s\S]*?translate3d\(120%,12px,0\) rotate\(17deg\)/);
-  assert.match(swipeStyles, /transform \.42s cubic-bezier\(\.22,1,\.36,1\)/);
+test("swipe left and right use 85px commit threshold, parallax promotion and 320ms spring exits", () => {
+  assert.match(swipe, /SWIPE_THRESHOLD = 85/);
+  assert.match(swipe, /SWIPE_EXIT_MS = SWIPE_REDUCED_MOTION \? 0 : 320/);
+  assert.match(swipe, /current\.horizontal && current\.dx >= SWIPE_THRESHOLD\) removeTopProduct\("like"\)/);
+  assert.match(swipe, /current\.horizontal && current\.dx <= -SWIPE_THRESHOLD\) removeTopProduct\("pass"\)/);
+  assert.match(swipe, /setStackProgress\(progress\)/);
+  assert.match(swipe, /93 \+ 7 \* progress/);
+  assert.match(swipe, /86 \+ 7 \* progress/);
+  assert.match(swipe, /const feedbackOpacity = Math\.max\(0, Math\.min\(1, \(absoluteDelta - 30\) \/ 80\)\)/);
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-card--top\.swipe-card-leave-left\s*\{[\s\S]*?translate3d\(calc\(-50% - 420px\),0,0\) rotate\(-22deg\)/);
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-card--top\.swipe-card-leave-right\s*\{[\s\S]*?translate3d\(calc\(-50% \+ 420px\),0,0\) rotate\(22deg\)/);
+  assert.match(swipeStyles, /transform \.32s cubic-bezier\(\.22,1,\.36,1\)/);
 });
 
 test("floating navigation matches the reference active-pill sizing, spacing and transparent wrapper", () => {
   assert.match(swipeStyles, /gap:12px !important/);
   assert.match(swipeStyles, /flex:0 0 48px !important/);
   assert.match(swipeStyles, /width:48px !important/);
-  assert.match(swipeStyles, /flex:0 0 110px !important/);
-  assert.match(swipeStyles, /width:110px !important/);
+  assert.match(swipeStyles, /flex:0 0 112px !important/);
+  assert.match(swipeStyles, /width:112px !important/);
   assert.match(swipeStyles, /background:transparent !important/);
   assert.match(swipeStyles, /box-shadow:none !important/);
   assert.match(swipeStyles, /max-width:76px !important/);
@@ -334,4 +342,31 @@ test("Keep swiping is centered below the raised deck with clear separation", () 
   assert.match(swipeStyles, /body\.route-swipe-home \.swipe-deck\s*\{[\s\S]*?transform:translateY\(-14px\) !important/);
   assert.match(swipeStyles, /body\.route-swipe-home \.swipe-home-hint\s*\{[\s\S]*?justify-self:center;[\s\S]*?margin:28px auto 12px !important/);
   assert.match(swipeStyles, /body\.route-swipe-home \.swipe-home-hint\s*\{[\s\S]*?transform:none !important/);
+});
+
+
+test("Categories header is sticky with steptown branding and a live shopping-bag badge", () => {
+  assert.match(index, /id="headerCartBtn" href="\/cart"/);
+  assert.match(index, /id="header-cart-count"/);
+  assert.match(index, /src="\/step-town-logo\.png"/);
+  assert.match(store, /headerCartCount\.textContent/);
+  assert.match(store, /headerCartCount\.hidden/);
+  assert.match(swipeStyles, /body\.route-categories \.site-header\s*\{[\s\S]*?position:sticky/);
+  assert.match(swipeStyles, /body\.route-categories \.header-search-toggle,[\s\S]*?display:none !important/);
+});
+
+test("Categories route has a water-glass navigation container and a selected Menu pill", () => {
+  assert.match(index, /<small>Menu<\/small>/);
+  assert.match(swipeStyles, /body\.route-categories \.mobile-dock\s*\{[\s\S]*?background:rgba\(255,255,255,\.34\) !important;[\s\S]*?backdrop-filter:blur\(24px\) saturate\(175%\)/);
+  assert.match(swipeStyles, /body\.route-categories \.mobile-dock > \.dock-active\s*\{[\s\S]*?min-width:92px !important/);
+  assert.match(swipeStyles, /body\.route-categories \.mobile-dock > \.dock-active \.dock-icon \{ color:#059669 !important; \}/);
+});
+
+test("Home discovery follows the reference header, 36px deck clearance and centered Keep swiping rhythm", () => {
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-home\s*\{[\s\S]*?padding:calc\(28px \+ env\(safe-area-inset-top,0px\)\)/);
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-deck\s*\{[\s\S]*?height:calc\(clamp\(340px,46vh,410px\) \+ 36px\)/);
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-card--top\s*\{[\s\S]*?top:36px !important;[\s\S]*?width:100% !important/);
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-card--layer-1\s*\{[\s\S]*?top:18px !important;[\s\S]*?width:93% !important/);
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-card--layer-2\s*\{[\s\S]*?top:0 !important;[\s\S]*?width:86% !important/);
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-home-hint\s*\{[\s\S]*?margin:28px auto 0 !important/);
 });
