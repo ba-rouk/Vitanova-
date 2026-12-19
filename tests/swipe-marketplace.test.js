@@ -210,7 +210,7 @@ test("mobile dock has visible labels and a translucent rounded glass surface", (
 test("home dropdown is aligned to the top-right and swipe cards reveal the next card layer", () => {
   assert.match(swipeStyles, /body\.route-swipe-home \.swipe-category-control \{[\s\S]*?margin-left:auto/);
   assert.match(swipeStyles, /width:min\(540px,calc\(100% \+ 24px\)\)/);
-  assert.ok(swipeStyles.includes("transform:translateY(-4px) scale(.96)"));
-  assert.ok(swipeStyles.includes("transform:translateY(-7px) scale(.92)"));
+  assert.ok(swipeStyles.includes("transform:translateY(-22px) scale(.96)"));
+  assert.ok(swipeStyles.includes("transform:translateY(-39px) scale(.92)"));
   assert.ok(swipeStyles.includes("rgba(74,13,20,.48)"));
 });
