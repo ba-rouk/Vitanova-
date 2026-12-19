@@ -166,7 +166,7 @@ test("Home quick navigation uses visible labels and a translucent white-glass do
     assert.ok(dock.includes("<small>" + label + "</small>"), "missing visible dock label: " + label);
     assert.ok(dock.includes('aria-label="' + ariaLabel + '"'), "missing accessible label: " + ariaLabel);
   }
-  assert.ok(swipeStyles.includes("body.route-swipe-home .mobile-dock {"));
+  assert.ok(swipeStyles.includes("body.route-swipe-home:not(.route-categories):not(.route-product-detail):not(.route-cart):not(.route-order):not(.route-customer-page) .mobile-dock {"));
   assert.ok(swipeStyles.includes("background:rgba(255,255,255,.23) !important"));
   assert.ok(swipeStyles.includes("border-radius:999px !important"));
   assert.ok(swipeStyles.includes("backdrop-filter:blur(28px) saturate(185%) brightness(1.04)"));
@@ -210,6 +210,7 @@ test("mobile dock has visible labels and a translucent rounded glass surface", (
 test("home dropdown is aligned to the top-right and swipe cards reveal the next card layer", () => {
   assert.match(swipeStyles, /body\.route-swipe-home \.swipe-category-control \{[\s\S]*?margin-left:auto/);
   assert.match(swipeStyles, /width:min\(540px,calc\(100% \+ 24px\)\)/);
-  assert.match(swipeStyles, /translateY\(-23px\) scale\(\.95\)/);
-  assert.match(swipeStyles, /rgba\(74,13,20,\.48\)/);
+  assert.ok(swipeStyles.includes("transform:translateY(-4px) scale(.96)"));
+  assert.ok(swipeStyles.includes("transform:translateY(-7px) scale(.92)"));
+  assert.ok(swipeStyles.includes("rgba(74,13,20,.48)"));
 });
