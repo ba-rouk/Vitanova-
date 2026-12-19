@@ -4131,3 +4131,485 @@ body.route-swipe-home .mobile-dock > .dock-active {
 /* The header basket is scoped to the light Categories storefront. */
 .header-cart-button { display:none !important; }
 body.route-categories .header-cart-button { display:grid !important; }
+
+
+/* ── Route-shared identity: profile, cart and Categories use one Steptown mark. ── */
+body.route-cart .site-header,
+body.route-customer-page .site-header {
+  position:sticky !important;
+  top:0;
+  z-index:100;
+  background:rgba(255,255,255,.95) !important;
+  border-bottom:1px solid #f0f0f0;
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+}
+body.route-cart .header-inner,
+body.route-customer-page .header-inner {
+  width:min(416px,calc(100% - 30px));
+  height:66px;
+  min-height:66px;
+  margin:0 auto;
+}
+body.route-cart .brand,
+body.route-customer-page .brand {
+  display:flex !important;
+  align-items:center;
+  gap:10px;
+}
+body.route-cart .brand-logo,
+body.route-customer-page .brand-logo {
+  display:block;
+  flex:0 0 40px;
+  width:40px;
+  height:40px;
+  padding:2px;
+  border:1px solid #e7c68b;
+  border-radius:50%;
+  object-fit:contain;
+  background:#fffbeb;
+  box-shadow:0 2px 8px rgba(146,64,14,.08);
+}
+body.route-cart .brand-copy strong,
+body.route-customer-page .brand-copy strong {
+  display:block;
+  color:#171717;
+  font:800 23px/1 Inter,system-ui,sans-serif;
+  letter-spacing:-1px;
+  text-transform:none;
+}
+body.route-cart .brand-copy small,
+body.route-customer-page .brand-copy small { display:none !important; }
+body.route-cart .header-search-toggle,
+body.route-customer-page .header-search-toggle {
+  color:#374151;
+}
+
+/* ── One transparent dock everywhere: no tray, bar, label or dark backing. ── */
+body.route-swipe-home .mobile-dock,
+body.route-categories .mobile-dock,
+body.route-cart .mobile-dock,
+body.route-customer-page .mobile-dock,
+body.route-product-detail .mobile-dock,
+body.route-order .mobile-dock,
+body.route-confirmation .mobile-dock {
+  position:fixed !important;
+  z-index:2000 !important;
+  left:50% !important;
+  right:auto !important;
+  bottom:calc(16px + env(safe-area-inset-bottom,0px)) !important;
+  display:flex !important;
+  align-items:center;
+  justify-content:center;
+  gap:12px !important;
+  width:max-content !important;
+  max-width:calc(100vw - 20px) !important;
+  height:auto !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:visible !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  box-shadow:none !important;
+  transform:translateX(-50%) !important;
+}
+body.route-swipe-home .mobile-dock::before,
+body.route-categories .mobile-dock::before,
+body.route-cart .mobile-dock::before,
+body.route-customer-page .mobile-dock::before,
+body.route-product-detail .mobile-dock::before,
+body.route-order .mobile-dock::before,
+body.route-confirmation .mobile-dock::before {
+  display:none !important;
+  content:none !important;
+}
+body.route-swipe-home .mobile-dock > a,
+body.route-swipe-home .mobile-dock > button,
+body.route-categories .mobile-dock > a,
+body.route-categories .mobile-dock > button,
+body.route-cart .mobile-dock > a,
+body.route-cart .mobile-dock > button,
+body.route-customer-page .mobile-dock > a,
+body.route-customer-page .mobile-dock > button,
+body.route-product-detail .mobile-dock > a,
+body.route-product-detail .mobile-dock > button,
+body.route-order .mobile-dock > a,
+body.route-order .mobile-dock > button,
+body.route-confirmation .mobile-dock > a,
+body.route-confirmation .mobile-dock > button {
+  position:relative;
+  display:flex !important;
+  flex:0 0 48px !important;
+  align-items:center;
+  justify-content:center;
+  gap:0 !important;
+  width:48px !important;
+  min-width:48px !important;
+  max-width:48px !important;
+  height:48px !important;
+  min-height:48px !important;
+  padding:0 !important;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.26) !important;
+  border-radius:50% !important;
+  color:rgba(255,255,255,.94) !important;
+  background:rgba(255,255,255,.14) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(165%) !important;
+  backdrop-filter:blur(18px) saturate(165%) !important;
+  box-shadow:0 6px 16px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.16) !important;
+  text-decoration:none;
+  transition:
+    flex-basis .36s cubic-bezier(.22,1,.36,1),
+    width .36s cubic-bezier(.22,1,.36,1),
+    max-width .36s cubic-bezier(.22,1,.36,1),
+    background-color .28s ease,
+    border-color .28s ease,
+    border-radius .28s ease,
+    transform .2s cubic-bezier(.22,1,.36,1),
+    box-shadow .28s ease !important;
+}
+body.route-swipe-home .mobile-dock > a:active,
+body.route-swipe-home .mobile-dock > button:active,
+body.route-categories .mobile-dock > a:active,
+body.route-categories .mobile-dock > button:active,
+body.route-cart .mobile-dock > a:active,
+body.route-cart .mobile-dock > button:active,
+body.route-customer-page .mobile-dock > a:active,
+body.route-customer-page .mobile-dock > button:active {
+  transform:scale(.95);
+}
+body.route-swipe-home .mobile-dock .dock-icon,
+body.route-categories .mobile-dock .dock-icon,
+body.route-cart .mobile-dock .dock-icon,
+body.route-customer-page .mobile-dock .dock-icon,
+body.route-product-detail .mobile-dock .dock-icon,
+body.route-order .mobile-dock .dock-icon,
+body.route-confirmation .mobile-dock .dock-icon {
+  display:block;
+  flex:0 0 20px;
+  width:20px !important;
+  height:20px !important;
+  margin:0;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.9;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+body.route-swipe-home .mobile-dock small,
+body.route-categories .mobile-dock small,
+body.route-cart .mobile-dock small,
+body.route-customer-page .mobile-dock small,
+body.route-product-detail .mobile-dock small,
+body.route-order .mobile-dock small,
+body.route-confirmation .mobile-dock small {
+  display:inline-block !important;
+  flex:0 0 auto;
+  max-width:0;
+  margin:0;
+  overflow:hidden;
+  opacity:0;
+  color:inherit;
+  font:700 12px/1 Inter,system-ui,sans-serif;
+  letter-spacing:0;
+  white-space:nowrap;
+  transition:
+    opacity .24s ease,
+    max-width .34s cubic-bezier(.22,1,.36,1),
+    margin .34s cubic-bezier(.22,1,.36,1);
+}
+body.route-swipe-home .mobile-dock > .dock-active,
+body.route-categories .mobile-dock > .dock-active,
+body.route-cart .mobile-dock > .dock-active,
+body.route-customer-page .mobile-dock > .dock-active,
+body.route-product-detail .mobile-dock > .dock-active,
+body.route-order .mobile-dock > .dock-active,
+body.route-confirmation .mobile-dock > .dock-active {
+  display:flex !important;
+  flex:0 0 112px !important;
+  width:112px !important;
+  min-width:112px !important;
+  max-width:112px !important;
+  height:48px !important;
+  min-height:48px !important;
+  padding:0 12px !important;
+  gap:0 !important;
+  border:1px solid rgba(255,255,255,.6) !important;
+  border-radius:999px !important;
+  color:#fff !important;
+  background:rgba(72,73,84,.82) !important;
+  box-shadow:0 8px 20px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.16) !important;
+}
+body.route-swipe-home .mobile-dock > .dock-active small,
+body.route-categories .mobile-dock > .dock-active small,
+body.route-cart .mobile-dock > .dock-active small,
+body.route-customer-page .mobile-dock > .dock-active small,
+body.route-product-detail .mobile-dock > .dock-active small,
+body.route-order .mobile-dock > .dock-active small,
+body.route-confirmation .mobile-dock > .dock-active small {
+  max-width:76px !important;
+  margin-left:8px !important;
+  opacity:1 !important;
+}
+body.route-swipe-home .mobile-dock .dock-count,
+body.route-categories .mobile-dock .dock-count,
+body.route-cart .mobile-dock .dock-count,
+body.route-customer-page .mobile-dock .dock-count {
+  position:absolute;
+  top:-3px !important;
+  right:-3px !important;
+  min-width:17px;
+  height:17px;
+  padding:0 4px;
+  border:1px solid rgba(255,255,255,.9);
+  border-radius:999px;
+  color:#fff;
+  background:#e34848;
+  font:800 9px/15px Inter,system-ui,sans-serif;
+}
+body.route-categories .mobile-dock > a,
+body.route-categories .mobile-dock > button {
+  border-color:rgba(17,24,39,.14) !important;
+  color:#374151 !important;
+  background:rgba(255,255,255,.56) !important;
+  box-shadow:0 4px 13px rgba(17,24,39,.1),inset 0 1px 0 rgba(255,255,255,.85) !important;
+}
+body.route-categories .mobile-dock > .dock-active {
+  border-color:rgba(255,255,255,.94) !important;
+  color:#111827 !important;
+  background:rgba(255,255,255,.9) !important;
+  box-shadow:0 5px 16px rgba(16,185,129,.15),inset 0 1px 0 #fff !important;
+}
+body.route-categories .mobile-dock > .dock-active .dock-icon { color:#059669 !important; }
+body.route-categories .mobile-dock > .dock-active small { color:#111827 !important; }
+body.route-cart .mobile-dock > a,
+body.route-cart .mobile-dock > button,
+body.route-customer-page .mobile-dock > a,
+body.route-customer-page .mobile-dock > button,
+body.route-product-detail .mobile-dock > a,
+body.route-product-detail .mobile-dock > button,
+body.route-order .mobile-dock > a,
+body.route-order .mobile-dock > button,
+body.route-confirmation .mobile-dock > a,
+body.route-confirmation .mobile-dock > button {
+  color:rgba(255,255,255,.94) !important;
+  background:rgba(255,255,255,.14) !important;
+}
+body.route-cart .mobile-dock > .dock-active,
+body.route-customer-page .mobile-dock > .dock-active,
+body.route-product-detail .mobile-dock > .dock-active,
+body.route-order .mobile-dock > .dock-active,
+body.route-confirmation .mobile-dock > .dock-active {
+  color:#fff !important;
+  background:rgba(72,73,84,.82) !important;
+}
+
+/* Make the category chips stay on one horizontal row, scrolling instead of wrapping. */
+body.route-categories .category-filter-row {
+  display:flex !important;
+  flex-wrap:nowrap !important;
+  align-items:center;
+  justify-content:flex-start;
+  white-space:nowrap;
+  overflow-x:auto !important;
+  overflow-y:hidden !important;
+  scrollbar-width:none;
+}
+body.route-categories .category-filter-row > * {
+  flex:0 0 auto !important;
+  white-space:nowrap !important;
+}
+body.route-categories .thumb-pill {
+  flex-wrap:nowrap !important;
+  white-space:nowrap !important;
+}
+
+/* Two compact product cards per row on all phone widths. */
+body.route-categories .product-grid {
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  grid-auto-flow:row;
+  align-items:stretch;
+  gap:12px !important;
+  width:100% !important;
+  max-width:100%;
+  margin:0 !important;
+}
+body.route-categories .product-grid > .product-card {
+  display:flex !important;
+  flex-direction:column !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:100%;
+  margin:0 !important;
+  grid-column:auto !important;
+  grid-template-columns:minmax(0,1fr) !important;
+  grid-template-rows:auto 1fr !important;
+}
+body.route-categories .product-grid > .product-card > .product-image {
+  width:100% !important;
+  min-width:0;
+  aspect-ratio:4 / 4.6 !important;
+}
+body.route-categories .product-grid > .product-card .product-card-copy {
+  min-width:0;
+  padding:9px 9px 10px !important;
+}
+body.route-categories .product-grid > .product-card .product-card-copy h4 {
+  font-size:12px !important;
+  line-height:1.3;
+}
+body.route-categories .product-grid > .product-card .product-description {
+  display:-webkit-box !important;
+  min-height:0;
+  font-size:10px !important;
+  line-height:1.4;
+  -webkit-line-clamp:2;
+}
+body.route-categories .product-grid > .product-card .product-card-bottom .product-price {
+  font-size:11px !important;
+  white-space:normal;
+}
+@media (max-width:380px) {
+  body.route-swipe-home .mobile-dock,
+  body.route-categories .mobile-dock,
+  body.route-cart .mobile-dock,
+  body.route-customer-page .mobile-dock,
+  body.route-product-detail .mobile-dock,
+  body.route-order .mobile-dock,
+  body.route-confirmation .mobile-dock {
+    gap:7px !important;
+    max-width:calc(100vw - 16px) !important;
+  }
+  body.route-swipe-home .mobile-dock > a,
+  body.route-swipe-home .mobile-dock > button,
+  body.route-categories .mobile-dock > a,
+  body.route-categories .mobile-dock > button,
+  body.route-cart .mobile-dock > a,
+  body.route-cart .mobile-dock > button,
+  body.route-customer-page .mobile-dock > a,
+  body.route-customer-page .mobile-dock > button,
+  body.route-product-detail .mobile-dock > a,
+  body.route-product-detail .mobile-dock > button,
+  body.route-order .mobile-dock > a,
+  body.route-order .mobile-dock > button,
+  body.route-confirmation .mobile-dock > a,
+  body.route-confirmation .mobile-dock > button {
+    flex-basis:44px !important;
+    width:44px !important;
+    min-width:44px !important;
+    max-width:44px !important;
+    height:44px !important;
+    min-height:44px !important;
+  }
+  body.route-swipe-home .mobile-dock > .dock-active,
+  body.route-categories .mobile-dock > .dock-active,
+  body.route-cart .mobile-dock > .dock-active,
+  body.route-customer-page .mobile-dock > .dock-active,
+  body.route-product-detail .mobile-dock > .dock-active,
+  body.route-order .mobile-dock > .dock-active,
+  body.route-confirmation .mobile-dock > .dock-active {
+    flex-basis:96px !important;
+    width:96px !important;
+    min-width:96px !important;
+    max-width:96px !important;
+  }
+}
+
+/* Home is a true single-viewport discovery screen, with adaptive cards for short phones. */
+body.route-swipe-home {
+  height:100dvh !important;
+  min-height:100dvh !important;
+  max-height:100dvh !important;
+  overflow:hidden !important;
+  padding:0 !important;
+}
+body.route-swipe-home main {
+  width:100%;
+  height:100dvh !important;
+  min-height:0 !important;
+  max-height:100dvh !important;
+  overflow:hidden !important;
+  padding:0 !important;
+}
+body.route-swipe-home .swipe-home {
+  width:100%;
+  height:100dvh !important;
+  min-height:0 !important;
+  max-height:100dvh !important;
+  overflow:hidden !important;
+  padding:calc(26px + env(safe-area-inset-top,0px)) 20px calc(78px + env(safe-area-inset-bottom,0px)) !important;
+  box-sizing:border-box;
+}
+body.route-swipe-home .swipe-home-shell {
+  width:min(430px,100%) !important;
+  height:100%;
+  min-height:0 !important;
+  max-height:100%;
+  overflow:visible;
+}
+body.route-swipe-home .swipe-home-topbar {
+  flex:0 0 48px;
+  min-height:48px;
+  height:48px;
+}
+body.route-swipe-home .swipe-deck {
+  height:calc(clamp(270px,40dvh,370px) + 32px) !important;
+  margin-top:42px !important;
+  flex:0 0 auto;
+}
+body.route-swipe-home .swipe-card--top {
+  top:32px !important;
+  height:clamp(270px,40dvh,370px) !important;
+}
+body.route-swipe-home .swipe-card--layer-1 {
+  top:16px !important;
+  width:93% !important;
+  height:calc(clamp(270px,40dvh,370px) - 8px) !important;
+  transform:translateX(-50%) translateY(0) scale(1);
+}
+body.route-swipe-home .swipe-card--layer-2 {
+  top:0 !important;
+  width:86% !important;
+  height:calc(clamp(270px,40dvh,370px) - 16px) !important;
+  transform:translateX(-50%) translateY(0) scale(1);
+}
+body.route-swipe-home .swipe-home-hint {
+  margin:38px auto 0 !important;
+  flex:0 0 auto;
+}
+@media (max-height:680px) {
+  body.route-swipe-home .swipe-home {
+    padding-top:calc(14px + env(safe-area-inset-top,0px)) !important;
+    padding-bottom:calc(70px + env(safe-area-inset-bottom,0px)) !important;
+  }
+  body.route-swipe-home .swipe-deck {
+    height:calc(clamp(248px,38dvh,310px) + 26px) !important;
+    margin-top:26px !important;
+  }
+  body.route-swipe-home .swipe-card--top { top:26px !important; height:clamp(248px,38dvh,310px) !important; }
+  body.route-swipe-home .swipe-card--layer-1 {
+    top:13px !important;
+    width:93% !important;
+    height:calc(clamp(248px,38dvh,310px) - 7px) !important;
+    transform:translateX(-50%) translateY(0) scale(1);
+  }
+  body.route-swipe-home .swipe-card--layer-2 {
+    top:0 !important;
+    width:86% !important;
+    height:calc(clamp(248px,38dvh,310px) - 14px) !important;
+    transform:translateX(-50%) translateY(0) scale(1);
+  }
+  body.route-swipe-home .swipe-home-hint { margin-top:30px !important; }
+}
+@media (max-width:380px) {
+  body.route-swipe-home .swipe-home { padding-left:14px !important; padding-right:14px !important; }
+  body.route-swipe-home .swipe-deck { margin-top:34px !important; }
+  body.route-swipe-home .swipe-home-hint { margin-top:34px !important; }
+}
+
+/* Staff-style brand and customer/storefront routes retain a compact header on phones. */

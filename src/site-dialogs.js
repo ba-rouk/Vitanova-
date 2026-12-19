@@ -1,3 +1,5 @@
+let dialogQueue = Promise.resolve();
+
 function ensureDialog() {
   let dialog = document.querySelector("#vitanova-action-dialog");
   if (dialog) return dialog;
@@ -6,14 +8,33 @@ function ensureDialog() {
   dialog.className = "vitanova-action-dialog";
   dialog.innerHTML = '<form class="vitanova-action-card" method="dialog"><p class="vitanova-action-eyebrow">STEPTOWN</p><h2 data-dialog-title></h2><p class="vitanova-action-message" data-dialog-message></p><label class="vitanova-action-field" data-dialog-field hidden><span data-dialog-label></span><span data-dialog-control></span></label><div class="vitanova-action-actions"><button type="button" class="vitanova-action-cancel" data-dialog-cancel>Cancel</button><button type="submit" class="vitanova-action-confirm" data-dialog-confirm>OK</button></div></form>';
   document.body.append(dialog);
-  dialog.addEventListener("click",event=>{
-    if (event.target === dialog) dialog.close("cancel");
+  dialog.addEventListener("click", event => {
+    if (event.target === dialog && dialog.open) dialog.close("cancel");
+  });
+  dialog.addEventListener("cancel", event => {
+    // Normalize Escape/back gestures through the same close-result path.
+    event.preventDefault();
+    if (dialog.open) dialog.close("cancel");
   });
   return dialog;
 }
 
-function openVitanovaDialog({title="Please confirm",message="",confirmText="OK",cancelText="Cancel",danger=false,fieldLabel="",value="",placeholder="",inputType="text",options=null,min=null,step=null,required=false}={}) {
-  return new Promise(resolve=>{
+function runVitanovaDialog({
+  title="Please confirm",
+  message="",
+  confirmText="OK",
+  cancelText="Cancel",
+  danger=false,
+  fieldLabel="",
+  value="",
+  placeholder="",
+  inputType="text",
+  options=null,
+  min=null,
+  step=null,
+  required=false
+}={}) {
+  return new Promise(resolve => {
     const dialog = ensureDialog();
     const form = dialog.querySelector("form");
     const titleNode = dialog.querySelector("[data-dialog-title]");
@@ -23,11 +44,14 @@ function openVitanovaDialog({title="Please confirm",message="",confirmText="OK",
     const controlHost = dialog.querySelector("[data-dialog-control]");
     const confirm = dialog.querySelector("[data-dialog-confirm]");
     const cancel = dialog.querySelector("[data-dialog-cancel]");
+
     titleNode.textContent = title;
     messageNode.textContent = message;
     confirm.textContent = confirmText;
     cancel.textContent = cancelText;
-    confirm.classList.toggle("danger",danger);
+    confirm.classList.toggle("danger", danger);
+    confirm.disabled = false;
+    cancel.disabled = false;
     controlHost.replaceChildren();
     field.hidden = !fieldLabel;
     label.textContent = fieldLabel;
@@ -60,34 +84,79 @@ function openVitanovaDialog({title="Please confirm",message="",confirmText="OK",
       controlHost.append(control);
     }
 
-    const finish = result => {
-      if (dialog.open) dialog.close(result === null ? "cancel" : "confirm");
-    };
+    if (typeof dialog.showModal !== "function") {
+      // Older embedded browsers do not implement <dialog>. Preserve the
+      // action instead of leaving staff buttons inert in those browsers.
+      const accepted = window.confirm(message || title);
+      const result = !accepted ? null : (fieldLabel ? window.prompt(fieldLabel, String(value ?? "")) : true);
+      resolve(result === null ? null : result);
+      return;
+    }
+
+    let settled = false;
     const onClose = () => {
+      if (settled) return;
+      settled = true;
       const accepted = dialog.returnValue === "confirm";
-      const result = accepted ? (fieldLabel ? control.value : true) : null;
-      dialog.removeEventListener("close",onClose);
+      const result = accepted ? (fieldLabel ? control?.value ?? "" : true) : null;
+      dialog.removeEventListener("close", onClose);
       resolve(result);
     };
-    dialog.addEventListener("close",onClose);
+
+    dialog.returnValue = "";
+    dialog.addEventListener("close", onClose, { once:true });
     form.onsubmit = event => {
       event.preventDefault();
       if (control && !control.reportValidity()) return;
-      finish(fieldLabel ? control?.value ?? "" : true);
+      if (dialog.open) dialog.close("confirm");
     };
-    cancel.onclick = () => finish(null);
-    dialog.showModal();
-    if (control) {
-      control.focus();
-      if (control.select && inputType !== "select") control.select();
-    } else confirm.focus();
+    cancel.onclick = () => {
+      if (dialog.open) dialog.close("cancel");
+    };
+
+    try {
+      dialog.showModal();
+      if (control) {
+        control.focus();
+        if (typeof control.select === "function" && inputType !== "select") control.select();
+      } else {
+        confirm.focus();
+      }
+    } catch (error) {
+      dialog.removeEventListener("close", onClose);
+      resolve(null);
+      console.warn("Steptown action dialog could not be opened:", error);
+    }
   });
 }
 
-export function confirmVitanova(message,{title="Please confirm",confirmText="OK",cancelText="Cancel",danger=false}={}) {
+function openVitanovaDialog(options) {
+  // Serialize modal actions so rapid taps cannot replace the controls or
+  // listeners of a dialog that is already waiting for a response.
+  const next = dialogQueue.then(
+    () => runVitanovaDialog(options),
+    () => runVitanovaDialog(options)
+  );
+  dialogQueue = next.then(() => undefined, () => undefined);
+  return next;
+}
+
+export function confirmVitanova(message, {title="Please confirm",confirmText="OK",cancelText="Cancel",danger=false}={}) {
   return openVitanovaDialog({title,message,confirmText,cancelText,danger});
 }
 
-export function promptVitanova(message,{title="Enter details",fieldLabel="Value",value="",placeholder="",inputType="text",options=null,min=null,step=null,required=false,confirmText="OK",cancelText="Cancel"}={}) {
+export function promptVitanova(message, {
+  title="Enter details",
+  fieldLabel="Value",
+  value="",
+  placeholder="",
+  inputType="text",
+  options=null,
+  min=null,
+  step=null,
+  required=false,
+  confirmText="OK",
+  cancelText="Cancel"
+}={}) {
   return openVitanovaDialog({title,message,fieldLabel,value,placeholder,inputType,options,min,step,required,confirmText,cancelText});
 }

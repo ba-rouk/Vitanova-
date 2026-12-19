@@ -828,3 +828,50 @@ body.staff-page-body,
     background:rgba(45,20,24,.97) !important;
   }
 }
+
+
+/* Staff header shares the round Steptown bakery mark and lowercase wordmark. */
+.staff-top { min-height:66px; padding:10px clamp(14px,3vw,32px); }
+.staff-brand { gap:10px; }
+.staff-logo {
+  flex:0 0 40px;
+  width:40px;
+  height:40px;
+  padding:2px;
+  border:1px solid #e7c68b;
+  border-radius:50%;
+  object-fit:contain;
+  background:#fffbeb;
+  box-shadow:0 2px 8px rgba(146,64,14,.08);
+}
+.staff-brand b {
+  color:#fff;
+  font:800 23px/1 Inter,system-ui,sans-serif;
+  letter-spacing:-1px;
+  text-transform:none;
+}
+.staff-brand small { display:none !important; }
+.staff-alert-button {
+  min-height:42px;
+  transition:background .16s ease,border-color .16s ease,transform .16s ease,opacity .16s ease;
+}
+.staff-alert-button:active { transform:scale(.98); }
+.staff-alert-button:disabled { opacity:.62; cursor:progress; }
+.staff-alert-hint[role="alert"] {
+  margin:3px 2px 8px;
+  padding:8px 9px;
+  border:1px solid rgba(224,119,99,.25);
+  border-radius:9px;
+  color:#ffd1c7;
+  background:rgba(224,119,99,.08);
+  overflow-wrap:anywhere;
+}
+.staff-alert-state {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-height:34px;
+  padding:7px 10px;
+  color:#c4efce;
+  font-size:11px;
+}

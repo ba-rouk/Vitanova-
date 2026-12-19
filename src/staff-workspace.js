@@ -135,7 +135,7 @@ function shell(title, body, subtitle = "") {
     '<header class="staff-top">' +
       '<a class="staff-brand" href="/" aria-label="Steptown home">' +
         '<img class="staff-logo" src="/step-town-logo.png" alt="Steptown brand icon">' +
-        '<span><b>STEPTOWN</b><small>STAFF WORKSPACE</small></span>' +
+        '<span><b>steptown</b><small>STAFF WORKSPACE</small></span>' +
       "</a>" +
       '<div class="staff-top-meta"><span>' + name + "</span><small>" + role + "</small></div>" +
       '<button id="staff-menu-toggle" class="staff-menu-toggle" type="button" aria-label="Open staff menu" aria-expanded="false" aria-controls="staff-sidebar"><span></span><span></span><span></span></button>' +
@@ -201,7 +201,13 @@ function shell(title, body, subtitle = "") {
 async function getOrCreateStaffPushSubscription() {
   const publicKey = import.meta.env.VITE_VAPID_PUBLIC_KEY;
   if (!publicKey) throw new Error("Push notifications are not configured on this site.");
-  const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+
+  // Wait for the root-scope worker to become active before using its PushManager.
+  const registered = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  await navigator.serviceWorker.ready;
+  const registration = await navigator.serviceWorker.getRegistration("/") || registered;
+  if (!registration.active) throw new Error("The notification service worker is not active yet. Refresh and retry.");
+
   let subscription = await registration.pushManager.getSubscription();
   if (subscription?.expirationTime && subscription.expirationTime <= Date.now()) {
     try { await subscription.unsubscribe(); } catch (error) {
@@ -209,20 +215,29 @@ async function getOrCreateStaffPushSubscription() {
     }
     subscription = null;
   }
+
   if (!subscription) {
+    if (Notification.permission !== "granted") {
+      throw new Error("Allow browser notifications first, then enable alerts again.");
+    }
     subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: decodeVapidKey(publicKey)
     });
   }
+
   const json = subscription.toJSON();
-  if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) throw new Error("Chrome returned an incomplete push subscription.");
+  if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
+    throw new Error("Chrome returned an incomplete push subscription. Refresh and try again.");
+  }
+
   const { data: existing, error: lookupError } = await supabase.from("push_subscriptions")
     .select("id")
     .eq("user_id", profile.user_id)
     .eq("endpoint", json.endpoint)
     .maybeSingle();
   if (lookupError) throw lookupError;
+
   if (!existing) {
     const { error } = await supabase.from("push_subscriptions").upsert({
       user_id: profile.user_id,
@@ -235,65 +250,131 @@ async function getOrCreateStaffPushSubscription() {
     if (error) throw error;
     await writeAudit("push_alerts_enabled", "push_subscription", null, { user_agent: navigator.userAgent });
   }
+
   return subscription;
 }
 function decodeVapidKey(value) {
-  const padded = value + "=".repeat((4 - value.length % 4) % 4);
+  const normalized = String(value || "").trim();
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
   const raw = atob(padded.replace(/-/g, "+").replace(/_/g, "/"));
-  return Uint8Array.from(raw, char => char.charCodeAt(0));
+  const bytes = Uint8Array.from(raw, char => char.charCodeAt(0));
+  if (bytes.length !== 65 || bytes[0] !== 4) {
+    throw new Error("The push notification public key is invalid. Check the VAPID public key setting.");
+  }
+  return bytes;
+}
+function renderEnableAlertsButton(host, note = "") {
+  if (!host?.isConnected) return;
+  host.innerHTML =
+    (note ? '<p class="staff-alert-hint" role="alert">' + esc(note) + '</p>' : "") +
+    '<button class="staff-alert-button" type="button" id="staff-alert-on">' +
+      '<span class="staff-alert-dot"></span><span>Enable alerts</span>' +
+    '</button>';
+  const button = $("#staff-alert-on", host);
+  button?.addEventListener("click", event => {
+    // Call enableAlerts immediately from the real click so the permission
+    // request retains the browser's user-activation context.
+    void enableAlerts(event.currentTarget);
+  });
 }
 async function renderAlertControl() {
   const host = $("#staff-alert-area");
   if (!host) return;
+
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
     const note = /iPhone|iPad|iPod/i.test(navigator.userAgent)
-      ? "Install the site to your home screen first"
-      : "Push alerts are not supported in this browser";
+      ? "Install this site to your Home Screen to use staff alerts."
+      : "Push alerts are not supported in this browser.";
     host.innerHTML = '<p class="staff-alert-hint" role="note">' + esc(note) + '</p>';
     return;
   }
+
   if (Notification.permission === "denied") {
-    host.innerHTML = '<p class="staff-alert-hint" role="note">Alerts blocked. Allow notifications for this site in Chrome settings</p>';
+    host.innerHTML = '<p class="staff-alert-hint" role="note">Alerts are blocked. Allow notifications for this site in your browser settings.</p>';
     return;
   }
-  if (Notification.permission === "default") {
-    host.innerHTML = '<button class="staff-alert-button" type="button" id="staff-alert-on"><span class="staff-alert-dot"></span><span>Enable alerts</span></button>';
-    $("#staff-alert-on")?.addEventListener("click", () => { void enableAlerts(); });
+
+  if (Notification.permission !== "granted") {
+    renderEnableAlertsButton(host);
     return;
   }
-  // Permission is already granted: reconcile the real browser subscription with
-  // the current signed-in staff user before showing the static status.
-  host.innerHTML = "";
+
+  // Permission alone does not mean this staff account is subscribed. Check
+  // the existing device subscription and database row without trying to open
+  // a permission-gated subscription flow on page load.
   try {
-    await getOrCreateStaffPushSubscription();
-    host.innerHTML = '<span class="staff-alert-state is-on" role="status" aria-live="polite"><span class="staff-alert-dot"></span>Alerts on</span>';
+    const registration = await navigator.serviceWorker.getRegistration("/");
+    const subscription = await registration?.pushManager.getSubscription();
+    if (!host.isConnected || $("#staff-alert-area") !== host) return;
+    if (!subscription) {
+      renderEnableAlertsButton(host);
+      return;
+    }
+
+    const { data, error } = await supabase.from("push_subscriptions")
+      .select("id")
+      .eq("user_id", profile.user_id)
+      .eq("endpoint", subscription.endpoint)
+      .maybeSingle();
+    if (error) throw error;
+    if (!host.isConnected || $("#staff-alert-area") !== host) return;
+
+    if (data) {
+      host.innerHTML = '<span class="staff-alert-state is-on" role="status" aria-live="polite"><span class="staff-alert-dot"></span>Alerts on</span>';
+    } else {
+      renderEnableAlertsButton(host, "Notifications are allowed, but this staff account is not connected to this device yet.");
+    }
   } catch (error) {
-    console.warn("Staff alerts could not be restored automatically:", error);
-    host.innerHTML = '<button class="staff-alert-button" type="button" id="staff-alert-on"><span class="staff-alert-dot"></span><span>Enable alerts</span></button>';
-    $("#staff-alert-on")?.addEventListener("click", () => { void enableAlerts(); });
+    console.warn("Staff alert status could not be checked:", error);
+    renderEnableAlertsButton(host, error.message || "Device alerts could not be checked. Tap to reconnect.");
   }
 }
-async function enableAlerts() {
-  // This is intentionally the first operation in the direct tap handler:
-  // Chrome must see Notification.requestPermission() during the user gesture.
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") {
-    await renderAlertControl();
-    if (permission === "denied") notify("Alerts blocked. Allow notifications for this site in Chrome settings", "warning", 2000);
-    return;
+let alertEnablePending = false;
+async function enableAlerts(button) {
+  if (alertEnablePending) return;
+  alertEnablePending = true;
+  if (button) {
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    button.innerHTML = '<span class="staff-alert-dot"></span><span>Enabling…</span>';
   }
+
   try {
+    // No awaited work occurs before requestPermission(): browsers require the
+    // permission request to originate directly from the user's tap.
+    const permission = Notification.permission === "granted"
+      ? "granted"
+      : await Notification.requestPermission();
+
+    if (permission !== "granted") {
+      if (permission === "denied") {
+        notify("Alerts are blocked. Allow notifications for this site in your browser settings.", "warning", 3600);
+      } else {
+        notify("Notification permission was not granted.", "warning", 3000);
+      }
+      await renderAlertControl();
+      return;
+    }
+
     await getOrCreateStaffPushSubscription();
-    await renderAlertControl();
-    notify("Alerts are on", "success", 2000);
+    const host = $("#staff-alert-area");
+    if (host?.isConnected) {
+      host.innerHTML = '<span class="staff-alert-state is-on" role="status" aria-live="polite"><span class="staff-alert-dot"></span>Alerts on</span>';
+    }
+    notify("Staff alerts are enabled on this device.", "success", 2500);
   } catch (error) {
     console.error("Could not enable staff push alerts:", error);
+    const message = error?.message || "The device could not be connected to staff alerts.";
     const host = $("#staff-alert-area");
-    if (host) {
-      host.innerHTML = '<button class="staff-alert-button" type="button" id="staff-alert-on"><span class="staff-alert-dot"></span><span>Enable alerts</span></button>';
-      $("#staff-alert-on")?.addEventListener("click", () => { void enableAlerts(); });
+    if (host) renderEnableAlertsButton(host, message);
+    notify(message, "error", 4200);
+  } finally {
+    alertEnablePending = false;
+    const currentButton = $("#staff-alert-on");
+    if (currentButton) {
+      currentButton.disabled = false;
+      currentButton.removeAttribute("aria-busy");
     }
-    notify("Could not enable alerts. Please try again.", "error", 2500);
   }
 }
 async function removeDeviceAlertsForSignout() {
@@ -322,7 +403,7 @@ async function getProfile() {
 function loginView(message = "") {
   app.innerHTML =
     '<div class="staff-login-wrap">' +
-      '<a class="staff-brand staff-login-brand" href="' + PUBLIC_HOME_URL + '" aria-label="Steptown home"><img class="staff-logo" src="/step-town-logo.png" alt="Steptown brand icon"><span><b>STEPTOWN</b><small>STAFF ACCESS</small></span></a>' +
+      '<a class="staff-brand staff-login-brand" href="' + PUBLIC_HOME_URL + '" aria-label="Steptown home"><img class="staff-logo" src="/step-town-logo.png" alt="Steptown brand icon"><span><b>steptown</b><small>STAFF ACCESS</small></span></a>' +
       '<section class="staff-login-card">' +
         '<p class="staff-eyebrow">PRIVATE TEAM PORTAL</p><h1>Welcome back.</h1>' +
         '<p class="staff-muted">Sign in with the account created by your Manager.</p>' +
@@ -1316,7 +1397,7 @@ function changePasswordPage() {
     '<div class="staff-login-wrap">' +
       '<a class="staff-brand staff-login-brand" href="' + PUBLIC_HOME_URL + '" aria-label="Return to Steptown home">' +
         '<img class="staff-logo" src="/step-town-logo.png" alt="Steptown brand icon">' +
-        '<span><b>STEPTOWN</b><small>STAFF ACCESS</small></span>' +
+        '<span><b>steptown</b><small>STAFF ACCESS</small></span>' +
       '</a>' +
       '<section class="staff-login-card staff-password">' +
         '<p class="staff-eyebrow">FIRST SIGN-IN SECURITY</p>' +
