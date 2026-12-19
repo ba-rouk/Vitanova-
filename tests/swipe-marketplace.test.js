@@ -239,8 +239,8 @@ test("rating picker requires an explicit star selection and save action", () => 
   assert.match(swipe, /data-rating-picker/);
   assert.match(swipe, /data-set-rating/);
   assert.match(swipe, /data-save-rating/);
-  assert.match(swipe, /apiFetch\\("\/api\/catalog\/rating"/);
-  assert.match(swipe, /applyProductRatingSummary\\(payload\\)/);
+  assert.ok(swipe.includes('apiFetch("/api/catalog/rating"'));
+  assert.ok(swipe.includes("applyProductRatingSummary(payload)"));
 });;
 
 
