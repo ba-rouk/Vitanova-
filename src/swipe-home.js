@@ -15,7 +15,7 @@ const categoryToggle = document.querySelector("#swipe-category-toggle");
 const categoryLabel = document.querySelector("#swipe-category-label");
 const categoryMenu = document.querySelector("#swipe-category-menu");
 
-const CATEGORIES = ["All", "Catering", "Barbeque", "Cakes"];
+const CATEGORIES = ["All", "Barbeque", "Cake", "Catering"];
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 })[character]);
@@ -40,7 +40,7 @@ function categoryFor(product) {
 function categoryMatches(selected, product) {
   if (selected === "All") return true;
   const name = categoryFor(product).trim().toLowerCase();
-  if (selected === "Cakes") return name.includes("cake");
+  if (selected === "Cake") return name.includes("cake");
   if (selected === "Barbeque") return name.includes("barbeque") || name.includes("barbecue") || name.includes("bbq");
   return name.includes("catering");
 }
@@ -91,8 +91,8 @@ function syncCategoryMenuSelection() {
     button.classList.toggle("is-selected", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
-  if (categoryLabel) categoryLabel.textContent = activeCategory === "All" ? "Order in" : activeCategory;
-  categoryToggle?.setAttribute("aria-label", "Order in: " + activeCategory);
+  if (categoryLabel) categoryLabel.textContent = activeCategory;
+  categoryToggle?.setAttribute("aria-label", "Filter featured food: " + activeCategory);
 }
 
 function filteredProducts() {

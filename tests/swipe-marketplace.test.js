@@ -110,9 +110,13 @@ test("public and staff branding is steptown", () => {
 
 test("Steptown Home uses the category dropdown and renders the three-card phone stack", () => {
   assert.match(index, /id="swipe-category-toggle"/);
-  assert.match(index, /data-home-category="Catering"/);
+  assert.match(index, /id="swipe-category-label">All<\/span>/);
+  assert.match(index, /data-home-category="All"/);
   assert.match(index, /data-home-category="Barbeque"/);
-  assert.match(index, /data-home-category="Cakes"/);
+  assert.match(index, /data-home-category="Cake"/);
+  assert.match(index, /data-home-category="Catering"/);
+  assert.match(swipe, /const CATEGORIES = \["All", "Barbeque", "Cake", "Catering"\]/);
+  assert.match(swipe, /let activeCategory = "All"/);
   assert.match(swipe, /visibleHomeProducts\.slice\(0, 3\)/);
   assert.match(swipe, /swipe-card--layer-/);
   assert.match(swipeStyles, /body\.route-swipe-home \.swipe-card--layer-2/);
@@ -148,14 +152,14 @@ test("Home dropdown filters the staff-featured product set without replacing the
 });
 
 
-test("Home quick navigation is icon-only and retains accessible control names", () => {
+test("Home quick navigation is icon-only and has no dark dock backplate", () => {
   const dock = index.match(/<nav class="mobile-dock"[\s\S]*?<\/nav>/)?.[0] || "";
   assert.doesNotMatch(dock, /<small>/);
   for (const label of ["Home", "Category", "Open cart", "Search products", "Profile"]) {
     assert.ok(dock.includes('aria-label="' + label + '"'), "missing accessible label: " + label);
   }
-  assert.match(swipeStyles, /background:rgba\(92,54,60,\.42\)/);
-  assert.match(swipeStyles, /border-radius:44px/);
+  assert.match(swipeStyles, /background:transparent !important/);
+  assert.match(swipeStyles, /box-shadow:none !important/);
 });
 
 test("liked product detail offers a saved personal rating and rounded similar-product cards", () => {
@@ -164,4 +168,12 @@ test("liked product detail offers a saved personal rating and rounded similar-pr
   assert.match(swipe, /steptown-product-ratings-v1/);
   assert.match(swipe, /You rated /);
   assert.match(swipeStyles, /\.swipe-related-card[\s\S]*border-radius:22px/);
+});
+
+
+test("Home food cards are vertically centered with raised backing cards and a readable lower vignette", () => {
+  assert.ok(swipeStyles.includes("grid-template-rows:auto minmax(0,1fr) auto"));
+  assert.ok(swipeStyles.includes("body.route-swipe-home .swipe-card--layer-1 { top:-18px; }"));
+  assert.ok(swipeStyles.includes("body.route-swipe-home .swipe-card--layer-2 { top:-36px; }"));
+  assert.ok(swipeStyles.includes("rgba(13,5,8,.91)"));
 });

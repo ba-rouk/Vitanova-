@@ -11,7 +11,6 @@ const ROLE_ACCESS = {
   overview: ["manager", "accountant", "cashier"],
   orders: ["manager", "accountant", "cashier"],
   products: ["manager", "accountant"],
-  gallery: ["manager", "accountant"],
   enquiries: ["manager", "accountant", "cashier"],
   reports: ["manager", "accountant"],
   team: ["manager"],
@@ -118,7 +117,6 @@ function navItems() {
     ["overview", "/staff/overview", "Overview", "layout-dashboard"],
     ["orders", "/staff/orders", "Orders", "clipboard-list"],
     ["products", "/staff/products", "Products", "package"],
-    ["gallery", "/staff/gallery", "Gallery", "images"],
     ["enquiries", "/staff/enquiries", "Enquiries", "messages-square"],
     ["reports", "/staff/reports", "Reports", "chart-no-axes-combined"],
     ["team", "/staff/team", "Team", "users"],
@@ -1028,258 +1026,6 @@ async function productsPage() {
   $("#product-category-filter").addEventListener("change", render);
   render();
 }
-function galleryStorageObjectPath(publicUrl) {
-  if (typeof publicUrl !== "string" || !publicUrl) return "";
-  try {
-    const url = new URL(publicUrl);
-    const marker = "/storage/v1/object/public/step-town-media/";
-    const position = url.pathname.indexOf(marker);
-    if (position < 0) return "";
-    const path = decodeURIComponent(url.pathname.slice(position + marker.length));
-    return path.startsWith("gallery/") && !path.split("/").includes("..") ? path : "";
-  } catch {
-    return "";
-  }
-}
-
-async function removeGalleryStorageObject(publicUrl) {
-  const path = galleryStorageObjectPath(publicUrl);
-  if (!path) return;
-  const { error } = await supabase.storage.from("step-town-media").remove([path]);
-  if (error) console.warn("Could not remove the gallery storage file:", error.message);
-}
-
-async function galleryPage() {
-  const items = await queryRows(supabase.from("gallery_items").select("id,title,category,image_url,alt_text,caption,sort_order,is_published,created_at").order("sort_order").order("created_at", { ascending: false }));
-  shell("Gallery",
-    '<section class="staff-panel"><p class="staff-eyebrow">PUBLIC GALLERY</p><h2>Upload images</h2><form id="gallery-form" class="staff-form-grid">' +
-      '<label class="wide">Images · compressed to WebP under 5 MB each<input name="images" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple required></label>' +
-      '<label>Category<select name="category"><option value="catering">Catering</option><option value="barbecue">Barbecue</option><option value="cakes">Cakes</option><option value="staff">Staff</option></select></label>' +
-      '<label>Caption<input name="caption" maxlength="500" placeholder="Optional shared caption"></label>' +
-      '<label class="wide">Alt text<input name="alt_text" maxlength="240" placeholder="Describe the image for accessibility"></label>' +
-      '<button class="staff-primary" type="submit">Upload selected images</button><p id="gallery-progress" class="staff-muted" role="status"></p>' +
-    "</form></section>" +
-    '<section class="staff-panel"><div class="staff-panel-head"><h2>Gallery library</h2><span class="staff-muted">' + items.length + " images</span></div>" +
-      (items.length ? '<div class="staff-gallery staff-gallery-manage">' + items.map((item, index) =>
-        '<article class="staff-gallery-card"><div class="staff-gallery-card-toolbar">' +
-          '<details class="staff-action-menu staff-gallery-menu"><summary aria-label="Gallery image actions">•••</summary><div class="staff-action-menu-pop"><button type="button" data-gallery-edit="' + item.id + '">Edit</button><button type="button" data-gallery-publish="' + item.id + '">' + (item.is_published ? "Unpublish" : "Publish") + '</button><label class="staff-file-button">Replace<input type="file" data-gallery-replace="' + item.id + '" accept="image/jpeg,image/png,image/webp,image/avif"></label><button type="button" data-gallery-delete="' + item.id + '">Delete</button><button type="button" data-gallery-up="' + item.id + '" ' + (index === 0 ? "disabled" : "") + '>Move up</button><button type="button" data-gallery-down="' + item.id + '" ' + (index === items.length - 1 ? "disabled" : "") + '>Move down</button></div></details>' +
-          '</div><div class="staff-gallery-image-wrap"><button class="staff-gallery-preview" type="button" data-gallery-preview="' + index + '" aria-label="View ' + esc(item.title || "gallery image") + '"><img src="' + esc(item.image_url) + '" alt="' + esc(item.alt_text || item.title || "") + '" loading="lazy"></button></div>' +
-          '<b>' + esc(item.title || "Gallery image") + "</b><small>" + esc(statusLabel(item.category)) + " · " + (item.is_published ? "Published" : "Hidden") + "</small>" +
-          '<label class="staff-gallery-caption">Caption<input data-gallery-caption="' + item.id + '" value="' + esc(item.caption || "") + '" maxlength="500"></label></article>'
-      ).join("") + "</div>" : '<p class="staff-empty">No gallery images yet.</p>') + "</section>" +
-    '<dialog id="staff-gallery-lightbox" class="staff-gallery-lightbox"><button type="button" class="staff-gallery-lightbox-close" aria-label="Close image viewer">×</button><button type="button" class="staff-gallery-lightbox-prev" aria-label="Previous image">‹</button><img id="staff-gallery-lightbox-image" alt=""><button type="button" class="staff-gallery-lightbox-next" aria-label="Next image">›</button><p id="staff-gallery-lightbox-count"></p></dialog>' +
-    '<dialog id="staff-gallery-delete-dialog" class="vitanova-popup staff-gallery-delete-dialog" aria-labelledby="staff-gallery-delete-title"><div class="staff-gallery-delete-card"><p class="staff-eyebrow">GALLERY LIBRARY</p><h3 id="staff-gallery-delete-title">Delete this photo?</h3><p>This removes the photo from the public gallery and deletes its stored image. This action cannot be undone.</p><div class="staff-gallery-delete-actions"><button type="button" class="staff-gallery-delete-cancel" id="staff-gallery-delete-cancel">Cancel</button><button type="button" class="staff-gallery-delete-confirm" id="staff-gallery-delete-confirm">Delete photo</button></div></div></dialog>' +
-    '<dialog id="staff-gallery-edit-dialog" class="vitanova-popup staff-gallery-edit-dialog" aria-labelledby="staff-gallery-edit-title"><form id="staff-gallery-edit-form" class="staff-gallery-edit-card"><p class="staff-eyebrow">GALLERY LIBRARY</p><h3 id="staff-gallery-edit-title">Edit gallery photo</h3><label>Title<input name="title" maxlength="120" autocomplete="off"></label><label>Category<select name="category" required><option value="catering">Catering</option><option value="barbecue">Barbecue</option><option value="cakes">Cakes</option><option value="staff">Staff</option></select></label><label>Caption<textarea name="caption" rows="3" maxlength="500"></textarea></label><label>Alt text<input name="alt_text" maxlength="240" autocomplete="off"></label><p id="staff-gallery-edit-error" class="staff-error" role="alert"></p><div class="staff-gallery-edit-actions"><button type="button" id="staff-gallery-edit-cancel">Cancel</button><button type="submit" id="staff-gallery-edit-save">Save changes</button></div></form></dialog>');
-  const lightbox = $("#staff-gallery-lightbox");
-  let lightboxIndex = 0;
-  const showGalleryImage = index => {
-    if (!items.length || !lightbox) return;
-    lightboxIndex = (index + items.length) % items.length;
-    const item = items[lightboxIndex];
-    $("#staff-gallery-lightbox-image").src = item.image_url;
-    $("#staff-gallery-lightbox-image").alt = item.alt_text || item.title || "Steptown gallery image";
-    $("#staff-gallery-lightbox-count").textContent = (lightboxIndex + 1) + " / " + items.length;
-    if (!lightbox.open) lightbox.showModal();
-  };
-  $$("[data-gallery-preview]").forEach(button => button.addEventListener("click", () => showGalleryImage(Number(button.dataset.galleryPreview))));
-  $(".staff-gallery-lightbox-close")?.addEventListener("click", () => lightbox.close());
-  $(".staff-gallery-lightbox-prev")?.addEventListener("click", () => showGalleryImage(lightboxIndex - 1));
-  $(".staff-gallery-lightbox-next")?.addEventListener("click", () => showGalleryImage(lightboxIndex + 1));
-  lightbox?.addEventListener("click", event => { if (event.target === lightbox) lightbox.close(); });
-  lightbox?.addEventListener("keydown", event => {
-    if (event.key === "ArrowLeft") showGalleryImage(lightboxIndex - 1);
-    if (event.key === "ArrowRight") showGalleryImage(lightboxIndex + 1);
-  });
-  const editDialog = $("#staff-gallery-edit-dialog");
-  const editForm = $("#staff-gallery-edit-form");
-  const editError = $("#staff-gallery-edit-error");
-  const editSave = $("#staff-gallery-edit-save");
-  let pendingEditId = null;
-  Array.from(document.querySelectorAll("[data-gallery-edit]")).forEach(button => button.addEventListener("click", () => {
-    const item = items.find(row => row.id === button.dataset.galleryEdit);
-    if (!item || !editDialog || !editForm) return;
-    pendingEditId = item.id;
-    const fields = editForm.elements;
-    fields.namedItem("title").value = item.title || "";
-    fields.namedItem("category").value = item.category || "catering";
-    fields.namedItem("caption").value = item.caption || "";
-    fields.namedItem("alt_text").value = item.alt_text || "";
-    if (editError) editError.textContent = "";
-    button.closest("details")?.removeAttribute("open");
-    if (editDialog.showModal) editDialog.showModal();
-    else notify("This browser cannot open the edit form. Please use an up-to-date browser.", "warning");
-  }));
-  $("#staff-gallery-edit-cancel")?.addEventListener("click", () => {
-    pendingEditId = null;
-    editDialog?.close();
-  });
-  editDialog?.addEventListener("click", event => {
-    if (event.target === editDialog) {
-      pendingEditId = null;
-      editDialog.close();
-    }
-  });
-  editForm?.addEventListener("submit", async event => {
-    event.preventDefault();
-    if (!pendingEditId || editSave?.disabled) return;
-    const fields = new FormData(editForm);
-    const category = String(fields.get("category") || "");
-    if (!["catering", "barbecue", "cakes", "staff"].includes(category)) {
-      if (editError) editError.textContent = "Choose a valid gallery category.";
-      return;
-    }
-    if (editSave) { editSave.disabled = true; editSave.textContent = "Saving…"; }
-    if (editError) editError.textContent = "";
-    try {
-      const update = {
-        title: String(fields.get("title") || "").trim().slice(0, 120) || null,
-        category,
-        caption: String(fields.get("caption") || "").trim().slice(0, 500) || null,
-        alt_text: String(fields.get("alt_text") || "").trim().slice(0, 240) || null,
-        updated_at: new Date().toISOString()
-      };
-      const { error } = await supabase.from("gallery_items").update(update).eq("id", pendingEditId);
-      if (error) throw error;
-      await writeAudit("gallery_item_edited", "gallery_item", pendingEditId, { category });
-      pendingEditId = null;
-      editDialog?.close();
-      notify("Gallery photo updated.");
-      await galleryPage();
-    } catch (error) {
-      if (editError) editError.textContent = error.message || "The gallery photo could not be updated.";
-      else notify(error.message || "The gallery photo could not be updated.", "error");
-    } finally {
-      if (editSave?.isConnected) { editSave.disabled = false; editSave.textContent = "Save changes"; }
-    }
-  });
-  Array.from(document.querySelectorAll(".staff-gallery-menu")).forEach(menu => menu.addEventListener("toggle", () => {
-    if (!menu.open) return;
-    Array.from(document.querySelectorAll(".staff-gallery-menu[open]")).forEach(other => { if (other !== menu) other.open = false; });
-  }));
-  $("#gallery-form").addEventListener("submit", async event => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const files = Array.from($('input[name="images"]', form).files || []);
-    if (!files.length) return;
-    const fields = new FormData(form);
-    const button = $("button[type=submit]", form);
-    button.disabled = true;
-    let count = 0;
-    try {
-      for (const file of files) {
-        count++;
-        $("#gallery-progress").textContent = "Compressing " + count + " of " + files.length + " before upload…";
-        const imageUrl = await uploadImage(file, "gallery", percent => {
-          $("#gallery-progress").textContent = "Compressing and uploading " + count + " of " + files.length + " · " + percent + "%";
-        });
-        const { error } = await supabase.from("gallery_items").insert({
-          title: file.name.replace(/\.[^.]+$/, "").slice(0, 120),
-          category: fields.get("category"),
-          image_url: imageUrl.url,
-          alt_text: String(fields.get("alt_text") || "").trim() || file.name,
-          caption: String(fields.get("caption") || "").trim() || null,
-          sort_order: items.length + count,
-          is_published: true,
-          created_by: profile.user_id,
-          updated_at: new Date().toISOString()
-        });
-        if (error) {
-          // Avoid orphaned Storage objects when a gallery row cannot be saved.
-          await supabase.storage.from("step-town-media").remove([imageUrl.public_id]);
-          throw error;
-        }
-        await writeAudit("gallery_image_added", "gallery_item", null, { image_url: imageUrl.url, category: fields.get("category") });
-      }
-      notify(files.length + " gallery image(s) uploaded.");
-      await galleryPage();
-    } catch (error) {
-      $("#gallery-progress").textContent = error.message || "Gallery upload failed.";
-    } finally {
-      if (button.isConnected) button.disabled = false;
-    }
-  });
-  async function moveItem(id, direction) {
-    const index = items.findIndex(row => row.id === id);
-    const other = items[index + direction];
-    if (index < 0 || !other) return;
-    const oldOrder = items[index].sort_order;
-    const { error: firstError } = await supabase.from("gallery_items").update({ sort_order: other.sort_order, updated_at: new Date().toISOString() }).eq("id", id);
-    const { error: secondError } = await supabase.from("gallery_items").update({ sort_order: oldOrder, updated_at: new Date().toISOString() }).eq("id", other.id);
-    if (firstError || secondError) notify(firstError?.message || secondError?.message, "error");
-    else { await writeAudit("gallery_reordered", "gallery_item", id, { direction }); await galleryPage(); }
-  }
-  $$("[data-gallery-up]").forEach(button => button.addEventListener("click", () => moveItem(button.dataset.galleryUp, -1)));
-  $$("[data-gallery-down]").forEach(button => button.addEventListener("click", () => moveItem(button.dataset.galleryDown, 1)));
-  $$("[data-gallery-publish]").forEach(button => button.addEventListener("click", async () => {
-    const item = items.find(row => row.id === button.dataset.galleryPublish);
-    const { error } = await supabase.from("gallery_items").update({ is_published: !item.is_published, updated_at: new Date().toISOString() }).eq("id", item.id);
-    if (error) notify(error.message, "error");
-    else { await writeAudit("gallery_publish_changed", "gallery_item", item.id, { is_published: !item.is_published }); await galleryPage(); }
-  }));
-  $$("[data-gallery-caption]").forEach(input => input.addEventListener("change", async () => {
-    const { error } = await supabase.from("gallery_items").update({ caption: input.value.trim() || null, updated_at: new Date().toISOString() }).eq("id", input.dataset.galleryCaption);
-    if (error) notify(error.message, "error");
-    else { await writeAudit("gallery_caption_changed", "gallery_item", input.dataset.galleryCaption, {}); notify("Caption saved."); }
-  }));
-  $$("[data-gallery-replace]").forEach(input => input.addEventListener("change", async () => {
-    const file = input.files?.[0];
-    if (!file) return;
-    try {
-      const current = items.find(item => item.id === input.dataset.galleryReplace);
-      const uploaded = await uploadImage(file, "gallery");
-      const { error } = await supabase.from("gallery_items").update({ image_url: uploaded.url, alt_text: file.name, updated_at: new Date().toISOString() }).eq("id", input.dataset.galleryReplace);
-      if (error) {
-        await supabase.storage.from("step-town-media").remove([uploaded.public_id]);
-        throw error;
-      }
-      if (current?.image_url) await removeGalleryStorageObject(current.image_url);
-      await writeAudit("gallery_image_replaced", "gallery_item", input.dataset.galleryReplace, {});
-      notify("Gallery image replaced.");
-      await galleryPage();
-    } catch (error) { notify(error.message, "error"); }
-  }));
-  const deleteDialog = $("#staff-gallery-delete-dialog");
-  const deleteConfirm = $("#staff-gallery-delete-confirm");
-  let pendingDeleteId = null;
-  $$("[data-gallery-delete]").forEach(button => button.addEventListener("click", () => {
-    pendingDeleteId = button.dataset.galleryDelete;
-    button.closest("details")?.removeAttribute("open");
-    if (deleteDialog?.showModal) deleteDialog.showModal();
-    else notify("This browser cannot open the delete confirmation. Please use an up-to-date browser.", "warning");
-  }));
-  $("#staff-gallery-delete-cancel")?.addEventListener("click", () => {
-    pendingDeleteId = null;
-    deleteDialog?.close();
-  });
-  deleteDialog?.addEventListener("click", event => {
-    if (event.target === deleteDialog) {
-      pendingDeleteId = null;
-      deleteDialog.close();
-    }
-  });
-  deleteConfirm?.addEventListener("click", async () => {
-    const id = pendingDeleteId;
-    if (!id || deleteConfirm.disabled) return;
-    const item = items.find(row => row.id === id);
-    deleteConfirm.disabled = true;
-    deleteConfirm.textContent = "Deleting…";
-    try {
-      const { error } = await supabase.from("gallery_items").delete().eq("id", id);
-      if (error) throw error;
-      if (item?.image_url) await removeGalleryStorageObject(item.image_url);
-      await writeAudit("gallery_image_deleted", "gallery_item", id, {});
-      pendingDeleteId = null;
-      deleteDialog?.close();
-      notify("Photo deleted from the gallery.");
-      await galleryPage();
-    } catch (error) {
-      notify(error.message || "The gallery photo could not be deleted.", "error");
-    } finally {
-      deleteConfirm.disabled = false;
-      deleteConfirm.textContent = "Delete photo";
-    }
-  });
-}
 function enquiryTable(data) {
   return data.length ? '<div class="staff-table-wrap"><table><thead><tr><th>Customer</th><th>Service</th><th>Event date</th><th>Guests</th><th>Status</th><th></th></tr></thead><tbody>' +
     data.map(item =>
@@ -1674,14 +1420,13 @@ async function start() {
     return changePasswordPage();
   }
   if (!(await requireProfile())) return;
-  if (PATH === "/staff" || PATH === "/staff/dashboard") { location.replace("/staff/overview"); return; }
+  if (PATH === "/staff" || PATH === "/staff/dashboard" || PATH === "/staff/gallery") { location.replace("/staff/overview"); return; }
 
   const route = PATH === "/staff/overview" ? "overview"
     : PATH === "/staff/orders" ? "orders"
     : PATH.startsWith("/staff/orders/") ? "order-detail"
     : PATH === "/staff/products" ? "products"
     : PATH === "/staff/products/new" || /^\/staff\/products\/[^/]+\/edit$/.test(PATH) ? "products"
-    : PATH === "/staff/gallery" ? "gallery"
     : PATH === "/staff/enquiries" ? "enquiries"
     : PATH.startsWith("/staff/enquiries/") ? "enquiry-detail"
     : PATH === "/staff/reports" ? "reports"
@@ -1697,15 +1442,6 @@ async function start() {
   if (route === "orders") return ordersPage();
   if (route === "order-detail") return orderDetailPage(decodeURIComponent(PATH.split("/").pop()));
   if (route === "products") return productsPage();
-  if (route === "gallery") {
-    try {
-      return await galleryPage();
-    } catch (error) {
-      console.error("Staff Gallery page failed:", error);
-      shell("Gallery", '<section class="staff-panel">' + panelError(error) + '</section>');
-      return;
-    }
-  }
   if (route === "enquiries") return enquiriesPage();
   if (route === "enquiry-detail") return enquiryDetailPage(decodeURIComponent(PATH.split("/").pop()));
   if (route === "reports") return reportsPage();

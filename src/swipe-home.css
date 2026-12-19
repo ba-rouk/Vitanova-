@@ -1838,3 +1838,63 @@ body.route-swipe-home .mobile-dock .dock-count {
   body.route-swipe-home .swipe-home-shell { width:min(390px,100%); }
   body.route-swipe-home .swipe-deck { height:455px; }
 }
+
+
+/* Re-center the featured food deck in the usable Home viewport. */
+body.route-swipe-home .swipe-home-shell {
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  align-items:center;
+}
+body.route-swipe-home .swipe-home-topbar { grid-row:1; }
+body.route-swipe-home .swipe-deck {
+  grid-row:2;
+  align-self:center;
+  justify-self:center;
+  margin:0 auto;
+}
+body.route-swipe-home .swipe-home-hint {
+  grid-row:3;
+  justify-self:center;
+  margin:18px auto 0;
+}
+
+/* The icon dock floats over the background: no dark rectangular backplate. */
+body.route-swipe-home:not(.route-categories):not(.route-product-detail):not(.route-cart):not(.route-order):not(.route-customer-page) .mobile-dock {
+  border:0 !important;
+  border-color:transparent !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  box-shadow:none !important;
+}
+body.route-swipe-home:not(.route-categories):not(.route-product-detail):not(.route-cart):not(.route-order):not(.route-customer-page) .mobile-dock > a,
+body.route-swipe-home:not(.route-categories):not(.route-product-detail):not(.route-cart):not(.route-order):not(.route-customer-page) .mobile-dock > button,
+body.route-swipe-home:not(.route-categories):not(.route-product-detail):not(.route-cart):not(.route-order):not(.route-customer-page) .mobile-dock .dock-active {
+  border:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+
+/* Slightly higher back-card edges expose the next products behind the front card. */
+body.route-swipe-home .swipe-card--layer-1 { top:-18px; }
+body.route-swipe-home .swipe-card--layer-2 { top:-36px; }
+
+/* A soft lower vignette keeps the product title and highlight tags readable. */
+body.route-swipe-home .swipe-card-vignette {
+  background:linear-gradient(
+    180deg,
+    rgba(0,0,0,.015) 44%,
+    rgba(13,5,8,.16) 64%,
+    rgba(13,5,8,.56) 82%,
+    rgba(13,5,8,.91) 100%
+  );
+  box-shadow:inset 0 -18px 34px rgba(0,0,0,.18);
+}
+body.route-swipe-home .swipe-card-caption h2 {
+  text-shadow:0 2px 12px rgba(0,0,0,.62),0 6px 22px rgba(0,0,0,.28);
+}
+body.route-swipe-home .swipe-dish-tag {
+  box-shadow:0 3px 14px rgba(0,0,0,.2);
+}
