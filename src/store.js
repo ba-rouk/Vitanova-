@@ -153,28 +153,58 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   }
 
   function renderCategoryPhotoShowcase(items) {
-    if (!categoryShowcase || !categoryRoute || pathname === "/product") return;
-    if (!items.length) { categoryShowcase.innerHTML = ""; return; }
+    if (!categoryShowcase || !categoryRoute || pathname === "/product") return "";
+    if (!items.length) {
+      categoryShowcase.innerHTML = "";
+      return "";
+    }
+
     const favourites = new Set(savedFavourites().map(String));
     const featured = items.find(item => favourites.has(String(item.id))) || items[0];
-    const supporting = items.filter(item => String(item.id) !== String(featured.id)).slice(0, 2);
-    const imageFor = product => {
-      const first = Array.isArray(product.images) ? product.images[0] : null;
-      return safeImageUrl(product.image_url || product.image_urls?.[0] || (typeof first === "string" ? first : first?.url));
-    };
-    const photoCard = (product, className, badge, eager) => {
-      const image = imageFor(product);
-      const href = "/product/" + encodeURIComponent(slugFor(product));
-      return '<a class="' + className + '" href="' + href + '" aria-label="View ' + escapeHtml(product.name || "menu item") + '">' +
-        (image ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(product.name || "Food photo") + '"' + (eager ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"') + ' decoding="async">' : '<span class="category-photo-placeholder">steptown</span>') +
-        '<span class="category-photo-shade"></span>' +
-        (badge ? '<span class="category-photo-badge">' + badge + '</span>' : '') +
-        '<span class="category-photo-name">' + escapeHtml(product.name || "Menu favourite") + '</span></a>';
-    };
+    const first = Array.isArray(featured.images) ? featured.images[0] : null;
+    const image = safeImageUrl(featured.image_url || featured.image_urls?.[0] ||
+      (typeof first === "string" ? first : first?.url));
+    const href = "/product/" + encodeURIComponent(slugFor(featured));
+    const title = escapeHtml(featured.name || "Menu favourite");
+    const description = String(featured.description || [
+      featured.description_1, featured.description_2, featured.description_3
+    ].filter(Boolean).join(" · ") || "Made with care by Steptown.").trim();
+    const highlights = [featured.description_1, featured.description_2, featured.description_3]
+      .map(value => String(value || "").trim()).filter(Boolean).slice(0, 3);
+    const price = featured.price == null || featured.price === ""
+      ? "Price on request"
+      : money(featured.price) + " per " + String(featured.price_unit_label || featured.price_unit || "unit");
+    const isMostLiked = favourites.has(String(featured.id));
+
     categoryShowcase.classList.add("category-photo-showcase");
-    categoryShowcase.setAttribute("aria-label", "Featured food photos");
-    categoryShowcase.innerHTML = photoCard(featured, "category-photo-featured", favourites.has(String(featured.id)) ? "YOUR MOST-LIKED PICK" : "FEATURED PICK", true) +
-      (supporting.length ? '<div class="category-photo-pair">' + supporting.map((product,index) => photoCard(product, "category-photo-small", "", false)).join("") + '</div>' : "");
+    categoryShowcase.setAttribute("aria-label", "Most-liked Steptown product");
+    categoryShowcase.innerHTML =
+      '<article class="category-photo-featured">' +
+        '<a class="category-photo-featured-image" href="' + href + '" aria-label="View ' + title + '">' +
+          (image
+            ? '<img src="' + escapeHtml(image) + '" alt="' + title + '" loading="eager" fetchpriority="high" decoding="async">'
+            : '<span class="category-photo-placeholder">steptown</span>') +
+          '<span class="category-photo-shade"></span>' +
+        '</a>' +
+        '<span class="category-photo-badge">' + (isMostLiked ? "YOUR MOST-LIKED PICK" : "FEATURED PICK") + '</span>' +
+        '<button class="category-featured-favourite' + (isMostLiked ? " is-saved" : "") + '" type="button"' +
+          ' data-category-featured-favourite="' + escapeHtml(featured.id) + '"' +
+          ' aria-label="' + (isMostLiked ? "Remove from" : "Add to") + ' favourites" aria-pressed="' + isMostLiked + '">' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.7Z"></path></svg>' +
+        '</button>' +
+        '<div class="category-featured-info">' +
+          '<div class="category-featured-copy">' +
+            '<a href="' + href + '" class="category-featured-title">' + title + '</a>' +
+            '<p>' + escapeHtml(description) + '</p>' +
+            (highlights.length
+              ? '<div class="category-featured-tags">' + highlights.map(value => '<span>' + escapeHtml(value) + '</span>').join("") + '</div>'
+              : '') +
+          '</div>' +
+          '<strong class="category-featured-price">' + escapeHtml(price) + '</strong>' +
+        '</div>' +
+      '</article>';
+
+    return String(featured.id);
   }
 
   function renderProducts() {
@@ -182,7 +212,9 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     const productSlug = productRoute ? pathname.split("/").filter(Boolean).at(-1) : "";
     let filtered = visibleProducts();
     if (productRoute) filtered = products.filter(product => slugFor(product) === productSlug || product.id === productSlug);
-    if (categoryRoute && !productRoute) renderCategoryPhotoShowcase(filtered);
+    const featuredCategoryProductId = categoryRoute && !productRoute
+      ? renderCategoryPhotoShowcase(filtered)
+      : "";
     const selected = categories.find(category => category.id === selectedCategory);
     if (productHeading) productHeading.textContent = productRoute ? (filtered[0]?.name || "Product not found") : (selected ? normalizeCategoryLabel(selected.name) : "Explore the menu");
     if (catalogCount) catalogCount.textContent = productRoute ? "" : filtered.length + (filtered.length === 1 ? " item" : " items");
@@ -204,9 +236,12 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
         liked: savedFavourites().includes(filtered[0].id)
       });
     } else {
-      productGrid.innerHTML = filtered.map((product, index) => renderProductCard(product, {
+      const gridProducts = categoryRoute && featuredCategoryProductId
+        ? filtered.filter(product => String(product.id) !== String(featuredCategoryProductId))
+        : filtered;
+      productGrid.innerHTML = gridProducts.map((product, index) => renderProductCard(product, {
         categoryName: categoryName(product.category_id),
-        liked: savedFavourites().includes(product.id),
+        liked: savedFavourites().includes(String(product.id)),
         eager: index === 0
       })).join("");
     }
