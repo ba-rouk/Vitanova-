@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const root = new URL("../", import.meta.url);
+const read = path => readFile(new URL(path, root), "utf8");
+
+const [index, main, swipe, swipeStyles, store, staff, card, order, cart, server] = await Promise.all([
+  read("index.html"),
+  read("src/main.js"),
+  read("src/swipe-home.js"),
+  read("src/swipe-home.css"),
+  read("src/store.js"),
+  read("src/staff-workspace.js"),
+  read("src/product-card.js"),
+  read("src/order-page.js"),
+  read("src/cart-page.js"),
+  read("server.js")
+]);
+
+test("public navigation exposes Home, Categories, Cart, Search and Profile only", () => {
+  const dock = index.match(/<nav class="mobile-dock"[\s\S]*?<\/nav>/)?.[0] || "";
+  assert.match(dock, /data-dock-route="home"/);
+  assert.match(dock, /data-dock-route="categories"/);
+  assert.match(dock, /data-dock-route="cart"/);
+  assert.match(dock, /data-open-search/);
+  assert.match(dock, /data-dock-route="profile"/);
+  assert.doesNotMatch(dock, /gallery/i);
+  assert.doesNotMatch(index, /misma-widget\.js/i);
+  assert.doesNotMatch(index, /class="gallery-section"/);
+});
+
+test("swipe discovery is wired into the main app and supports pass, match, cart and order actions", () => {
+  assert.match(main, /import "\.\/swipe-home\.js"/);
+  assert.match(main, /import "\.\/swipe-home\.css"/);
+  assert.match(index, /id="swipe-deck"/);
+  assert.match(swipe, /removeTopProduct\("pass"\)/);
+  assert.match(swipe, /removeTopProduct\("match"\)/);
+  assert.match(swipe, /addMatchedProduct\(activeMatch\)/);
+  assert.match(swipe, /orderProduct\(activeMatch\)/);
+  assert.match(swipeStyles, /\.swipe-card-leave-left/);
+  assert.match(swipeStyles, /\.swipe-card-leave-right/);
+});
+
+test("category pills and the product search are styled for the light marketplace", () => {
+  assert.match(store, /class="thumb-pill/);
+  assert.match(store, /renderCategoryFilters\(\);/);
+  assert.match(index, /id="quick-search-panel"/);
+  assert.match(swipeStyles, /body\.route-categories \.thumb-pill/);
+  assert.match(swipeStyles, /body\.route-categories \.product-card/);
+});
+
+test("product detail, cart and order pages display staff-managed product highlights", () => {
+  for (const source of [card, order, cart, swipe]) {
+    assert.match(source, /description_1/);
+    assert.match(source, /description_2/);
+    assert.match(source, /description_3/);
+  }
+  assert.match(server, /description_1,description_2,description_3/);
+  assert.match(server, /description_3\.ilike/);
+});
+
+test("staff product editor saves title, image uploads and three bounded highlights", () => {
+  assert.match(staff, /Product title<input name="name"/);
+  assert.match(staff, /name="images" type="file"/);
+  assert.match(staff, /name="description_1" maxlength="120"/);
+  assert.match(staff, /name="description_2" maxlength="120"/);
+  assert.match(staff, /name="description_3" maxlength="120"/);
+  assert.match(staff, /description_3: String\(fields\.get\("description_3"\)/);
+});
+
+test("product detail routes receive the light marketplace layout", () => {
+  assert.match(store, /const productDetailRoute = pathname\.startsWith\("\/product\/"\)/);
+  assert.match(swipeStyles, /body\.route-product-detail/);
+  assert.match(swipeStyles, /body\.route-product-detail \.product-card/);
+});

@@ -28,6 +28,8 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   const pathname = decodeURIComponent(window.location.pathname.replace(/\/+$/, "") || "/");
   if (pathname === "/gallery") { window.location.replace("/categories"); return; }
   const categoryRoute = pathname === "/categories" || pathname.startsWith("/categories/");
+  const productDetailRoute = pathname.startsWith("/product/");
+  if (productDetailRoute) document.body.classList.add("route-product-detail");
   const categorySlug = categoryRoute && pathname.startsWith("/categories/") ? pathname.split("/").filter(Boolean).at(-1) : "";
   if (pathname === "/cart" || pathname === "/order" || pathname === "/order/confirmation") return;
   let selectedCategory = "all";
