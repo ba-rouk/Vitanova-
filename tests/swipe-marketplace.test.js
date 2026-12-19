@@ -329,10 +329,10 @@ test("floating navigation matches the reference active-pill sizing, spacing and 
   assert.match(swipeStyles, /background:rgba\(72,73,84,\.88\) !important/);
 });
 
-test("active dock pill expands before the selected route opens and Search uses the same active state", () => {
-  assert.match(siteScript, /event\.preventDefault\(\)/);
-  assert.match(siteScript, /item\.classList\.toggle\("dock-active", item === link\)/);
-  assert.match(siteScript, /window\.setTimeout\(\(\) => window\.location\.assign\(link\.href\), 260\)/);
+test("dock links navigate immediately and the destination marks its active item after load", () => {
+  assert.doesNotMatch(siteScript, /window\.setTimeout\(\(\) => window\.location\.assign\(link\.href\), 260\)/);
+  assert.doesNotMatch(siteScript, /link\.addEventListener\("click", \(event\) => \{[\s\S]*?event\.preventDefault\(\)/);
+  assert.match(siteScript, /link\.classList\.toggle\("dock-active", active\)/);
   assert.match(swipe, /setDockActive\("search"\)/);
   assert.match(swipe, /setDockActive\(dockRouteForPath\(\)\)/);
 });
@@ -403,4 +403,30 @@ test("Home discovery stays within one viewport and separates the deck from Keep 
   assert.ok(swipeStyles.includes("margin-top:42px !important"));
   assert.ok(swipeStyles.includes("body.route-swipe-home .swipe-home-hint {"));
   assert.ok(swipeStyles.includes("margin:38px auto 0 !important"));
+});
+
+
+test("Categories does not run the legacy scroll-reveal animation on navigation", () => {
+  assert.ok(siteScript.includes('const isCategoryStorefront = window.location.pathname === "/categories"'));
+  assert.ok(siteScript.includes('if (!isCategoryStorefront && "IntersectionObserver" in window'));
+});
+
+test("Cart, Order, Confirmation and Login/Profile use the light Categories design and shared brand header", () => {
+  for (const route of ["route-cart","route-order","route-confirmation","route-customer-page"]) {
+    assert.ok(swipeStyles.includes("body." + route + " .site-header"));
+    assert.ok(swipeStyles.includes("body." + route + " .brand-logo"));
+    assert.ok(swipeStyles.includes("body." + route + " .brand-copy strong"));
+  }
+  assert.ok(swipeStyles.includes("background:#f4f5f6 !important"));
+  assert.ok(swipeStyles.includes("background:#fff !important"));
+  assert.ok(swipeStyles.includes("color:#059669 !important"));
+});
+
+test("Categories fills the viewport width and keeps its filter pills in one horizontal row", () => {
+  assert.ok(swipeStyles.includes("body.route-categories #menu.storefront"));
+  assert.ok(swipeStyles.includes("width:100% !important"));
+  assert.ok(swipeStyles.includes("body.route-categories .storefront > .page-shell"));
+  assert.ok(swipeStyles.includes("body.route-categories .category-filter-row"));
+  assert.ok(swipeStyles.includes("flex-wrap:nowrap !important"));
+  assert.ok(swipeStyles.includes("overflow-x:auto !important"));
 });
