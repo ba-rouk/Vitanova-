@@ -171,7 +171,7 @@ test("liked product detail offers a saved personal rating and rounded similar-pr
 });
 
 
-ttest("Home food cards are vertically centered with raised backing cards and a readable lower vignette", () => {
+test("Home food cards are vertically centered with raised backing cards and a readable lower vignette", () => {
   assert.ok(swipeStyles.includes("grid-template-rows:auto minmax(0,1fr) auto"));
   assert.ok(swipeStyles.includes("body.route-swipe-home .swipe-card--layer-1 { top:-18px; }"));
   assert.ok(swipeStyles.includes("body.route-swipe-home .swipe-card--layer-2 { top:-36px; }"));
