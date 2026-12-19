@@ -81,7 +81,30 @@ function runVitanovaDialog({
       if (min !== null && "min" in control) control.min = String(min);
       if (step !== null && "step" in control) control.step = String(step);
       control.required = Boolean(required);
-      controlHost.append(control);
+      if (inputType === "password") {
+        const wrapper = document.createElement("span");
+        wrapper.className = "vitanova-password-control";
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "vitanova-password-toggle";
+        toggle.setAttribute("aria-label", "Show password");
+        toggle.title = "Show password";
+        const eye = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.8"></circle></svg>';
+        const eyeOff = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 5.7A10.7 10.7 0 0 1 12 5.6c6.1 0 9.5 6.4 9.5 6.4a16 16 0 0 1-3.1 3.8"></path><path d="M6.2 6.8C3.9 8.3 2.5 12 2.5 12s3.4 6.4 9.5 6.4c1.4 0 2.6-.3 3.7-.8"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path></svg>';
+        toggle.innerHTML = eye;
+        toggle.addEventListener("click", () => {
+          const show = control.type === "password";
+          control.type = show ? "text" : "password";
+          toggle.innerHTML = show ? eyeOff : eye;
+          toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+          toggle.title = show ? "Hide password" : "Show password";
+          toggle.classList.toggle("is-visible", show);
+        });
+        wrapper.append(control, toggle);
+        controlHost.append(wrapper);
+      } else {
+        controlHost.append(control);
+      }
     }
 
     if (typeof dialog.showModal !== "function") {
