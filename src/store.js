@@ -32,7 +32,6 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   if (pathname === "/cart" || pathname === "/order" || pathname === "/order/confirmation") return;
   let selectedCategory = "all";
   if (categoryRoute) document.body.classList.add("route-categories");
-  if (galleryRoute) document.body.classList.add("route-gallery");
   const routeSearchMount = document.querySelector(".route-search-mount");
   const routeSearch = document.querySelector(".storefront-hero .menu-search");
   if (categoryRoute && routeSearchMount && routeSearch) routeSearchMount.append(routeSearch);
