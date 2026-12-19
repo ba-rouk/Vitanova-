@@ -179,10 +179,10 @@ test("Home quick navigation uses visible labels and a translucent white-glass do
 test("liked product detail offers a saved personal rating and rounded similar-product cards", () => {
   assert.match(swipe, /data-rate-product/);
   assert.match(swipe, /data-set-rating/);
-  assert.match(swipe, /steptown-product-ratings-v1/);
-  assert.match(swipe, /You rated /);
-  assert.match(swipeStyles, /\.swipe-related-card[\s\S]*border-radius:22px/);
-});
+  assert.match(swipe, /loadProductRatingSummary/);
+  assert.match(swipe, /data-user-rating/);
+  assert.match(swipeStyles, /\\.swipe-related-card[\\s\\S]*border-radius:22px/);
+});;
 
 
 test("Home food cards are vertically centered with raised backing cards and a readable lower vignette", () => {
@@ -239,8 +239,9 @@ test("rating picker requires an explicit star selection and save action", () => 
   assert.match(swipe, /data-rating-picker/);
   assert.match(swipe, /data-set-rating/);
   assert.match(swipe, /data-save-rating/);
-  assert.match(swipe, /if \(saveProductRating\(activeProduct, rating\)\)/);
-});
+  assert.match(swipe, /apiFetch\\("\/api\/catalog\/rating"/);
+  assert.match(swipe, /applyProductRatingSummary\\(payload\\)/);
+});;
 
 
 test("Home swipe cards stay centered with progressively narrower backing images", () => {
@@ -339,10 +340,11 @@ test("dock links navigate immediately and the destination marks its active item 
 });
 
 test("Keep swiping is centered below the raised deck with clear separation", () => {
-  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-deck\s*\{[\s\S]*?transform:translateY\(-14px\) !important/);
-  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-home-hint\s*\{[\s\S]*?justify-self:center;[\s\S]*?margin:28px auto 12px !important/);
-  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-home-hint\s*\{[\s\S]*?transform:none !important/);
-});
+  const finalLayout = swipeStyles.slice(swipeStyles.lastIndexOf("Keep the swipe hint centered in the gap"));
+  assert.match(finalLayout, /grid-template-rows:48px minmax\\(0,1fr\\) 108px/);
+  assert.match(finalLayout, /swipe-home-hint\\s*\\{[\\s\\S]*?grid-row:3 !important;[\\s\\S]*?align-self:center !important/);
+  assert.match(finalLayout, /margin:0 auto !important/);
+});;
 
 
 test("Categories header is sticky with steptown branding and a live shopping-bag badge", () => {
@@ -364,13 +366,13 @@ test("All storefront routes use independent glass navigation icons with no backi
 });
 
 test("Home discovery follows the reference header, 36px deck clearance and centered Keep swiping rhythm", () => {
-  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-home\s*\{[\s\S]*?padding:calc\(28px \+ env\(safe-area-inset-top,0px\)\)/);
-  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-deck\s*\{[\s\S]*?height:calc\(clamp\(340px,46vh,410px\) \+ 36px\)/);
-  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-card--top\s*\{[\s\S]*?top:36px !important;[\s\S]*?width:100% !important/);
-  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-card--layer-1\s*\{[\s\S]*?top:18px !important;[\s\S]*?width:93% !important/);
-  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-card--layer-2\s*\{[\s\S]*?top:0 !important;[\s\S]*?width:86% !important/);
-  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-home-hint\s*\{[\s\S]*?margin:28px auto 0 !important/);
-});
+  assert.match(swipeStyles, /body\\.route-swipe-home \\.swipe-home\\s*\\{[\\s\\S]*?padding:calc\\(28px \\+ env\\(safe-area-inset-top,0px\\)\\)/);
+  assert.match(swipeStyles, /body\\.route-swipe-home \\.swipe-deck\\s*\\{[\\s\\S]*?height:calc\\(clamp\\(340px,46vh,410px\\) \\+ 36px\\)/);
+  assert.match(swipeStyles, /body\\.route-swipe-home \\.swipe-card--top\\s*\\{[\\s\\S]*?top:36px !important;[\\s\\S]*?width:100% !important/);
+  assert.match(swipeStyles, /body\\.route-swipe-home \\.swipe-card--layer-1\\s*\\{[\\s\\S]*?top:18px !important;[\\s\\S]*?width:93% !important/);
+  assert.match(swipeStyles, /body\\.route-swipe-home \\.swipe-card--layer-2\\s*\\{[\\s\\S]*?top:0 !important;[\\s\\S]*?width:86% !important/);
+  assert.match(swipeStyles, /grid-template-rows:48px minmax\\(0,1fr\\) 108px/);
+});;
 
 
 test("Home gesture continues tracking the pointer while returning toward the card center", () => {
