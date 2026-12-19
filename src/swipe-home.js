@@ -248,8 +248,8 @@ function ensureProductOverlay() {
 
 function productTagsMarkup(product) {
   const highlights = productHighlights(product);
-  const tags = highlights.length ? highlights : [categoryFor(product)];
-  return tags.map(tag => '<span class="swipe-product-tag">' + escapeHtml(tag) + '</span>').join("");
+  return '<span class="swipe-product-tag swipe-product-category-chip">' + escapeHtml(categoryFor(product)) + '</span>' +
+    highlights.map(tag => '<span class="swipe-product-tag">' + escapeHtml(tag) + '</span>').join("");
 }
 
 function relatedCardMarkup(product) {
