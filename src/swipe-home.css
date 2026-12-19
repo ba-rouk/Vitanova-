@@ -1646,3 +1646,40 @@ body.swipe-product-open .mobile-dock {
 @media (prefers-reduced-motion:reduce) {
   .swipe-product-overlay,.swipe-card,.swipe-card-feedback { transition:none !important; }
 }
+
+
+/* Home dock matches the reference's low-profile frosted pill. */
+body.route-swipe-home:not(.route-categories):not(.route-product-detail):not(.route-cart):not(.route-order):not(.route-customer-page) .mobile-dock {
+  width:min(440px,calc(100vw - 32px)) !important;
+  height:64px;
+  min-height:64px;
+  padding:6px 10px !important;
+  border:1px solid rgba(255,255,255,.14) !important;
+  border-radius:34px !important;
+  background:rgba(255,255,255,.12) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(150%);
+  backdrop-filter:blur(18px) saturate(150%);
+  box-shadow:0 12px 30px rgba(0,0,0,.35) !important;
+}
+body.route-swipe-home:not(.route-categories):not(.route-product-detail):not(.route-cart):not(.route-order):not(.route-customer-page) .mobile-dock > a,
+body.route-swipe-home:not(.route-categories):not(.route-product-detail):not(.route-cart):not(.route-order):not(.route-customer-page) .mobile-dock > button {
+  min-height:48px;
+  color:rgba(255,255,255,.55) !important;
+}
+body.route-swipe-home:not(.route-categories):not(.route-product-detail):not(.route-cart):not(.route-order):not(.route-customer-page) .mobile-dock .dock-active {
+  border-color:transparent !important;
+  color:#fff !important;
+  background:transparent !important;
+  font-weight:800;
+  box-shadow:none !important;
+}
+body.swipe-product-open .mobile-dock { transition:transform .35s ease,opacity .28s ease; }
+body.route-swipe-home .swipe-card--top,
+body.route-swipe-home .swipe-card--layer-1,
+body.route-swipe-home .swipe-card--layer-2,
+body.route-swipe-home .swipe-card--layer-3,
+body.route-swipe-home .swipe-card--layer-4,
+body.route-swipe-home .swipe-card--layer-5 {
+  position:absolute;
+}
+.swipe-product-category-chip { color:#fff; background:#32080d; }
