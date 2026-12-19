@@ -714,6 +714,16 @@ body.route-categories .product-highlights li { color:#166534; border-color:#dcfc
 .product-highlight-fields input { width:100%; min-width:0; }
 
 /* Account and profile pages use the same light marketplace surface. */
+body.route-customer-page .site-header {
+  border-bottom:1px solid #e5e7eb;
+  background:rgba(255,255,255,.97);
+  box-shadow:0 3px 14px rgba(17,24,39,.04);
+}
+body.route-customer-page .brand-copy strong { color:#111827; }
+body.route-customer-page .brand-copy small { color:#6b7280; }
+body.route-customer-page .desktop-primary-nav a { color:#374151; }
+body.route-customer-page .menu-toggle { border-color:#e5e7eb; background:#fff; }
+body.route-customer-page .menu-toggle span { background:#111827; }
 body.route-customer-page {
   color:#111827 !important;
   background:#f8fafc !important;
