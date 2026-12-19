@@ -301,7 +301,7 @@ import { supabase, supabaseConfigured } from "./src/supabase.js";
   if (year) year.textContent = String(new Date().getFullYear());
 
   const revealItems = document.querySelectorAll(".service-card, .process-step, .gallery-item, .manifesto-copy, .store-heading, .store-intro-row, .product-heading, .quote-copy, .enquiry-form, .location-copy, .map-card, .closing-inner");
-  const isCategoryStorefront = /^\\/categories(?:\\/|$)/.test(window.location.pathname);
+  const isCategoryStorefront = window.location.pathname === "/categories" || window.location.pathname.startsWith("/categories/");
   // Keep the marketplace direct and immediate; do not show the legacy reveal
   // sequence when customers move from the discovery feed to Categories.
   if (!isCategoryStorefront && "IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
