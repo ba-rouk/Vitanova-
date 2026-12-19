@@ -74,6 +74,7 @@ let searchTimer = null;
 let activeProduct = null;
 let activeProductLiked = false;
 const productCache = new Map();
+const PRODUCT_RATINGS_KEY = "steptown-product-ratings-v1";
 let relatedProductsCache = new Map();
 
 function setCategoryMenu(open) {
@@ -90,7 +91,7 @@ function syncCategoryMenuSelection() {
     button.classList.toggle("is-selected", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
-  if (categoryLabel) categoryLabel.textContent = activeCategory;
+  if (categoryLabel) categoryLabel.textContent = activeCategory === "All" ? "Order in" : activeCategory;
   categoryToggle?.setAttribute("aria-label", "Order in: " + activeCategory);
 }
 
@@ -128,7 +129,7 @@ function renderDeck() {
     return;
   }
 
-  const cards = visibleHomeProducts.slice(0, 6);
+  const cards = visibleHomeProducts.slice(0, 3);
   deck.innerHTML = cards.map((product, index) => {
     const image = imageFor(product);
     const highlights = productHighlights(product);
@@ -194,6 +195,29 @@ function setProductFavourite(product, liked) {
 function isProductFavourite(product) {
   try { return readFavouriteIds().includes(String(product?.id || "")); }
   catch { return false; }
+}
+
+function readProductRating(product) {
+  try {
+    const ratings = JSON.parse(localStorage.getItem(PRODUCT_RATINGS_KEY) || "{}");
+    const rating = Number(ratings[String(product?.id || "")]);
+    return Number.isInteger(rating) && rating >= 1 && rating <= 5 ? rating : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveProductRating(product, value) {
+  const rating = Number(value);
+  if (!product?.id || !Number.isInteger(rating) || rating < 1 || rating > 5) return false;
+  try {
+    const ratings = JSON.parse(localStorage.getItem(PRODUCT_RATINGS_KEY) || "{}");
+    ratings[String(product.id)] = rating;
+    localStorage.setItem(PRODUCT_RATINGS_KEY, JSON.stringify(ratings));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function addProductToCart(product) {
@@ -267,6 +291,7 @@ function renderProductDetail(product, liked, related) {
   activeProductLiked = Boolean(liked);
   productCache.set(String(product.id), product);
   const image = imageFor(product);
+  const savedRating = readProductRating(product);
   const relatedMarkup = related.length
     ? related.map(relatedCardMarkup).join("")
     : '<p class="swipe-related-empty">More items in this category will appear here.</p>';
@@ -284,7 +309,12 @@ function renderProductDetail(product, liked, related) {
       (product.description ? '<p class="swipe-product-description">' + escapeHtml(product.description) + '</p>' : '') +
       '<div class="swipe-product-info">' +
         '<div><span>Delivery</span><b>Confirm on order</b></div>' +
-        '<div><span>Rating</span><b>Not rated</b></div>' +
+        '<div class="swipe-product-rating"><span>Rating <button class="swipe-rate-button" type="button" data-rate-product>Rate</button></span>' +
+          '<b data-current-rating aria-live="polite">' + (savedRating ? 'You rated ' + savedRating + '/5' : 'Not rated') + '</b>' +
+          '<div class="swipe-rating-picker" data-rating-picker hidden aria-label="Choose your rating">' +
+            [1,2,3,4,5].map(value => '<button type="button" data-set-rating="' + value + '" aria-label="Rate ' + value + ' out of 5 stars">★</button>').join("") +
+          '</div>' +
+        '</div>' +
         '<div><span>Category</span><b>' + escapeHtml(categoryFor(product)) + '</b></div>' +
       '</div>' +
       '<h2>More in ' + escapeHtml(categoryFor(product)) + '</h2>' +
@@ -517,6 +547,24 @@ document.addEventListener("click", event => {
     button.classList.toggle("is-liked", activeProductLiked);
     button.setAttribute("aria-pressed", String(activeProductLiked));
     button.setAttribute("aria-label", activeProductLiked ? "Unlike" : "Like");
+    return;
+  }
+  if (event.target.closest("[data-rate-product]") && activeProduct) {
+    const picker = document.querySelector("#swipe-product-overlay [data-rating-picker]");
+    if (picker) picker.hidden = !picker.hidden;
+    return;
+  }
+  const ratingChoice = event.target.closest("[data-set-rating]");
+  if (ratingChoice && activeProduct) {
+    const rating = Number(ratingChoice.dataset.setRating);
+    if (saveProductRating(activeProduct, rating)) {
+      const current = document.querySelector("#swipe-product-overlay [data-current-rating]");
+      const picker = document.querySelector("#swipe-product-overlay [data-rating-picker]");
+      const trigger = document.querySelector("#swipe-product-overlay [data-rate-product]");
+      if (current) current.textContent = "You rated " + rating + "/5";
+      if (picker) picker.hidden = true;
+      if (trigger) trigger.textContent = "Change";
+    }
     return;
   }
   if (event.target.closest("[data-detail-buy]") && activeProduct) { orderProduct(activeProduct); return; }
