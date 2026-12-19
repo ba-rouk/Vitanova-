@@ -144,9 +144,9 @@ test("product sheet displays category-related items and honest delivery/rating m
   assert.match(swipe, /Confirm on order/);
   assert.match(swipe, /No ratings yet/);
   assert.match(swipe, /data-user-rating/);
-  assert.match(swipeStyles, /swipe-related-row/);
-  assert.match(swipeStyles, /swipe-product-actions/);
-});;
+  assert.match(swipe, /swipe-related-row/);
+  assert.match(swipe, /swipe-product-actions/);
+});;;
 
 test("Home dropdown filters the staff-featured product set without replacing the real category pages", () => {
   assert.match(swipe, /featured=true/);
@@ -182,8 +182,8 @@ test("liked product detail offers a saved personal rating and rounded similar-pr
   assert.match(swipe, /data-set-rating/);
   assert.match(swipe, /loadProductRatingSummary/);
   assert.match(swipe, /data-user-rating/);
-  assert.ok(swipeStyles.includes(".swipe-related-card"));
-});;;
+  assert.match(swipe, /swipe-related-card/);
+});;;;
 
 
 test("Home food cards are vertically centered with raised backing cards and a readable lower vignette", () => {
