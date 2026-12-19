@@ -2000,6 +2000,12 @@ body.route-swipe-home .swipe-card--layer-2 {
 }
 
 /* Translucent floating glass: the page colour remains visible beneath the dock. */
+body.route-swipe-home .mobile-dock {
+  border-color:rgba(255,255,255,.4) !important;
+  background:rgba(255,255,255,.23) !important;
+  box-shadow:0 14px 38px rgba(27,8,15,.2),inset 0 1px 0 rgba(255,255,255,.66) !important;
+}
+
 .mobile-dock {
   width:min(520px,calc(100vw - 28px)) !important;
   min-height:70px;
