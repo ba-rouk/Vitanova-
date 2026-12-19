@@ -1,18 +1,18 @@
 {
   "id": "/",
-  "name": "Vitanova",
-  "short_name": "Vitanova",
-  "description": "Vitanova catering, barbecue and Cake staff workspace.",
+  "name": "steptown",
+  "short_name": "steptown",
+  "description": "steptown food discovery, ordering and staff workspace.",
   "start_url": "/staff/dashboard",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#211d1a",
-  "theme_color": "#211d1a",
+  "background_color": "#1a0508",
+  "theme_color": "#1a0508",
   "icons": [
     {
-      "src": "/vitanova-mark.svg",
+      "src": "/step-town-logo.png",
       "sizes": "any",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
