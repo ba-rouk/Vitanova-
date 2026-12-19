@@ -4592,8 +4592,18 @@ body.route-swipe-home .swipe-home-hint {
     margin-top:26px !important;
   }
   body.route-swipe-home .swipe-card--top { top:26px !important; height:clamp(248px,38dvh,310px) !important; }
-  body.route-swipe-home .swipe-card--layer-1 { top:13px !important; height:calc(clamp(248px,38dvh,310px) - 7px) !important; }
-  body.route-swipe-home .swipe-card--layer-2 { top:0 !important; height:calc(clamp(248px,38dvh,310px) - 14px) !important; }
+  body.route-swipe-home .swipe-card--layer-1 {
+    top:13px !important;
+    width:93% !important;
+    height:calc(clamp(248px,38dvh,310px) - 7px) !important;
+    transform:translateX(-50%) translateY(0) scale(1);
+  }
+  body.route-swipe-home .swipe-card--layer-2 {
+    top:0 !important;
+    width:86% !important;
+    height:calc(clamp(248px,38dvh,310px) - 14px) !important;
+    transform:translateX(-50%) translateY(0) scale(1);
+  }
   body.route-swipe-home .swipe-home-hint { margin-top:30px !important; }
 }
 @media (max-width:380px) {
