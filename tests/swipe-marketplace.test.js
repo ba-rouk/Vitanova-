@@ -217,10 +217,10 @@ test("home dropdown is aligned to the top-right and swipe cards reveal the next 
 
 
 test("Home card stack is wider with burgundy shadows and the category control stays at the top-right", () => {
-  assert.match(t, /width:min\(560px,calc\(100% \+ 42px\)\)/);
-  assert.match(t, /rgba\(74,13,20,\.58\)/);
-  assert.match(t, /body\.route-swipe-home \.swipe-category-control \{ margin-left:auto; \}/);
-  assert.match(t, /top:-47px/);
+  assert.match(swipeStyles, /width:min\(560px,calc\(100% \+ 42px\)\)/);
+  assert.match(swipeStyles, /rgba\(74,13,20,\.58\)/);
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-category-control \{ margin-left:auto; \}/);
+  assert.match(swipeStyles, /top:-47px/);
 });
 
 test("Categories, Profile/Favourites, Cart and Order share Home typography and icon strokes", () => {
