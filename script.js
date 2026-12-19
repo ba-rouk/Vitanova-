@@ -61,21 +61,9 @@ import { supabase, supabaseConfigured } from "./src/supabase.js";
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
-  const mobileDock = document.querySelector(".mobile-dock");
-  mobileDock?.querySelectorAll("[data-dock-route]").forEach((link) => {
-    link.addEventListener("click", (event) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (link.dataset.dockRoute === activeDockRoute || link.dataset.dockNavigating === "true") return;
-      event.preventDefault();
-      link.dataset.dockNavigating = "true";
-      mobileDock.querySelectorAll("[data-dock-route], .mobile-dock-search").forEach((item) => {
-        item.classList.toggle("dock-active", item === link);
-        if (item === link) item.setAttribute("aria-current", "page");
-        else item.removeAttribute("aria-current");
-      });
-      window.setTimeout(() => window.location.assign(link.href), 260);
-    });
-  });
+  // Keep route links native and immediate. The destination page applies the
+  // selected expanded dock pill after it loads; do not hold navigation for a
+  // pre-navigation animation that looks like an intermediate screen.
 
   document.querySelectorAll(".desktop-primary-nav [data-site-route]").forEach((link) => {
     const active = link.dataset.siteRoute === activeDockRoute;
