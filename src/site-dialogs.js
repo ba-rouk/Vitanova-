@@ -43,7 +43,7 @@ function runVitanovaDialog({
     const label = dialog.querySelector("[data-dialog-label]");
     const controlHost = dialog.querySelector("[data-dialog-control]");
     const confirm = dialog.querySelector("[data-dialog-confirm]");
-    const cancel = dialog.querySelector("[data-dialog-cancel");
+    const cancel = dialog.querySelector("[data-dialog-cancel]");
 
     titleNode.textContent = title;
     messageNode.textContent = message;
@@ -84,6 +84,15 @@ function runVitanovaDialog({
       controlHost.append(control);
     }
 
+    if (typeof dialog.showModal !== "function") {
+      // Older embedded browsers do not implement <dialog>. Preserve the
+      // action instead of leaving staff buttons inert in those browsers.
+      const accepted = window.confirm(message || title);
+      const result = !accepted ? null : (fieldLabel ? window.prompt(fieldLabel, String(value ?? "")) : true);
+      resolve(result === null ? null : result);
+      return;
+    }
+
     let settled = false;
     const onClose = () => {
       if (settled) return;
@@ -104,15 +113,6 @@ function runVitanovaDialog({
     cancel.onclick = () => {
       if (dialog.open) dialog.close("cancel");
     };
-
-    if (typeof dialog.showModal !== "function") {
-      // Older embedded browsers do not implement <dialog>. Preserve the
-      // action instead of leaving staff buttons inert in those browsers.
-      const accepted = window.confirm(message || title);
-      const result = !accepted ? null : (fieldLabel ? window.prompt(fieldLabel, String(value ?? "")) : true);
-      resolve(result === null ? null : result);
-      return;
-    }
 
     try {
       dialog.showModal();
