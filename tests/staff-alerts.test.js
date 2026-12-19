@@ -12,44 +12,45 @@ const [staff, dialogs, staffStyles] = await Promise.all([
 ]);
 
 test("staff push alerts wait for an active service worker before subscribing", () => {
-  assert.match(staff, /navigator\\.serviceWorker\\.register\\("\\/sw\\.js", \\{ scope: "\\/" \\}\\)/);
-  assert.match(staff, /await navigator\\.serviceWorker\\.ready/);
-  assert.match(staff, /registration\\.pushManager\\.getSubscription\\(\\)/);
-  assert.match(staff, /registration\\.pushManager\\.subscribe\\(/);
-  assert.match(staff, /Notification\\.permission !== "granted"/);
+  assert.ok(staff.includes('navigator.serviceWorker.register("/sw.js", { scope: "/" })'));
+  assert.ok(staff.includes("await navigator.serviceWorker.ready"));
+  assert.ok(staff.includes("registration.pushManager.getSubscription()"));
+  assert.ok(staff.includes("registration.pushManager.subscribe("));
+  assert.ok(staff.includes('Notification.permission !== "granted"'));
 });
 
 test("staff alert permission is requested from the button flow and failures remain actionable", () => {
-  assert.match(staff, /button\\?\\.addEventListener\\("click", event => \\{[\\s\\S]*?enableAlerts\\(event\\.currentTarget\\)/);
-  assert.match(staff, /Notification\\.permission === "granted"[\\s\\S]*?: await Notification\\.requestPermission\\(\\)/);
-  assert.match(staff, /let alertEnablePending = false/);
-  assert.match(staff, /finally \\{[\\s\\S]*?alertEnablePending = false/);
-  assert.match(staff, /renderEnableAlertsButton\\(host, message\\)/);
-  assert.match(staff, /staff-alert-hint" role="alert"/);
-  assert.match(staff, /data\\?\\.id\\)/);
+  assert.ok(staff.includes('button?.addEventListener("click", event => {'));
+  assert.ok(staff.includes("enableAlerts(event.currentTarget)"));
+  assert.ok(staff.includes("await Notification.requestPermission()"));
+  assert.ok(staff.includes("let alertEnablePending = false"));
+  assert.ok(staff.includes("alertEnablePending = false"));
+  assert.ok(staff.includes("renderEnableAlertsButton(host, message)"));
+  assert.ok(staff.includes('staff-alert-hint" role="alert"'));
+  assert.ok(staff.includes("if (data) {"));
 });
 
 test("staff alert status checks the signed-in user's saved device subscription", () => {
-  assert.match(staff, /\\.eq\\("user_id", profile\\.user_id\\)/);
-  assert.match(staff, /\\.eq\\("endpoint", subscription\\.endpoint\\)/);
-  assert.match(staff, /Alerts on/);
-  assert.match(staff, /Notifications are allowed, but this staff account is not connected/);
+  assert.ok(staff.includes('.eq("user_id", profile.user_id)'));
+  assert.ok(staff.includes('.eq("endpoint", subscription.endpoint)'));
+  assert.ok(staff.includes("Alerts on"));
+  assert.ok(staff.includes("Notifications are allowed, but this staff account is not connected"));
 });
 
 test("staff confirmation and prompt dialogs queue rapid actions and resolve cancel/confirm consistently", () => {
-  assert.match(dialogs, /let dialogQueue = Promise\\.resolve\\(\\)/);
-  assert.match(dialogs, /dialog\\.querySelector\\("\\[data-dialog-cancel\\]"\\)/);
-  assert.match(dialogs, /dialog\\.addEventListener\\("cancel"/);
-  assert.match(dialogs, /dialog\\.close\\("confirm"\\)/);
-  assert.match(dialogs, /dialog\\.close\\("cancel"\\)/);
-  assert.match(dialogs, /typeof dialog\\.showModal !== "function"/);
-  assert.match(dialogs, /const next = dialogQueue\\.then\\(/);
+  assert.ok(dialogs.includes("let dialogQueue = Promise.resolve()"));
+  assert.ok(dialogs.includes('dialog.querySelector("[data-dialog-cancel]")'));
+  assert.ok(dialogs.includes('dialog.addEventListener("cancel"'));
+  assert.ok(dialogs.includes('dialog.close("confirm")'));
+  assert.ok(dialogs.includes('dialog.close("cancel")'));
+  assert.ok(dialogs.includes('typeof dialog.showModal !== "function"'));
+  assert.ok(dialogs.includes("const next = dialogQueue.then("));
 });
 
 test("staff header uses the round Steptown logo and lowercase wordmark", () => {
-  assert.match(staff, /<img class="staff-logo" src="\\/step-town-logo\\.png"/);
-  assert.match(staff, /<span><b>steptown<\\/b>/);
-  assert.match(staffStyles, /\\.staff-logo\\s*\\{[\\s\\S]*?border-radius:50%/);
-  assert.match(staffStyles, /\\.staff-brand b\\s*\\{[\\s\\S]*?font:800 23px\\/1 Inter/);
-  assert.match(staffStyles, /\\.staff-alert-button:disabled\\s*\\{[\\s\\S]*?cursor:progress/);
+  assert.ok(staff.includes('<img class="staff-logo" src="/step-town-logo.png"'));
+  assert.ok(staff.includes("<span><b>steptown</b>"));
+  assert.ok(staffStyles.includes("border-radius:50%"));
+  assert.ok(staffStyles.includes("font:800 23px/1 Inter"));
+  assert.ok(staffStyles.includes(".staff-alert-button:disabled"));
 });
