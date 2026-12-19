@@ -369,3 +369,11 @@ test("Home discovery follows the reference header, 36px deck clearance and cente
   assert.match(swipeStyles, /body\.route-swipe-home \.swipe-card--layer-2\s*\{[\s\S]*?top:0 !important;[\s\S]*?width:86% !important/);
   assert.match(swipeStyles, /body\.route-swipe-home \.swipe-home-hint\s*\{[\s\S]*?margin:28px auto 0 !important/);
 });
+
+
+test("Home gesture continues tracking the pointer while returning toward the card center", () => {
+  assert.match(swipe, /if \(gesture\.horizontal \|\| \(Math\.abs\(gesture\.dx\) > 10/);
+  assert.match(swipe, /const resetStackProgress = \(\) =>/);
+  assert.match(swipe, /const resetCardDrag = card =>/);
+  assert.match(swipe, /deck\.addEventListener\("pointercancel", \(\) => finish\(true\)\)/);
+});
