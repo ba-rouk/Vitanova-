@@ -354,10 +354,11 @@ test("Categories header is sticky with steptown branding and a live shopping-bag
   assert.match(swipeStyles, /body\.route-categories \.header-search-toggle,[\s\S]*?display:none !important/);
 });
 
-test("Categories route has a water-glass navigation container and a selected Menu pill", () => {
+test("All storefront routes use independent glass navigation icons with no backing tray", () => {
   assert.match(index, /<small>Menu<\/small>/);
-  assert.match(swipeStyles, /body\.route-categories \.mobile-dock\s*\{[\s\S]*?background:rgba\(255,255,255,\.34\) !important;[\s\S]*?backdrop-filter:blur\(24px\) saturate\(175%\)/);
-  assert.match(swipeStyles, /body\.route-categories \.mobile-dock > \.dock-active\s*\{[\s\S]*?min-width:92px !important/);
+  assert.match(swipeStyles, /body\.route-categories \.mobile-dock,[\s\S]*?background:transparent !important;[\s\S]*?box-shadow:none !important/);
+  assert.match(swipeStyles, /body\.route-categories \.mobile-dock > a,[\s\S]*?border-radius:50% !important/);
+  assert.match(swipeStyles, /body\.route-categories \.mobile-dock > \.dock-active\s*\{[\s\S]*?min-width:112px !important/);
   assert.match(swipeStyles, /body\.route-categories \.mobile-dock > \.dock-active \.dock-icon \{ color:#059669 !important; \}/);
 });
 
@@ -376,4 +377,24 @@ test("Home gesture continues tracking the pointer while returning toward the car
   assert.match(swipe, /const resetStackProgress = \(\) =>/);
   assert.match(swipe, /const resetCardDrag = card =>/);
   assert.match(swipe, /deck\.addEventListener\("pointercancel", \(\) => finish\(true\)\)/);
+});
+
+
+test("Profile and Cart use the same circular bakery logo and lowercase Steptown wordmark as Categories", () => {
+  assert.match(swipeStyles, /body\\.route-cart \\.brand-logo,[\\s\\S]*?body\\.route-customer-page \\.brand-logo[\\s\\S]*?border-radius:50%/);
+  assert.match(swipeStyles, /body\\.route-cart \\.brand-copy strong,[\\s\\S]*?font:800 23px\\/1 Inter/);
+  assert.match(swipeStyles, /body\\.route-customer-page \\.brand-copy small \\{ display:none !important; \\}/);
+});
+
+test("Categories product cards stay in a compact two-column grid at mobile widths", () => {
+  assert.match(swipeStyles, /body\\.route-categories \\.product-grid\\s*\\{[\\s\\S]*?grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\) !important/);
+  assert.match(swipeStyles, /body\\.route-categories \\.product-grid > \\.product-card\\s*\\{[\\s\\S]*?width:100% !important;[\\s\\S]*?min-width:0 !important/);
+  assert.match(swipeStyles, /body\\.route-categories \\.product-grid > \\.product-card \\.product-description\\s*\\{[\\s\\S]*?font-size:10px !important/);
+});
+
+test("Home discovery stays within one viewport and separates the deck from Keep swiping", () => {
+  assert.match(swipeStyles, /body\\.route-swipe-home\\s*\\{[\\s\\S]*?height:100dvh !important;[\\s\\S]*?overflow:hidden !important/);
+  assert.match(swipeStyles, /body\\.route-swipe-home main\\s*\\{[\\s\\S]*?height:100dvh !important;[\\s\\S]*?overflow:hidden !important/);
+  assert.match(swipeStyles, /body\\.route-swipe-home \\.swipe-deck\\s*\\{[\\s\\S]*?margin-top:42px !important/);
+  assert.match(swipeStyles, /body\\.route-swipe-home \\.swipe-home-hint\\s*\\{[\\s\\S]*?margin:38px auto 0 !important/);
 });
