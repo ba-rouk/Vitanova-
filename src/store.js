@@ -120,11 +120,16 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   }
 
   function renderCategoryFilters() {
-    if (!categoryFilterRow || !categoryRoute || !categorySlug) return;
-    const all = '<a href="/categories">All categories</a>';
+    if (!categoryFilterRow || !categoryRoute) return;
+    const all = '<a class="thumb-pill' + (selectedCategory === "all" ? " active" : "") + '" href="/categories"' +
+      (selectedCategory === "all" ? ' aria-current="page"' : "") + '><span class="thumb-pill-fallback">✦</span><span>All</span></a>';
     const links = categories.map((category) => {
       const active = category.id === selectedCategory;
-      return '<a href="/categories/' + encodeURIComponent(categorySlugFor(category)) + '"' + (active ? ' aria-current="page"' : "") + '>' + escapeHtml(normalizeCategoryLabel(category.name)) + '</a>';
+      const image = safeImageUrl(category.cover_image_url);
+      return '<a class="thumb-pill' + (active ? " active" : "") + '" href="/categories/' + encodeURIComponent(categorySlugFor(category)) + '"' +
+        (active ? ' aria-current="page"' : "") + '>' +
+        (image ? '<img src="' + escapeHtml(image) + '" alt="" loading="lazy">' : '<span class="thumb-pill-fallback">✦</span>') +
+        '<span>' + escapeHtml(normalizeCategoryLabel(category.name)) + '</span></a>';
     }).join("");
     categoryFilterRow.innerHTML = all + links;
   }
