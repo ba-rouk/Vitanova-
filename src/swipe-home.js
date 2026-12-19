@@ -266,7 +266,7 @@ function filterHomeProducts(value) {
 async function loadHomeMenu() {
   if (!deck) return;
   try {
-    const response = await fetch("/api/catalog?limit=36&offset=0&featured=true",
+    const response = await fetch("/api/catalog?limit=36&offset=0&featured=true", {
       credentials:"same-origin",
       headers:{ Accept:"application/json" },
       cache:"default"
