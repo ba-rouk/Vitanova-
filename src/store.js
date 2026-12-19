@@ -288,7 +288,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     const product = products.find((item) => String(item.id) === String(productId));
     if (!product?.id) {
       showProductToast("This menu item is unavailable. Refresh the menu and try again.");
-      return;
+      return false;
     }
 
     const productImages = Array.isArray(product.images) ? product.images : [];
@@ -318,13 +318,16 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     const existing = cart.some(entry => entry.product_id === item.product_id);
     if (!existing && cart.length >= 50) {
       showProductToast("Your cart can contain up to 50 different products.");
-      return;
+      return false;
     }
     cart = addCartItem(cart, item);
-    if (!saveCart()) { showProductToast("Your cart could not be saved. Check your browser storage."); return; }
+    if (!saveCart()) {
+      showProductToast("Your cart could not be saved. Check your browser storage.");
+      return false;
+    }
     renderCart();
     void persistAccountCartOnly();
-
+    return true;
   }
 
   const menuPageSize = 12;
@@ -488,7 +491,8 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     if (button) {
       event.preventDefault();
       event.stopPropagation();
-      addProduct(button.dataset.addProduct);
+      const added = addProduct(button.dataset.addProduct);
+      if (!added) return;
       flashCartButton(button);
       let toast = document.querySelector(".store-toast");
       if (!toast) {
@@ -511,7 +515,8 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       event.stopPropagation();
       const id = String(addButton.dataset.categoryFeaturedAdd || "");
       if (!id) return;
-      addProduct(id);
+      const added = addProduct(id);
+      if (!added) return;
       showProductToast("Added to your basket");
       addButton.textContent = "Added";
       addButton.disabled = true;
