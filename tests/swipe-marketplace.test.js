@@ -177,3 +177,29 @@ test("Home food cards are vertically centered with raised backing cards and a re
   assert.ok(swipeStyles.includes("body.route-swipe-home .swipe-card--layer-2 { top:-36px; }"));
   assert.ok(swipeStyles.includes("rgba(13,5,8,.91)"));
 });
+
+
+test("rating picker keeps the selection open until the user explicitly saves", () => {
+  assert.match(swipe, /data-rating-picker/);
+  assert.match(swipe, /data-set-rating/);
+  assert.match(swipe, /data-save-rating/);
+  assert.match(swipe, /activeRatingSelection = Number\(ratingChoice\.dataset\.setRating\)/);
+  assert.match(swipe, /syncRatingPickerSelection\(activeRatingSelection\)/);
+  assert.match(swipeStyles, /\.swipe-rating-stars/);
+});
+
+test("mobile dock has visible labels and a translucent rounded glass surface", () => {
+  const dock = index.match(/<nav class="mobile-dock"[\s\S]*?<\/nav>/)?.[0] || "";
+  for (const label of ["Home","Category","Cart","Search","Profile"]) {
+    assert.match(dock, new RegExp("<small>" + label + "</small>"));
+  }
+  assert.match(swipeStyles, /background:rgba\(255,255,255,\.22\) !important/);
+  assert.match(swipeStyles, /border-radius:999px !important/);
+});
+
+test("home dropdown is aligned to the top-right and swipe cards reveal the next card layer", () => {
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-category-control \{[\s\S]*?margin-left:auto/);
+  assert.match(swipeStyles, /width:min\(540px,calc\(100% \+ 24px\)\)/);
+  assert.match(swipeStyles, /translateY\(-23px\) scale\(\.95\)/);
+  assert.match(swipeStyles, /rgba\(74,13,20,\.48\)/);
+});
