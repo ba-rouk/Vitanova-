@@ -1,6 +1,6 @@
-# Vitanova — Catering, Barbecue & Cake
+# Steptown — Catering, Barbecue & Cake
 
-Responsive Vite and Node website for Vitanova in Rwanda.
+Responsive Vite and Node website for Steptown in Rwanda.
 
 ## Stack
 - Vite 7
@@ -18,7 +18,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Fill in `.env` with the Vitanova Supabase project URL and publishable key. Never use a Supabase secret or service-role key in browser code.
+Fill in `.env` with the Steptown Supabase project URL and publishable key. Never use a Supabase secret or service-role key in browser code.
 
 ## Production build
 ```bash
@@ -49,7 +49,7 @@ The enquiries schema and public-insert policy create `public.enquiries`, enable 
 The enquiry form validates required fields, saves the enquiry to Supabase, then offers an optional WhatsApp continuation. A successful database insert is confirmed before the success message appears.
 
 ## Business details
-- Vitanova Catering and Cake
+- Steptown Catering and Cake
 - Runda, Rwanda
 - +250 793 607 387
 - WhatsApp: https://wa.me/250793607387
@@ -62,9 +62,9 @@ The gallery currently uses illustrative preview photographs, not verified Vitano
 
 ## Online menu and orders
 - The storefront reads active categories from `public.store_categories` and available menu items from `public.store_products`.
-- Add and manage real Vitanova dishes, packages, cake designs and prices in the Supabase Table Editor. Categories are pre-created: Catering, Barbecue and Cake.
+- Add and manage real Steptown dishes, packages, cake designs and prices in the Supabase Table Editor. Categories are pre-created: Catering, Barbecue and Cake.
 - The shopping bag is stored in the visitor's browser. Checkout writes order requests to `public.store_orders`; public visitors can submit requests but cannot read, change or delete customer orders.
-- Orders are requests, not online payments or confirmed bookings. Vitanova confirms availability and final prices directly, including any items whose price is left blank.
+- Orders are requests, not online payments or confirmed bookings. Steptown confirms availability and final prices directly, including any items whose price is left blank.
 
 
 ## Staff workspace (in progress)
@@ -84,8 +84,8 @@ The service worker and PWA manifest are included. They can display and route a p
 The current staff browser session is managed by Supabase JS. This uses Supabase's client-managed token storage/refresh rather than a custom httpOnly cookie session. For a strict httpOnly-cookie architecture, move staff auth and all privileged operations behind a server-side application/API before production.
 
 ## Photography sources
-Vitanova's official Instagram profile URL has not yet been supplied.
-The profile could not be read by the inspection tool. The temporary category backgrounds currently use externally hosted search-discovered images to avoid blank photo areas. They are illustrative references, not Vitanova's own portfolio. Replace them with approved originals from the business before public marketing. Third-party image availability and reuse rights must be confirmed by the site owner.
+Steptown's official Instagram profile URL has not yet been supplied.
+The profile could not be read by the inspection tool. The temporary category backgrounds currently use externally hosted search-discovered images to avoid blank photo areas. They are illustrative references, not Steptown's own portfolio. Replace them with approved originals from the business before public marketing. Third-party image availability and reuse rights must be confirmed by the site owner.
 
 
 ### Deploying the staff backend
