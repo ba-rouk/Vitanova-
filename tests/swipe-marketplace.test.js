@@ -152,15 +152,25 @@ test("Home dropdown filters the staff-featured product set without replacing the
 });
 
 
-test("Home quick navigation is icon-only and has no dark dock backplate", () => {
-  const dock = index.match(/<nav class="mobile-dock"[\s\S]*?<\/nav>/)?.[0] || "";
-  assert.doesNotMatch(dock, /<small>/);
-  for (const label of ["Home", "Category", "Open cart", "Search products", "Profile"]) {
-    assert.ok(dock.includes('aria-label="' + label + '"'), "missing accessible label: " + label);
+test("Home quick navigation uses visible labels and a translucent white-glass dock", () => {
+  const dockStart = index.indexOf('<nav class="mobile-dock"');
+  const dockEnd = index.indexOf("</nav>", dockStart);
+  const dock = dockStart >= 0 && dockEnd >= 0 ? index.slice(dockStart, dockEnd + 6) : "";
+  for (const [label, ariaLabel] of [
+    ["Home", "Home"],
+    ["Category", "Category"],
+    ["Cart", "Open cart"],
+    ["Search", "Search products"],
+    ["Profile", "Profile"]
+  ]) {
+    assert.ok(dock.includes("<small>" + label + "</small>"), "missing visible dock label: " + label);
+    assert.ok(dock.includes('aria-label="' + ariaLabel + '"'), "missing accessible label: " + ariaLabel);
   }
-  assert.match(swipeStyles, /background:transparent !important/);
-  assert.match(swipeStyles, /box-shadow:none !important/);
-});
+  assert.ok(swipeStyles.includes("body.route-swipe-home:not(.route-categories):not(.route-product-detail):not(.route-cart):not(.route-order):not(.route-customer-page) .mobile-dock {"));
+  assert.ok(swipeStyles.includes("background:rgba(255,255,255,.23) !important"));
+  assert.ok(swipeStyles.includes("border-radius:999px !important"));
+  assert.ok(swipeStyles.includes("backdrop-filter:blur(28px) saturate(185%) brightness(1.04)"));
+});;;
 
 test("liked product detail offers a saved personal rating and rounded similar-product cards", () => {
   assert.match(swipe, /data-rate-product/);
@@ -176,4 +186,31 @@ test("Home food cards are vertically centered with raised backing cards and a re
   assert.ok(swipeStyles.includes("body.route-swipe-home .swipe-card--layer-1 { top:-18px; }"));
   assert.ok(swipeStyles.includes("body.route-swipe-home .swipe-card--layer-2 { top:-36px; }"));
   assert.ok(swipeStyles.includes("rgba(13,5,8,.91)"));
+});
+
+
+test("rating picker keeps the selection open until the user explicitly saves", () => {
+  assert.match(swipe, /data-rating-picker/);
+  assert.match(swipe, /data-set-rating/);
+  assert.match(swipe, /data-save-rating/);
+  assert.match(swipe, /activeRatingSelection = Number\(ratingChoice\.dataset\.setRating\)/);
+  assert.match(swipe, /syncRatingPickerSelection\(activeRatingSelection\)/);
+  assert.match(swipeStyles, /\.swipe-rating-stars/);
+});
+
+test("mobile dock has visible labels and a translucent rounded glass surface", () => {
+  const dock = index.match(/<nav class="mobile-dock"[\s\S]*?<\/nav>/)?.[0] || "";
+  for (const label of ["Home","Category","Cart","Search","Profile"]) {
+    assert.match(dock, new RegExp("<small>" + label + "</small>"));
+  }
+  assert.match(swipeStyles, /background:rgba\(255,255,255,\.22\) !important/);
+  assert.match(swipeStyles, /border-radius:999px !important/);
+});
+
+test("home dropdown is aligned to the top-right and swipe cards reveal the next card layer", () => {
+  assert.match(swipeStyles, /body\.route-swipe-home \.swipe-category-control \{[\s\S]*?margin-left:auto/);
+  assert.match(swipeStyles, /width:min\(540px,calc\(100% \+ 24px\)\)/);
+  assert.ok(swipeStyles.includes("transform:translateY(-4px) scale(.96)"));
+  assert.ok(swipeStyles.includes("transform:translateY(-7px) scale(.92)"));
+  assert.ok(swipeStyles.includes("rgba(74,13,20,.48)"));
 });
