@@ -23,13 +23,14 @@ const [index, main, swipe, swipeStyles, store, staff, card, order, cart, server,
   read("src/category-redesign.css")
 ]);
 
-test("public navigation exposes Home, Categories, Cart, Search and Profile only", () => {
+test("public navigation has four mobile controls and keeps Profile in the desktop header", () => {
   const dock = index.match(/<nav class="mobile-dock"[\s\S]*?<\/nav>/)?.[0] || "";
   assert.match(dock, /data-dock-route="home"/);
   assert.match(dock, /data-dock-route="categories"/);
   assert.match(dock, /data-dock-route="cart"/);
   assert.match(dock, /data-open-search/);
-  assert.match(dock, /data-dock-route="profile"/);
+  assert.doesNotMatch(dock, /data-dock-route="profile"/);
+  assert.match(index, /class="header-profile-button"/);
   assert.doesNotMatch(dock, /gallery/i);
   assert.doesNotMatch(index, /misma-widget\.js/i);
   assert.doesNotMatch(index, /class="gallery-section"/);
@@ -169,8 +170,7 @@ test("Home quick navigation uses visible labels and a translucent white-glass do
     ["Home", "Home"],
     ["Menu", "Menu"],
     ["Cart", "Open cart"],
-    ["Search", "Search products"],
-    ["Profile", "Profile"]
+    ["Search", "Search products"]
   ]) {
     assert.ok(dock.includes("<small>" + label + "</small>"), "missing visible dock label: " + label);
     assert.ok(dock.includes('aria-label="' + ariaLabel + '"'), "missing accessible label: " + ariaLabel);
@@ -207,11 +207,12 @@ test("rating picker keeps the selection open until the user explicitly saves", (
   assert.match(swipeStyles, /\.swipe-rating-stars/);
 });
 
-test("mobile dock has visible labels and a translucent rounded glass surface", () => {
+test("mobile dock has four visible labels and a translucent rounded glass surface", () => {
   const dock = index.match(/<nav class="mobile-dock"[\s\S]*?<\/nav>/)?.[0] || "";
-  for (const label of ["Home","Menu","Cart","Search","Profile"]) {
+  for (const label of ["Home","Menu","Cart","Search"]) {
     assert.match(dock, new RegExp("<small>" + label + "</small>"));
   }
+  assert.doesNotMatch(dock, /<small>Profile<\\/small>/);
   assert.match(swipeStyles, /background:rgba\(255,255,255,\.22\) !important/);
   assert.match(swipeStyles, /border-radius:999px !important/);
 });
