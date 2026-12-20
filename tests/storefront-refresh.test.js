@@ -112,6 +112,36 @@ test("mobile product actions replace the floating dock only on the shared item p
   assert.match(css, /background:#32080d/);
 });
 
+test("shared header is a single-row responsive layout with desktop search, tablet toggle and a mobile cart-only header", () => {
+  assert.match(index, /<a href="\/categories#footer-contact">Contacts<\/a>/);
+  assert.match(index, /placeholder="Search menu\.\.\."/);
+  assert.match(index, /data-clear-menu-search/);
+  assert.match(css, /@media \(min-width:1024px\)[\s\S]*?flex-wrap:nowrap!important[\s\S]*?padding:0!important/);
+  assert.match(css, /@media \(min-width:768px\) and \(max-width:1023px\)[\s\S]*?header-search-toggle[\s\S]*?display:grid!important/);
+  assert.match(css, /@media \(max-width:767px\)[\s\S]*?header-profile-button[\s\S]*?display:none!important/);
+  assert.match(css, /header-cart-count[\s\S]*?right:-8px/);
+});
+
+test("category pills and the catalogue search filter the real Supabase list and reset cleanly", () => {
+  assert.match(store, /data-category-filter/);
+  assert.match(store, /categoryFilterOverride = true/);
+  assert.match(store, /fetchMenuPage\(0, menuSearch, false\)/);
+  assert.match(store, /data-reset-filters/);
+  assert.match(store, /data-clear-menu-search/);
+  assert.match(index, /id="catalog-filter-description"/);
+  assert.match(index, /id="catalog-count"/);
+});
+
+test("grid cards use full-card navigation while quick add and favourites stay separate", () => {
+  assert.match(store, /const clickedCard = event\.target\.closest\("\[data-product-card\]"\)/);
+  assert.match(store, /!cardControl/);
+  assert.match(store, /const button = event\.target\.closest\("\[data-add-product\]"\)/);
+  assert.match(store, /const favourite = event\.target\.closest\("\[data-favourite\]"\)/);
+  assert.match(card, /RWF /);
+  assert.match(cardStyles, /aspect-ratio:4\/3!important/);
+  assert.match(cardStyles, /overflow-wrap:anywhere/);
+});
+
 test("header and footer share a white edge-to-edge surface with no trailing page gap", () => {
   assert.match(css, /\.site-header \{[\s\S]*?background:rgba\(255,255,255,\.97\)!important/);
   assert.match(css, /\.site-footer \{[\s\S]*?background:#fff!important/);

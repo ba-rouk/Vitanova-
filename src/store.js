@@ -17,7 +17,11 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   const categoryFilterRow = document.querySelector("#category-filter-row");
   const searchInput = document.querySelector("#menu-search");
   const initialSearch = new URLSearchParams(window.location.search).get("q") || "";
-  if (searchInput && initialSearch) searchInput.value = initialSearch;
+  if (searchInput && initialSearch) {
+    searchInput.value = initialSearch;
+    const clearButton = document.querySelector("[data-clear-menu-search]");
+    if (clearButton) clearButton.hidden = false;
+  }
   const mobileCartOpen = document.querySelector(".mobile-dock-cart");
   const cartCount = document.querySelector("#mobile-cart-count");
   const headerCartCount = document.querySelector("#header-cart-count");
@@ -42,8 +46,8 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   let selectedCategory = "all";
   if (categoryRoute) document.body.classList.add("route-categories");
   const routeSearchMount = document.querySelector(".route-search-mount");
-  const routeSearch = document.querySelector(".storefront-hero .menu-search");
-  if ((categoryRoute || productDetailRoute) && routeSearchMount && routeSearch) routeSearchMount.append(routeSearch);
+  const routeSearch = document.querySelector("#menu-search")?.closest(".menu-search");
+  if (routeSearchMount && routeSearch && !routeSearchMount.contains(routeSearch)) routeSearchMount.append(routeSearch);
   let cart = loadCart();
 
   function escapeHtml(value) {
@@ -129,27 +133,25 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   }
 
   function positionCategorySections() {
-    if (!categoryFilterRow || !categoryShowcase || !categoryRoute) return;
-    if (window.matchMedia("(min-width: 1024px)").matches) {
-      categoryShowcase.insertAdjacentElement("afterend", categoryFilterRow);
-    } else {
-      categoryShowcase.insertAdjacentElement("beforebegin", categoryFilterRow);
-    }
+    // The filter row stays above the featured carousel at every breakpoint.
   }
 
   function renderCategoryFilters() {
     if (!categoryFilterRow || !categoryRoute) return;
-    const all = '<a class="thumb-pill' + (selectedCategory === "all" ? " active" : "") + '" href="/categories"' +
-      (selectedCategory === "all" ? ' aria-current="page"' : "") + '><span class="thumb-pill-fallback">✦</span><span>All</span></a>';
-    const links = categories.map((category) => {
-      const active = category.id === selectedCategory;
+    const selected = String(selectedCategory);
+    const all = '<button type="button" class="thumb-pill' + (selectedCategory === "all" ? " active" : "") +
+      '" data-category-filter="all" aria-pressed="' + (selectedCategory === "all") + '">' +
+      '<span class="thumb-pill-fallback" aria-hidden="true">✦</span><span>All</span></button>';
+    const buttons = categories.map((category) => {
+      const active = String(category.id) === selected;
       const image = safeImageUrl(category.cover_image_url);
-      return '<a class="thumb-pill' + (active ? " active" : "") + '" href="/categories/' + encodeURIComponent(categorySlugFor(category)) + '"' +
-        (active ? ' aria-current="page"' : "") + '>' +
-        (image ? '<img src="' + escapeHtml(image) + '" alt="" loading="lazy">' : '<span class="thumb-pill-fallback">✦</span>') +
-        '<span>' + escapeHtml(normalizeCategoryLabel(category.name)) + '</span></a>';
+      return '<button type="button" class="thumb-pill' + (active ? " active" : "") +
+        '" data-category-filter="' + escapeHtml(category.id) + '" aria-pressed="' + active + '"' +
+        ' title="Show ' + escapeHtml(normalizeCategoryLabel(category.name)) + ' items">' +
+        (image ? '<img src="' + escapeHtml(image) + '" alt="" loading="lazy" decoding="async">' : '<span class="thumb-pill-fallback" aria-hidden="true">✦</span>') +
+        '<span>' + escapeHtml(normalizeCategoryLabel(category.name)) + '</span></button>';
     }).join("");
-    categoryFilterRow.innerHTML = all + links;
+    categoryFilterRow.innerHTML = all + buttons;
   }
 
   function visibleProducts() {
@@ -171,165 +173,355 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   let showcaseItems = [];
   let showcaseIndex = 0;
   let showcaseTimer = null;
+  let showcaseDeadline = 0;
+  let showcaseRemaining = 6000;
+  let showcaseTransitioning = false;
+  let showcaseActiveLayer = "a";
+  const showcasePauseReasons = new Set();
+  const showcaseImagePromises = new Map();
+  const SHOWCASE_INTERVAL = 6000;
+  const showcaseReducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 
   function syncFeaturedProductCardVisibility() {
-    // The featured desktop slides are a separate hero; the complete product
-    // catalogue remains available below and must never hide carousel products.
-    productGrid?.querySelectorAll("[data-product-id]").forEach(card => {
-      card.hidden = false;
+    productGrid?.querySelectorAll("[data-product-id]").forEach(card => { card.hidden = false; });
+  }
+
+  function showcaseImageFor(product) {
+    const first = Array.isArray(product.images) ? product.images[0] : null;
+    return safeImageUrl(product.image_url || product.image_urls?.[0] ||
+      (typeof first === "string" ? first : first?.url));
+  }
+
+  function preloadShowcaseImage(source) {
+    if (!source || typeof Image === "undefined") return Promise.resolve(false);
+    if (showcaseImagePromises.has(source)) return showcaseImagePromises.get(source);
+    const promise = new Promise(resolve => {
+      const image = new Image();
+      image.onload = () => resolve(true);
+      image.onerror = () => resolve(false);
+      image.src = source;
+      if (image.complete) resolve(image.naturalWidth > 0);
     });
+    showcaseImagePromises.set(source, promise);
+    return promise;
   }
 
-  let showcaseHoverPaused = false;
-  let showcaseAnimating = false;
-
-  function advanceShowcase() {
-    if (document.hidden || showcaseHoverPaused || showcaseAnimating || showcaseItems.length < 2) return;
-    showcaseAnimating = true;
-    categoryShowcase.classList.add("is-transitioning");
-    window.setTimeout(() => {
-      showcaseIndex = (showcaseIndex + 1) % showcaseItems.length;
-      renderCategoryPhotoShowcase(showcaseItems, true);
-      syncFeaturedProductCardVisibility();
-      window.requestAnimationFrame(() => {
-        categoryShowcase.classList.remove("is-transitioning");
-        showcaseAnimating = false;
-      });
-    }, 260);
+  function sortShowcaseProducts(items) {
+    const favourites = new Set(savedFavourites().map(String));
+    return [...items].sort((a, b) => {
+      const priority = product =>
+        (product.is_home_featured ? 2 : 0) + (favourites.has(String(product.id)) ? 1 : 0);
+      const priorityDifference = priority(b) - priority(a);
+      if (priorityDifference) return priorityDifference;
+      const aDate = Date.parse(a.created_at || "") || 0;
+      const bDate = Date.parse(b.created_at || "") || 0;
+      return bDate - aDate;
+    }).slice(0, 5);
   }
 
-  function startShowcaseRotation() {
-    if (showcaseTimer) window.clearInterval(showcaseTimer);
-    showcaseTimer = null;
-    if (window.matchMedia("(min-width: 1024px)").matches &&
-        showcaseItems.length > 1 && !showcaseHoverPaused) {
-      showcaseTimer = window.setInterval(advanceShowcase, 3000);
+  function showcasePrice(product) {
+    if (product.price == null || product.price === "") return "Price on request";
+    return money(product.price) + " per " + String(product.price_unit_label || product.price_unit || "unit");
+  }
+
+  function showcaseBadge(product) {
+    if (savedFavourites().includes(String(product.id))) return "MOST-LIKED PICK";
+    return product.is_home_featured ? "FEATURED PICK" : "MENU PICK";
+  }
+
+  function showcaseDetailsMarkup(product) {
+    const href = "/product/" + encodeURIComponent(slugFor(product));
+    const title = escapeHtml(product.name || "Menu favourite");
+    const category = categoryName(product.category_id, product.category?.name || product.category_name || "Steptown");
+    const description = String(product.description || [
+      product.description_1, product.description_2, product.description_3
+    ].filter(Boolean).join(" · ") || "Made with care by steptown.").trim();
+    const tags = [product.description_1, product.description_2, product.description_3]
+      .map(value => String(value || "").trim()).filter(Boolean).slice(0, 3);
+    return '<div class="category-featured-info" data-category-hero-meta>' +
+      '<div class="category-featured-copy">' +
+        '<p class="category-featured-category hero-reveal" style="--hero-stagger:0">' + escapeHtml(category) + '</p>' +
+        '<a href="' + href + '" class="category-featured-title hero-reveal" style="--hero-stagger:1">' + title + '</a>' +
+        '<p class="category-featured-description hero-reveal" style="--hero-stagger:2">' + escapeHtml(description) + '</p>' +
+        (tags.length ? '<div class="category-featured-tags hero-reveal" style="--hero-stagger:3">' +
+          tags.map(value => '<span>' + escapeHtml(value) + '</span>').join("") + '</div>' : '') +
+      '</div>' +
+      '<div class="category-featured-purchase hero-reveal" style="--hero-stagger:4">' +
+        '<strong class="category-featured-price">' + escapeHtml(showcasePrice(product)) + '</strong>' +
+        '<button class="category-featured-add" type="button" data-category-featured-add="' + escapeHtml(product.id) + '">' +
+          '<span aria-hidden="true">+</span> Add' +
+        '</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderShowcaseDots() {
+    if (!categoryShowcase) return;
+    const dots = categoryShowcase.querySelector(".category-featured-dots");
+    if (!dots) return;
+    dots.innerHTML = showcaseItems.map((item, index) =>
+      '<button type="button" class="category-featured-dot' + (index === showcaseIndex ? ' is-active' : '') +
+      '" data-category-featured-dot="' + index + '" aria-label="Show featured item ' + (index + 1) +
+      '" aria-pressed="' + (index === showcaseIndex) + '"><span></span></button>'
+    ).join("");
+  }
+
+  function updateShowcaseDetails(index, animate = true) {
+    const product = showcaseItems[index];
+    if (!product || !categoryShowcase) return;
+    const badge = categoryShowcase.querySelector("[data-category-hero-badge]");
+    const counter = categoryShowcase.querySelector("[data-category-hero-counter]");
+    const favourite = categoryShowcase.querySelector("[data-category-featured-favourite]");
+    const meta = categoryShowcase.querySelector("[data-category-hero-meta]");
+    if (badge) badge.textContent = showcaseBadge(product);
+    if (counter) counter.textContent = (index + 1) + " / " + showcaseItems.length;
+    if (favourite) {
+      const liked = savedFavourites().includes(String(product.id));
+      favourite.dataset.categoryFeaturedFavourite = String(product.id);
+      favourite.classList.toggle("is-saved", liked);
+      favourite.setAttribute("aria-pressed", String(liked));
+      favourite.setAttribute("aria-label", (liked ? "Remove from" : "Add to") + " favourites");
+    }
+    if (meta) {
+      const holder = document.createElement("div");
+      holder.innerHTML = showcaseDetailsMarkup(product);
+      meta.replaceWith(holder.firstElementChild);
+    }
+    renderShowcaseDots();
+    if (animate && !showcaseReducedMotion) {
+      const nextMeta = categoryShowcase.querySelector("[data-category-hero-meta]");
+      nextMeta?.classList.add("is-entering");
     }
   }
 
-  function renderCategoryPhotoShowcase(items, preserveIndex = false) {
-    if (!categoryShowcase || !categoryRoute || pathname === "/product") return "";
+  function startShowcaseRotation(duration = SHOWCASE_INTERVAL) {
+    if (showcaseTimer) window.clearTimeout(showcaseTimer);
+    showcaseTimer = null;
+    showcaseRemaining = Math.max(50, Number(duration) || SHOWCASE_INTERVAL);
+    categoryShowcase?.style.setProperty("--hero-progress-duration", showcaseRemaining + "ms");
+    if (showcaseItems.length < 2 || showcasePauseReasons.size || document.hidden) return;
+    showcaseDeadline = Date.now() + showcaseRemaining;
+    categoryShowcase?.classList.remove("is-paused");
+    categoryShowcase?.style.setProperty("--hero-progress-duration", showcaseRemaining + "ms");
+    showcaseTimer = window.setTimeout(() => {
+      showcaseTimer = null;
+      showcaseRemaining = SHOWCASE_INTERVAL;
+      void transitionShowcaseTo((showcaseIndex + 1) % showcaseItems.length, false);
+    }, showcaseRemaining);
+  }
+
+  function pauseShowcase(reason) {
+    if (showcasePauseReasons.has(reason)) return;
+    if (!showcasePauseReasons.size && showcaseTimer) {
+      showcaseRemaining = Math.max(50, showcaseDeadline - Date.now());
+      window.clearTimeout(showcaseTimer);
+      showcaseTimer = null;
+    }
+    showcasePauseReasons.add(reason);
+    categoryShowcase?.classList.add("is-paused");
+  }
+
+  function resumeShowcase(reason) {
+    if (!showcasePauseReasons.delete(reason)) return;
+    if (!showcasePauseReasons.size) {
+      categoryShowcase?.classList.remove("is-paused");
+      if (!showcaseTransitioning) startShowcaseRotation(showcaseRemaining);
+    }
+  }
+
+  async function transitionShowcaseTo(nextIndex, manual = true) {
+    if (!categoryShowcase || showcaseItems.length < 2 || showcaseTransitioning) return;
+    const targetIndex = (nextIndex + showcaseItems.length) % showcaseItems.length;
+    const target = showcaseItems[targetIndex];
+    const targetImage = showcaseImageFor(target);
+    if (!manual && (showcasePauseReasons.size || document.hidden)) {
+      startShowcaseRotation(showcaseRemaining || SHOWCASE_INTERVAL);
+      return;
+    }
+    if (showcaseTimer) window.clearTimeout(showcaseTimer);
+    showcaseTimer = null;
+    showcaseTransitioning = true;
+    if (manual) showcaseRemaining = SHOWCASE_INTERVAL;
+    if (targetImage) await preloadShowcaseImage(targetImage);
+    if (!manual && (showcasePauseReasons.size || document.hidden)) {
+      showcaseTransitioning = false;
+      startShowcaseRotation(showcaseRemaining || SHOWCASE_INTERVAL);
+      return;
+    }
+
+    const currentKey = showcaseActiveLayer;
+    const incomingKey = currentKey === "a" ? "b" : "a";
+    const currentLayer = categoryShowcase.querySelector('[data-category-hero-layer="' + currentKey + '"]');
+    const incomingLayer = categoryShowcase.querySelector('[data-category-hero-layer="' + incomingKey + '"]');
+    if (!currentLayer || !incomingLayer) {
+      showcaseTransitioning = false;
+      return;
+    }
+    showcaseIndex = targetIndex;
+
+    if (targetImage) {
+      incomingLayer.hidden = false;
+      incomingLayer.src = targetImage;
+      incomingLayer.alt = (target.name || "steptown menu item") + " photo";
+    } else {
+      incomingLayer.removeAttribute("src");
+      incomingLayer.alt = "";
+      incomingLayer.hidden = true;
+    }
+
+    updateShowcaseDetails(targetIndex, true);
+    categoryShowcase.querySelector(".category-photo-featured")?.classList.add("is-details-entering");
+    categoryShowcase.classList.add("is-transitioning");
+    incomingLayer.className = "category-hero-layer is-incoming";
+    currentLayer.classList.add("is-outgoing");
+
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        incomingLayer.classList.add("is-visible");
+      });
+    });
+
+    window.setTimeout(() => {
+      currentLayer.className = "category-hero-layer";
+      currentLayer.hidden = true;
+      incomingLayer.className = "category-hero-layer is-current";
+      incomingLayer.hidden = false;
+      showcaseActiveLayer = incomingKey;
+      categoryShowcase.dataset.activeLayer = incomingKey;
+      categoryShowcase.classList.remove("is-transitioning");
+      categoryShowcase.querySelector(".category-photo-featured")?.classList.remove("is-details-entering");
+      showcaseTransitioning = false;
+
+      const upcoming = showcaseItems[(showcaseIndex + 1) % showcaseItems.length];
+      const upcomingImage = showcaseImageFor(upcoming);
+      if (upcomingImage) {
+        void preloadShowcaseImage(upcomingImage);
+        currentLayer.src = upcomingImage;
+        currentLayer.alt = (upcoming.name || "steptown menu item") + " photo";
+        currentLayer.hidden = false;
+      } else {
+        currentLayer.removeAttribute("src");
+        currentLayer.alt = "";
+        currentLayer.hidden = true;
+      }
+      startShowcaseRotation(SHOWCASE_INTERVAL);
+    }, showcaseReducedMotion ? 1 : 900);
+  }
+
+  function renderCategoryPhotoShowcase(items) {
+    if (!categoryShowcase || !categoryRoute) return "";
     if (!items.length) {
       showcaseItems = [];
+      showcaseIndex = 0;
+      if (showcaseTimer) window.clearTimeout(showcaseTimer);
+      showcaseTimer = null;
+      categoryShowcase.classList.remove("category-photo-showcase", "is-transitioning", "is-paused");
       categoryShowcase.innerHTML = "";
       return "";
     }
 
-    const favourites = new Set(savedFavourites().map(String));
-    const desktopShowcase = window.matchMedia("(min-width: 1024px)").matches;
-    if (!preserveIndex) {
-      if (desktopShowcase && !categorySlug) {
-        // Desktop hero slides are the first available product from each active
-        // database category, in the database's own category ordering.
-        const allProducts = [...items, ...products];
-        const uniqueProducts = new Map(allProducts.map(item => [String(item.id), item]));
-        showcaseItems = categories
-          .map(category => [...uniqueProducts.values()].find(item =>
-            String(item.category_id) === String(category.id)
-          ))
-          .filter(Boolean)
-          .slice(0, 3);
-      } else {
-        // Keep the 0e7d3e9 mobile category hero unchanged: one static large
-        // item at the top, preferring the customer's saved favourite.
-        const mostLiked = items.find(item => favourites.has(String(item.id)));
-        showcaseItems = [mostLiked || items[0]];
-      }
-      if (!showcaseItems.length) showcaseItems = [items[0]];
-      showcaseIndex = 0;
-    }
-
-    const featured = showcaseItems[showcaseIndex % showcaseItems.length];
-    const first = Array.isArray(featured.images) ? featured.images[0] : null;
-    const image = safeImageUrl(featured.image_url || featured.image_urls?.[0] ||
-      (typeof first === "string" ? first : first?.url));
-    const href = "/product/" + encodeURIComponent(slugFor(featured));
+    showcaseItems = sortShowcaseProducts(items);
+    showcaseIndex = 0;
+    showcaseActiveLayer = "a";
+    const featured = showcaseItems[0];
+    const next = showcaseItems[1] || featured;
+    const image = showcaseImageFor(featured);
+    const nextImage = showcaseImageFor(next);
     const title = escapeHtml(featured.name || "Menu favourite");
-    const category = categoryName(featured.category_id, featured.category?.name || featured.category_name || "Steptown");
-    const description = String(featured.description || [
-      featured.description_1, featured.description_2, featured.description_3
-    ].filter(Boolean).join(" · ") || "Made with care by Steptown.").trim();
-    const highlights = [featured.description_1, featured.description_2, featured.description_3]
-      .map(value => String(value || "").trim()).filter(Boolean).slice(0, 3);
-    const price = featured.price == null || featured.price === ""
-      ? "Price on request"
-      : money(featured.price) + " per " + String(featured.price_unit_label || featured.price_unit || "unit");
-    const isMostLiked = favourites.has(String(featured.id));
+    const href = "/product/" + encodeURIComponent(slugFor(featured));
+    const liked = savedFavourites().includes(String(featured.id));
 
     categoryShowcase.classList.add("category-photo-showcase");
-    categoryShowcase.setAttribute("aria-label", desktopShowcase && !categorySlug
-      ? "Featured products from Catering, Barbecue and Cake"
-      : "Most-liked Steptown product");
-
-    if (desktopShowcase && !categorySlug) {
-      const dots = showcaseItems.map((item, index) =>
-        '<button type="button" class="category-featured-dot' + (index === showcaseIndex ? ' is-active' : '') +
-        '" data-category-featured-dot="' + index + '" aria-label="Show featured item ' + (index + 1) +
-        '" aria-pressed="' + (index === showcaseIndex) + '"></button>'
-      ).join("");
-      categoryShowcase.innerHTML =
-        '<article class="category-photo-featured category-photo-featured-desktop">' +
+    categoryShowcase.dataset.activeLayer = "a";
+    categoryShowcase.setAttribute("aria-label", "Featured menu products");
+    categoryShowcase.innerHTML =
+      '<article class="category-photo-featured category-photo-featured-carousel" aria-roledescription="carousel" aria-label="Featured menu items">' +
+        '<div class="category-hero-visual">' +
           '<a class="category-photo-featured-image" href="' + href + '" aria-label="View ' + title + '">' +
             (image
-              ? '<img src="' + escapeHtml(image) + '" alt="' + title + '" loading="eager" fetchpriority="high" decoding="async">'
+              ? '<img class="category-hero-layer is-current" data-category-hero-layer="a" src="' + escapeHtml(image) + '" alt="' + title + ' photo" fetchpriority="high" decoding="async">' +
+                '<img class="category-hero-layer" data-category-hero-layer="b" src="' + escapeHtml(nextImage || image) + '" alt="" aria-hidden="true" decoding="async">'
               : '<span class="category-photo-placeholder">steptown</span>') +
             '<span class="category-photo-shade"></span>' +
           '</a>' +
-          '<div class="category-featured-info">' +
-            '<span class="category-featured-pill">' + escapeHtml(category) + '</span>' +
-            '<a href="' + href + '" class="category-featured-title">' + title + '</a>' +
-            '<strong class="category-featured-price">' + escapeHtml(price) + '</strong>' +
+          '<div class="category-hero-topline">' +
+            '<span class="category-photo-badge" data-category-hero-badge>' + escapeHtml(showcaseBadge(featured)) + '</span>' +
+            '<span class="category-hero-counter" data-category-hero-counter>1 / ' + showcaseItems.length + '</span>' +
           '</div>' +
-          '<div class="category-featured-dots" role="group" aria-label="Featured products">' + dots + '</div>' +
-        '</article>';
-      return String(featured.id);
-    }
-
-    // Mobile markup and interaction are intentionally kept at the 0e7d3e9
-    // layout: one featured product with the existing favourite and quick-add.
-    categoryShowcase.innerHTML =
-      '<article class="category-photo-featured">' +
-        '<a class="category-photo-featured-image" href="' + href + '" aria-label="View ' + title + '">' +
-          (image
-            ? '<img src="' + escapeHtml(image) + '" alt="' + title + '" loading="eager" fetchpriority="high" decoding="async">'
-            : '<span class="category-photo-placeholder">steptown</span>') +
-          '<span class="category-photo-shade"></span>' +
-        '</a>' +
-        '<span class="category-photo-badge">' + (isMostLiked ? "YOUR MOST-LIKED PICK" : "FEATURED PICK") + '</span>' +
-        '<button class="category-featured-favourite' + (isMostLiked ? " is-saved" : "") + '" type="button"' +
-          ' data-category-featured-favourite="' + escapeHtml(featured.id) + '"' +
-          ' aria-label="' + (isMostLiked ? "Remove from" : "Add to") + ' favourites" aria-pressed="' + isMostLiked + '">' +
-          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.7Z"></path></svg>' +
-        '</button>' +
-        '<div class="category-featured-info">' +
-          '<div class="category-featured-copy">' +
-            '<a href="' + href + '" class="category-featured-title">' + title + '</a>' +
-            '<p class="category-featured-subtitle">' + escapeHtml(category + " · Featured menu pick") + '</p>' +
-            '<p class="category-featured-description">' + escapeHtml(description) + '</p>' +
-            (highlights.length
-              ? '<div class="category-featured-tags">' + highlights.map(value => '<span>' + escapeHtml(value) + '</span>').join("") + '</div>'
-              : '') +
-          '</div>' +
-          '<div class="category-featured-purchase">' +
-            '<strong class="category-featured-price">' + escapeHtml(price) + '</strong>' +
-            '<button class="category-featured-add" type="button" data-category-featured-add="' + escapeHtml(featured.id) + '">' +
-              '<span aria-hidden="true">+</span> Add' +
-            '</button>' +
-          '</div>' +
+          '<button class="category-featured-favourite' + (liked ? " is-saved" : "") + '" type="button"' +
+            ' data-category-featured-favourite="' + escapeHtml(featured.id) + '"' +
+            ' aria-label="' + (liked ? "Remove from" : "Add to") + ' favourites" aria-pressed="' + liked + '">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.7Z"></path></svg>' +
+          '</button>' +
+          '<button type="button" class="category-hero-arrow category-hero-prev" data-category-hero-prev aria-label="Previous featured item">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>' +
+          '</button>' +
+          '<button type="button" class="category-hero-arrow category-hero-next" data-category-hero-next aria-label="Next featured item">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>' +
+          '</button>' +
         '</div>' +
-      '</article>';
-
+        showcaseDetailsMarkup(featured) +
+      '</article>' +
+      '<div class="category-featured-dots" role="group" aria-label="Featured products">' +
+        showcaseItems.map((item, index) =>
+          '<button type="button" class="category-featured-dot' + (index === 0 ? ' is-active' : '') +
+          '" data-category-featured-dot="' + index + '" aria-label="Show featured item ' + (index + 1) +
+          '" aria-pressed="' + (index === 0) + '"><span></span></button>'
+        ).join("") +
+      '</div>';
+    if (image) {
+      void preloadShowcaseImage(image);
+      if (nextImage) void preloadShowcaseImage(nextImage);
+    }
     return String(featured.id);
   }
 
-  categoryShowcase.addEventListener("mouseenter", () => {
-    showcaseHoverPaused = true;
-    if (showcaseTimer) window.clearInterval(showcaseTimer);
-    showcaseTimer = null;
+  let touchStartPoint = null;
+  categoryShowcase.addEventListener("pointerenter", event => {
+    if (event.pointerType === "mouse") pauseShowcase("hover");
   });
-  categoryShowcase.addEventListener("mouseleave", () => {
-    showcaseHoverPaused = false;
-    startShowcaseRotation();
+  categoryShowcase.addEventListener("pointerleave", event => {
+    if (event.pointerType === "mouse") resumeShowcase("hover");
+    if (touchStartPoint && event.pointerType === "touch") {
+      touchStartPoint = null;
+      resumeShowcase("touch");
+    }
+  });
+  categoryShowcase.addEventListener("focusin", () => pauseShowcase("focus"));
+  categoryShowcase.addEventListener("focusout", event => {
+    if (!categoryShowcase.contains(event.relatedTarget)) resumeShowcase("focus");
+  });
+  categoryShowcase.addEventListener("pointerdown", event => {
+    if (event.pointerType === "touch") {
+      touchStartPoint = { x:event.clientX, y:event.clientY };
+      pauseShowcase("touch");
+    }
+  });
+  categoryShowcase.addEventListener("pointerup", event => {
+    if (event.pointerType !== "touch" || !touchStartPoint) return;
+    const dx = event.clientX - touchStartPoint.x;
+    const dy = event.clientY - touchStartPoint.y;
+    touchStartPoint = null;
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+      event.preventDefault();
+      void transitionShowcaseTo(showcaseIndex + (dx < 0 ? 1 : -1), true);
+    }
+    resumeShowcase("touch");
+  });
+  categoryShowcase.addEventListener("pointercancel", () => {
+    touchStartPoint = null;
+    resumeShowcase("touch");
+  });
+  categoryShowcase.addEventListener("keydown", event => {
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      void transitionShowcaseTo(showcaseIndex + (event.key === "ArrowRight" ? 1 : -1), true);
+    }
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) pauseShowcase("hidden");
+    else resumeShowcase("hidden");
   });
 
     function renderProducts() {
@@ -337,16 +529,32 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     const productSlug = productRoute ? pathname.split("/").filter(Boolean).at(-1) : "";
     let filtered = visibleProducts();
     if (productRoute) filtered = products.filter(product => slugFor(product) === productSlug || product.id === productSlug);
-    const featuredCategoryProductId = categoryRoute && !productRoute
-      ? renderCategoryPhotoShowcase(filtered)
-      : "";
-    if (categoryRoute && !productRoute) startShowcaseRotation();
-    const selected = categories.find(category => category.id === selectedCategory);
-    if (productHeading) productHeading.textContent = productRoute ? (filtered[0]?.name || "Product not found") : (selected ? normalizeCategoryLabel(selected.name) : "Explore the menu");
-    if (catalogCount) catalogCount.textContent = productRoute ? "" : filtered.length + (filtered.length === 1 ? " item" : " items");
+    if (categoryRoute && !productRoute) {
+      renderCategoryPhotoShowcase(filtered);
+      startShowcaseRotation(SHOWCASE_INTERVAL);
+    }
+    if (productHeading) productHeading.textContent = productRoute ? (filtered[0]?.name || "Product not found") : "Explore the menu";
+    if (catalogCount) {
+      const total = Number.isFinite(catalogTotal) ? catalogTotal : filtered.length;
+      catalogCount.textContent = productRoute ? "" : total + (total === 1 ? " item" : " items");
+    }
+    const filterDescription = document.querySelector("#catalog-filter-description");
+    if (filterDescription && !productRoute) {
+      const category = categories.find(item => String(item.id) === String(selectedCategory));
+      const categoryText = category ? normalizeCategoryLabel(category.name) : "all categories";
+      const queryText = String(menuSearch || "").trim();
+      filterDescription.textContent = queryText
+        ? "Showing " + categoryText + " matching “" + queryText + "”."
+        : category ? "Showing menu items in " + categoryText + "." : "Browse our latest catering, barbecue and cake selections.";
+    }
     if (!filtered.length) {
       productGrid.innerHTML = "";
-      catalogStatus.textContent = productRoute ? "This product could not be found." : (products.length ? "No menu items match your search or category." : "Our menu is being prepared. Contact Steptown for today’s catering options.");
+      const hasFilters = Boolean(String(menuSearch || "").trim()) || selectedCategory !== "all" || Boolean(categorySlug);
+      catalogStatus.innerHTML = productRoute
+        ? "This product could not be found."
+        : hasFilters
+          ? 'No menu items match these filters. <button type="button" class="catalog-reset" data-reset-filters>Reset filters</button>'
+          : (products.length ? "No menu items are available right now." : "Our menu is being prepared. Contact Steptown for today’s catering options.");
       catalogStatus.hidden = false;
       return;
     }
@@ -555,7 +763,9 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     return true;
   }
 
-  const menuPageSize = 12;
+  const menuPageSize = 36;
+  let catalogTotal = 0;
+  let categoryFilterOverride = false;
   const menuCacheKey = "vitanova-menu-v2:" + (categorySlug || "all");
   let menuOffset = 0;
   let menuHasMore = false;
@@ -584,6 +794,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   function applyMenuPage(data, append = false) {
     if (Array.isArray(data.categories) && data.categories.length) categories = data.categories;
     const incoming = Array.isArray(data.products) ? data.products : [];
+    catalogTotal = Number.isFinite(Number(data.total)) ? Number(data.total) : (append ? catalogTotal : incoming.length);
     products = append ? [...products, ...incoming] : incoming;
     menuOffset = products.length;
     menuHasMore = Boolean(data.hasMore);
@@ -644,7 +855,15 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   }
   async function fetchMenuPage(offset = 0, search = "", append = false) {
     const params = new URLSearchParams({ limit: String(menuPageSize), offset: String(offset) });
-    if (categorySlug) params.set("category", categorySlug);
+    if (categoryRoute) {
+      if (selectedCategory !== "all") {
+        const selected = categories.find(item => String(item.id) === String(selectedCategory));
+        if (selected?.slug) params.set("category", selected.slug);
+        else if (categorySlug && !categoryFilterOverride) params.set("category", categorySlug);
+      } else if (categorySlug && !categoryFilterOverride) {
+        params.set("category", categorySlug);
+      }
+    }
     if (search) params.set("q", search);
     const response = await fetch("/api/catalog?" + params.toString(), {
       credentials: "same-origin",
@@ -746,6 +965,13 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
 
   bindProductGallery(productGrid);
   productGrid.addEventListener("click", (event) => {
+    const clickedCard = event.target.closest("[data-product-card]");
+    const cardControl = event.target.closest("a,button,input,select,textarea,[data-related-scroll],[data-set-rating]");
+    if (clickedCard && !cardControl && !clickedCard.classList.contains("product-card-detail")) {
+      const destination = clickedCard.querySelector(".product-open")?.href;
+      if (destination) window.location.assign(destination);
+      return;
+    }
     const backButton = event.target.closest("[data-product-back]");
     if (backButton) {
       event.preventDefault();
@@ -820,10 +1046,15 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       event.preventDefault();
       const nextIndex = Number(dot.dataset.categoryFeaturedDot);
       if (Number.isInteger(nextIndex) && nextIndex >= 0 && nextIndex < showcaseItems.length) {
-        showcaseIndex = nextIndex;
-        renderCategoryPhotoShowcase(showcaseItems, true);
-        startShowcaseRotation();
+        void transitionShowcaseTo(nextIndex, true);
       }
+      return;
+    }
+    const previous = event.target.closest("[data-category-hero-prev]");
+    const next = event.target.closest("[data-category-hero-next]");
+    if (previous || next) {
+      event.preventDefault();
+      void transitionShowcaseTo(showcaseIndex + (next ? 1 : -1), true);
       return;
     }
     const addButton = event.target.closest("[data-category-featured-add]");
@@ -859,17 +1090,58 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     renderProducts();
   });
 
-  // Keep the 0e7d3e9 mobile category search behavior unchanged.
-  if (searchInput && !window.matchMedia("(min-width: 1024px)").matches) {
-    searchInput.addEventListener("input", () => {
-      menuSearch = searchInput.value.trim();
-      if (searchTimer) clearTimeout(searchTimer);
-      searchTimer = setTimeout(async () => {
-        try { await fetchMenuPage(0, menuSearch, false); }
-        catch (error) { console.warn("Menu search failed:", error.message); }
-      }, 160);
-    });
+  async function resetCategoryFilters() {
+    selectedCategory = "all";
+    categoryFilterOverride = true;
+    menuSearch = "";
+    if (searchInput) {
+      searchInput.value = "";
+      searchInput.dispatchEvent(new Event("input", { bubbles:true }));
+    }
+    renderCategoryFilters();
+    if (searchTimer) clearTimeout(searchTimer);
+    try { await fetchMenuPage(0, "", false); }
+    catch (error) { console.warn("Could not reset menu filters:", error.message); }
   }
+
+  categoryFilterRow?.addEventListener("click", event => {
+    const button = event.target.closest("[data-category-filter]");
+    if (!button) return;
+    event.preventDefault();
+    const value = String(button.dataset.categoryFilter || "all");
+    selectedCategory = value === "all" ? "all" : value;
+    categoryFilterOverride = true;
+    renderCategoryFilters();
+    if (searchTimer) clearTimeout(searchTimer);
+    void fetchMenuPage(0, menuSearch, false).catch(error =>
+      console.warn("Category filter could not be loaded:", error.message)
+    );
+  });
+
+  catalogStatus?.addEventListener("click", event => {
+    if (event.target.closest("[data-reset-filters]")) {
+      event.preventDefault();
+      void resetCategoryFilters();
+    }
+  });
+
+  searchInput?.addEventListener("input", () => {
+    menuSearch = searchInput.value.trim();
+    const clearButton = document.querySelector("[data-clear-menu-search]");
+    if (clearButton) clearButton.hidden = !menuSearch;
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = setTimeout(async () => {
+      try { await fetchMenuPage(0, menuSearch, false); }
+      catch (error) { console.warn("Menu search failed:", error.message); }
+    }, 160);
+  });
+
+  document.querySelector("[data-clear-menu-search]")?.addEventListener("click", () => {
+    if (!searchInput) return;
+    searchInput.value = "";
+    searchInput.dispatchEvent(new Event("input", { bubbles:true }));
+    searchInput.focus();
+  });
   document.querySelectorAll('.desktop-primary-nav a[href="/categories"], .primary-nav a[href="/categories"], .mobile-dock a[href="/categories"]').forEach(link => {
     const warmMenu = () => fetch("/api/catalog?limit=12&offset=0", { credentials:"same-origin" }).catch(() => {});
     link.addEventListener("pointerenter", warmMenu, { once:true });
@@ -881,22 +1153,9 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   if (categoryRoute) {
     const syncShowcaseForViewport = () => {
       positionCategorySections();
-      if (showcaseTimer) window.clearInterval(showcaseTimer);
-      showcaseTimer = null;
-      showcaseItems = [];
-      renderCategoryPhotoShowcase(visibleProducts());
-      syncFeaturedProductCardVisibility();
-      startShowcaseRotation();
     };
     syncShowcaseForViewport();
     window.addEventListener("resize", syncShowcaseForViewport, {passive:true});
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) startShowcaseRotation();
-      else if (showcaseTimer) {
-        window.clearInterval(showcaseTimer);
-        showcaseTimer = null;
-      }
-    });
   }
   if (productDetailRoute) void loadProductDetails();
   else if (pathname !== "/") void loadCatalog();

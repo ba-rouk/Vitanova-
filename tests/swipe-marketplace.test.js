@@ -285,7 +285,7 @@ test("Categories header uses the Steptown mark and wordmark without the search c
 });
 
 test("Categories feature the saved favourite with a real quick-add, price and responsive hero card", () => {
-  assert.match(store, /YOUR MOST-LIKED PICK/);
+  assert.match(store, /MOST-LIKED PICK/);
   assert.match(store, /category-featured-info/);
   assert.match(store, /category-featured-price/);
   assert.match(store, /data-category-featured-favourite/);
@@ -293,9 +293,10 @@ test("Categories feature the saved favourite with a real quick-add, price and re
   assert.match(store, /addProduct\(id\)/);
   assert.match(store, /headerCartCount/);
   assert.match(store, /headerCartButton/);
-  assert.match(store, /featuredCategoryProductId/);
+  assert.match(store, /SHOWCASE_INTERVAL = 6000/);
   assert.match(store, /categoryShowcase\.addEventListener\("click"/);
-  assert.match(swipeStyles, /body\.route-categories \.category-photo-featured\s*\{[\s\S]*?aspect-ratio:4 \/ 3\.6/);
+  assert.match(store, /data-category-hero-layer/);
+  assert.match(store, /preloadShowcaseImage/);
 });
 
 test("Categories products use two portrait columns with readable descriptions below each image", () => {
@@ -357,6 +358,16 @@ test("Categories header is sticky with steptown branding and a live shopping-bag
   assert.match(store, /headerCartCount\.hidden/);
   assert.match(swipeStyles, /body\.route-categories \.site-header\s*\{[\s\S]*?position:sticky/);
   assert.match(swipeStyles, /body\.route-categories \.header-search-toggle,[\s\S]*?display:none !important/);
+});
+
+test("Categories mobile navigation contains four separate buttons and excludes Profile", () => {
+  assert.match(index, /<nav class="mobile-dock"/);
+  assert.match(index, /data-dock-route="home"/);
+  assert.match(index, /data-dock-route="categories"/);
+  assert.match(index, /data-dock-route="cart"/);
+  assert.match(index, /data-open-search/);
+  assert.match(swipeStyles, /body\.route-categories \.mobile-dock > \[data-dock-route="profile"\] \{ display:none!important; \}/);
+  assert.match(swipeStyles, /body\.route-categories \.mobile-dock\s*\{[\s\S]*?background:transparent!important/);
 });
 
 test("All storefront routes use independent glass navigation icons with no backing tray", () => {

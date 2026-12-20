@@ -91,8 +91,14 @@
       <nav class="desktop-primary-nav" aria-label="Main navigation">
         <a class="is-active" href="/categories" data-site-route="categories" aria-current="page">Categories</a>
         <a href="/categories#footer-about">About</a>
-        <a href="/categories#footer-contact">Contact</a>
-        <div class="route-search-mount"></div>
+        <a href="/categories#footer-contact">Contacts</a>
+        <div class="route-search-mount">
+          <label class="menu-search header-menu-search" for="menu-search" role="search">
+            <svg class="menu-search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+            <input id="menu-search" type="search" placeholder="Search menu..." autocomplete="off" aria-label="Search menu">
+            <button type="button" class="menu-search-clear" data-clear-menu-search aria-label="Clear search" hidden>×</button>
+          </label>
+        </div>
       </nav>
       <div class="header-actions">
         <a class="header-profile-button" href="/profile" aria-label="Open profile" title="Profile">
@@ -123,7 +129,7 @@
     <div class="quick-search-card" role="search">
       <form id="quick-search-form">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
-        <input id="quick-search-input" type="search" placeholder="Search catering, barbecue, cakes..." autocomplete="off" aria-label="Search products">
+        <input id="quick-search-input" type="search" placeholder="Search menu..." autocomplete="off" aria-label="Search products">
         <button type="button" data-close-search aria-label="Close search">×</button>
       </form>
       <p>Search the steptown menu</p>
@@ -192,7 +198,7 @@
         </div>
         <div class="store-intro-row">
           <p>EXPLORE BY CATEGORY</p>
-          <label class="menu-search" for="menu-search"><svg class="menu-search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg><input id="menu-search" type="search" placeholder="Search the menu..." autocomplete="off"></label>
+          <span class="menu-category-intro">EXPLORE BY CATEGORY</span>
         </div>
       </div>
     </div>
@@ -202,7 +208,11 @@
           <p class="catalog-loading">Loading menu categories…</p>
         </div>
         <div class="product-heading">
-          <div><p class="eyebrow"><span class="eyebrow-line"></span> MADE FOR SHARING</p><h3 id="product-heading">Explore the menu</h3></div>
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span> MADE FOR SHARING</p>
+            <h3 id="product-heading">Explore the menu</h3>
+            <p id="catalog-filter-description" class="catalog-filter-description">Browse our latest catering, barbecue and cake selections.</p>
+          </div>
           <p id="catalog-count" class="catalog-count" aria-live="polite"></p>
         </div>
         <p class="catalog-status" id="catalog-status" role="status" aria-live="polite">Loading the steptown menu…</p>
