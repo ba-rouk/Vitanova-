@@ -850,8 +850,17 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     renderProducts();
   });
 
-  // Desktop type-ahead suggestions are handled by desktop-search.js.
-  // Catalogue filtering is committed only when the user presses Enter.
+  // Keep the 0e7d3e9 mobile category search behavior unchanged.
+  if (searchInput && !window.matchMedia("(min-width: 1024px)").matches) {
+    searchInput.addEventListener("input", () => {
+      menuSearch = searchInput.value.trim();
+      if (searchTimer) clearTimeout(searchTimer);
+      searchTimer = setTimeout(async () => {
+        try { await fetchMenuPage(0, menuSearch, false); }
+        catch (error) { console.warn("Menu search failed:", error.message); }
+      }, 160);
+    });
+  }
   document.querySelectorAll('.desktop-primary-nav a[href="/categories"], .primary-nav a[href="/categories"], .mobile-dock a[href="/categories"]').forEach(link => {
     const warmMenu = () => fetch("/api/catalog?limit=12&offset=0", { credentials:"same-origin" }).catch(() => {});
     link.addEventListener("pointerenter", warmMenu, { once:true });
