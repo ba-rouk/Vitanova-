@@ -424,6 +424,10 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       own.hidden = !summary.user_rating;
       own.textContent = summary.user_rating ? "Your rating: " + summary.user_rating + "/5" : "";
     }
+    const infoRating = productGrid?.querySelector("[data-product-info-rating]");
+    if (infoRating) infoRating.textContent = count && average != null
+      ? average.toFixed(1) + " / 5 · " + count + (count === 1 ? " rating" : " ratings")
+      : "No ratings yet";
     activeRatingSelection = Number(summary.user_rating || 0);
     syncDetailRatingPicker(activeRatingSelection);
   }
@@ -733,6 +737,30 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
 
   bindProductGallery(productGrid);
   productGrid.addEventListener("click", (event) => {
+    const backButton = event.target.closest("[data-product-back]");
+    if (backButton) {
+      event.preventDefault();
+      try {
+        const previous = new URL(document.referrer);
+        if (previous.origin === window.location.origin && previous.pathname !== window.location.pathname) {
+          window.history.back();
+        } else {
+          window.location.assign("/categories");
+        }
+      } catch {
+        window.location.assign("/categories");
+      }
+      return;
+    }
+    const relatedScroll = event.target.closest("[data-related-scroll]");
+    if (relatedScroll) {
+      const track = productGrid.querySelector(".product-related-track");
+      if (track) {
+        const direction = relatedScroll.dataset.relatedScroll === "next" ? 1 : -1;
+        track.scrollBy({left:direction * Math.max(220, track.clientWidth * .72),behavior:"smooth"});
+      }
+      return;
+    }
     const ratingChoice = event.target.closest("[data-set-rating]");
     if (ratingChoice) {
       activeRatingSelection = Number(ratingChoice.dataset.setRating);
