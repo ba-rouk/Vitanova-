@@ -29,7 +29,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   let products = [];
   const pathname = decodeURIComponent(window.location.pathname.replace(/\/+$/, "") || "/");
   if (pathname === "/gallery") { window.location.replace("/categories"); return; }
-  if (pathname === "/" && window.matchMedia("(min-width: 1024px)").matches && !window.location.hash) {
+  if (pathname === "/" && window.matchMedia("(min-width: 1024px)").matches) {
     window.location.replace("/categories");
     return;
   }
