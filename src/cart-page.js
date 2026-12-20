@@ -103,7 +103,7 @@ function render() {
     const price = item.price == null ? "Price to be confirmed" : money(item.price) + " per " + html(item.price_unit_label || item.price_unit || "unit");
     const line = item.price == null ? "Quote required" : money(Number(item.price) * item.quantity);
     return '<article class="cart-selected-item" data-saved-product="' + html(item.product_id) + '">' +
-      '<div class="cart-selected-image">' + (image ? '<img src="' + html(image) + '" alt="' + html(item.name) + '" loading="lazy">' : '<div class="product-image-placeholder">STEPTOWN</div>') + '</div>' +
+      '<div class="cart-selected-image">' + (image ? '<img src="' + html(image) + '" alt="' + html(item.name) + '" loading="lazy">' : '<div class="product-image-placeholder">steptown</div>') + '</div>' +
       '<div class="cart-selected-copy"><div class="cart-selected-head"><span class="cart-selected-category">' + html(item.category_name || item.category?.name || "Menu") + '</span><button type="button" class="cart-item-remove" data-action="remove">Remove</button></div>' +
       '<h2>' + html(item.name || "Menu item") + '</h2>' + (item.description ? '<p class="cart-summary-description">' + html(item.description) + '</p>' : '') +
       (() => { const points = [item.description_1, item.description_2, item.description_3].map(value => String(value || "").trim()).filter(Boolean).slice(0,3); return points.length ? '<ul class="product-highlights cart-product-highlights">' + points.map(value => '<li>' + html(value) + '</li>').join("") + '</ul>' : ''; })() +
