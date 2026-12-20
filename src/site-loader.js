@@ -1,17 +1,11 @@
 (() => {
   const overlay = document.getElementById("steptown-loader");
   if (!overlay) return;
-  let dismissed = false;
-  const dismiss = () => {
-    if (dismissed) return;
-    dismissed = true;
-    overlay.classList.add("is-leaving");
-    window.setTimeout(() => overlay.remove(), 420);
-  };
-  if (document.readyState === "complete") {
-    window.setTimeout(dismiss, 480);
+
+  const dismiss = () => overlay.remove();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", dismiss, { once:true });
   } else {
-    window.addEventListener("load", () => window.setTimeout(dismiss, 480), {once:true});
+    dismiss();
   }
-  window.setTimeout(dismiss, 6500);
 })();

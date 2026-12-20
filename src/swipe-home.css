@@ -5615,3 +5615,11 @@ body.route-auth-register .customer-error {
   color:#b91c1c !important;
   font:500 12px/1.4 Inter,system-ui,sans-serif;
 }
+
+
+/* Keep the cart quantity badge outside the cart icon rather than on its face. */
+.mobile-dock .dock-count {
+  top:-5px!important;
+  right:calc(50% - 29px)!important;
+  z-index:4;
+}
