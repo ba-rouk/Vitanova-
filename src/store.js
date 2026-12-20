@@ -813,6 +813,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       if (Number.isInteger(nextIndex) && nextIndex >= 0 && nextIndex < showcaseItems.length) {
         showcaseIndex = nextIndex;
         renderCategoryPhotoShowcase(showcaseItems, true);
+        startShowcaseRotation();
       }
       return;
     }
