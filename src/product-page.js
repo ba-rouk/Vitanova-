@@ -45,17 +45,7 @@ export function renderProductPage(product, options = {}) {
       '<div class="product-detail-layout">' +
         '<section class="product-detail-main" aria-label="Product information">' +
           renderProductCard(product, {...options, detail:true, eager:true}) +
-          '<section class="product-rating-panel" data-product-rating aria-label="Customer rating">' +
-            '<div class="product-rating-panel-heading"><div><p class="product-rating-eyebrow">CUSTOMER FEEDBACK</p><h2>Rate this item</h2></div>' +
-              '<div class="product-rating-overview"><strong data-current-rating>Loading ratings…</strong><span data-rating-average-stars aria-hidden="true">☆☆☆☆☆</span></div></div>' +
-            '<p class="product-rating-own" data-user-rating hidden></p>' +
-            '<div class="product-rating-picker" data-rating-picker>' +
-              '<p data-rating-choice-label>Select 1–5 stars</p>' +
-              '<div class="product-rating-stars" role="group" aria-label="Choose your rating">' + ratingStars() + '</div>' +
-              '<button type="button" class="product-rating-save" data-save-rating disabled>Save rating</button>' +
-            '</div>' +
-            '<p class="product-rating-error" data-rating-error role="status" aria-live="polite"></p>' +
-          '</section>' +
+
         '</section>' +
         '<aside class="product-purchase-rail" aria-label="Purchase this item">' +
           '<p class="product-purchase-kicker">READY TO ORDER?</p>' +
@@ -65,6 +55,17 @@ export function renderProductPage(product, options = {}) {
           '<button class="product-purchase-add" type="button" data-add-product="' + escapeHtml(product.id) + '">Add to cart</button>' +
         '</aside>' +
       '</div>' +
+      '<section class="product-rating-panel" data-product-rating aria-label="Customer rating">' +
+        '<div class="product-rating-panel-heading"><div><p class="product-rating-eyebrow">CUSTOMER FEEDBACK</p><h2>Rate this item</h2></div>' +
+          '<div class="product-rating-overview"><strong data-current-rating>Loading ratings…</strong><span data-rating-average-stars aria-hidden="true">☆☆☆☆☆</span></div></div>' +
+        '<p class="product-rating-own" data-user-rating hidden></p>' +
+        '<div class="product-rating-picker" data-rating-picker>' +
+          '<p data-rating-choice-label>Select 1–5 stars</p>' +
+          '<div class="product-rating-stars" role="group" aria-label="Choose your rating">' + ratingStars() + '</div>' +
+          '<button type="button" class="product-rating-save" data-save-rating disabled>Save rating</button>' +
+        '</div>' +
+        '<p class="product-rating-error" data-rating-error role="status" aria-live="polite"></p>' +
+      '</section>' +
     '</section>' +
     '<section class="product-related-section" aria-label="Related products from the same category">' +
       '<header><div><p class="product-rating-eyebrow">SAME CATEGORY</p><h2>More in ' + escapeHtml(categoryName) + '</h2></div><span>Related items</span></header>' +
