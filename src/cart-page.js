@@ -66,6 +66,13 @@ function updateBadge() {
     badge.textContent = count > 99 ? "99+" : String(count);
     badge.hidden = count === 0;
   });
+  if (window.matchMedia("(min-width:1024px)").matches) {
+    const headerBadge = document.querySelector("#header-cart-count");
+    if (headerBadge) {
+      headerBadge.textContent = count > 99 ? "99+" : String(count);
+      headerBadge.hidden = count === 0;
+    }
+  }
 }
 
 function setCartFormAvailability() {
