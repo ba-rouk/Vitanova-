@@ -57,3 +57,28 @@ test("new desktop wrappers do not change the locked mobile product and account c
   assert.ok(refreshCss.includes("top:-8px!important"));
   assert.ok(refreshCss.includes("background:rgba(255,255,255,.94)!important"));
 });
+
+
+test("desktop category header matches the shared cart-style header with search and actions visible", () => {
+  assert.ok(desktopCss.includes("body:not(.route-customer-page) .site-header"));
+  assert.ok(desktopCss.includes("body.route-categories .site-header .desktop-primary-nav"));
+  assert.ok(desktopCss.includes("body.route-categories .site-header .route-search-mount > .menu-search"));
+  assert.ok(desktopCss.includes("body.route-categories .site-header .header-category-button"));
+  assert.ok(desktopCss.includes("body.route-categories .site-header .header-actions .menu-toggle"));
+});
+
+test("desktop product rating panel follows the purchase row and does not stretch its height", () => {
+  assert.ok(productPage.indexOf('class="product-purchase-rail"') < productPage.indexOf('class="product-rating-panel"'));
+  assert.ok(desktopCss.includes("min-height:clamp(350px,27vw,390px)!important"));
+  assert.ok(desktopCss.includes("body.route-product-detail .product-rating-panel {"));
+  assert.ok(desktopCss.includes("body.route-product-detail .product-rating-panel {\n    order:2!important;"));
+  assert.ok(desktopCss.includes("body.route-product-detail .product-purchase-rail { order:3!important; }"));
+});
+
+test("login, signup and profile share an exact 50-50 desktop brand and form split", () => {
+  assert.ok(desktopCss.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important"));
+  assert.ok(desktopCss.includes("body.route-customer-page .customer-auth-brand"));
+  assert.ok(desktopCss.includes("body.route-customer-page .customer-auth-form-side"));
+  assert.ok(customerJs.includes('function renderProfile'));
+  assert.ok(customerJs.includes('shell('));
+});
