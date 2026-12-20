@@ -51,7 +51,14 @@
         <span class="brand-copy"><strong>steptown</strong><small>FOOD DISCOVERY · MARKETPLACE</small></span>
       </a>
       <nav class="desktop-primary-nav" aria-label="Product search">
-        <div class="route-search-mount"></div>
+        <form class="desktop-header-search" id="desktop-header-search" action="/categories" method="get" role="search" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+          <input id="desktop-header-search-input" name="q" type="search" placeholder="Search the menu..." autocomplete="off" aria-label="Search menu">
+          <button type="submit" aria-label="Search menu" title="Search menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"></path></svg>
+          </button>
+        </form>
+        <div class="route-search-mount" hidden aria-hidden="true"></div>
       </nav>
       <div class="header-actions">
         <a class="header-category-button" href="/categories" aria-label="Browse categories" title="Categories">
@@ -72,11 +79,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
       </button>
       <nav class="primary-nav" id="primary-nav" aria-label="More menu options">
-        <a href="/categories">Categories</a>
-        <a href="/#story">About Steptown</a>
-        <a href="/#location">Location</a>
+        <a href="/#story">About</a>
         <a href="/#enquiry">Contact / Enquiries</a>
-        <a href="/profile">Your profile</a>
+        <a href="/#gallery">Gallery</a>
+        <a href="/#location">Location</a>
       </nav>
     </div>
   </header>
