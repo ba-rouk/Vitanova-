@@ -14,6 +14,7 @@ if (isAuthRoute) {
   document.body.classList.add("route-customer-page");
   if (route === "/login") document.body.classList.add("route-auth-login");
   if (route === "/register") document.body.classList.add("route-auth-register");
+  if (route.startsWith("/profile")) document.body.classList.add("route-auth-profile");
   const nextParam = new URLSearchParams(window.location.search).get("next");
   const safeNext = typeof nextParam === "string" &&
     nextParam.startsWith("/") &&
@@ -97,12 +98,15 @@ if (isAuthRoute) {
     });
   }
 
-  function shell(content, kicker = "STEPTOWN ACCOUNT") {
+  function shell(content, kicker = "STEPTOWN ACCOUNT", welcomeName = "") {
+    const welcomeHeading = welcomeName
+      ? "Welcome back, " + escapeHtml(welcomeName) + "."
+      : "Welcome to steptown.";
     app.innerHTML =
       '<section class="customer-auth">' +
         '<aside class="customer-auth-brand" aria-hidden="true">' +
           '<div class="customer-auth-brand-mark"><img src="/step-town-logo.png" alt=""><strong>steptown</strong></div>' +
-          '<div class="customer-auth-brand-copy"><p>FOOD DISCOVERY · MARKETPLACE</p><h2>Good food brings people together.</h2><p>Find something worth sharing, place an order, and let Steptown take care of the details.</p></div>' +
+          '<div class="customer-auth-brand-copy"><p>FOOD DISCOVERY · MARKETPLACE</p><h2>' + welcomeHeading + '</h2><p>Find something worth sharing, place an order, and let Steptown take care of the details.</p></div>' +
           '<div class="customer-auth-brand-foot">GATHER WELL · RWANDA</div>' +
         '</aside>' +
         '<div class="customer-auth-form-side"><div class="customer-auth-card">' +
@@ -275,7 +279,8 @@ if (isAuthRoute) {
       '<section class="customer-favourites"><h2>Your favourites</h2><div class="product-grid customer-favourites-grid" data-product-list="shared" data-product-view="favourites">' + favouritesMarkup + '</div></section>' +
       '<div class="customer-profile-actions"><a class="customer-submit" href="/profile/orders">View order history</a><a class="customer-secondary" href="/categories">Browse menu</a><button id="customer-signout" class="customer-secondary" type="button">Sign out</button></div>' +
       '<p class="customer-error" id="customer-profile-error" role="alert"></p>',
-      "MY STEPTOWN PROFILE"
+      "MY STEPTOWN PROFILE",
+      name
     );
     const favouritesGrid = app.querySelector(".customer-favourites-grid");
     bindProductGallery(favouritesGrid);
