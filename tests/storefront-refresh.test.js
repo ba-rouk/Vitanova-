@@ -25,7 +25,7 @@ const [
 
 test("desktop entry and brand links open Categories, with the requested navigation", () => {
   assert.match(store, /pathname === "\/" && window\.matchMedia\("\(min-width: 1024px\)"\)\.matches/);
-  assert.match(index, /class="brand" href="\/categories"/);
+  assert.match(index, /class="brand" href="\/">/);
   assert.match(index, /data-site-route="categories"/);
   assert.match(index, /href="\/categories#footer-about">About<\/a>/);
   assert.match(index, /href="\/categories#footer-contact">Contact<\/a>/);
