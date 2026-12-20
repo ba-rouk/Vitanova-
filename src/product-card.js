@@ -89,7 +89,7 @@ export function renderProductCard(product, options = {}) {
           ' decoding="async" draggable="false">';
       }).join("")
     : '<div class="product-image-placeholder" role="img" aria-label="' +
-      escapeHtml(product.name) + ' image unavailable">STEPTOWN</div>';
+      escapeHtml(product.name) + ' image unavailable">steptown</div>';
 
   const dots = images.length > 1
     ? '<div class="product-dots" role="group" aria-label="Choose product photo">' +
