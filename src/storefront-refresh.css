@@ -549,3 +549,108 @@ body .site-footer {
     radial-gradient(ellipse at 12% 88%,rgba(109,36,67,.34),transparent 42%),
     linear-gradient(135deg,#171719 0%,#21191d 48%,#2b1d20 100%)!important;
 }
+
+/* Follow-up layout corrections requested after comparison with 0e7d3e9. */
+
+/* Mobile Categories: restore the large featured product at the top. It is
+   static on mobile (most-liked item first) and leaves the existing two-column
+   product list below it untouched. */
+@media (max-width:1023px) {
+  body.route-categories .category-showcase.category-photo-showcase {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    width:100%;
+    margin:10px 0 24px!important;
+    padding:0!important;
+  }
+  body.route-categories .category-photo-featured {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto auto!important;
+    width:100%;
+    height:auto!important;
+    min-height:0!important;
+    overflow:hidden;
+    border:1px solid rgba(255,255,255,.17)!important;
+    border-radius:20px!important;
+    background:linear-gradient(145deg,#fff,#f8fafc)!important;
+  }
+  body.route-categories .category-photo-featured-image {
+    width:100%;
+    height:clamp(205px,58vw,330px)!important;
+    min-width:0;
+    aspect-ratio:auto!important;
+  }
+  body.route-categories .category-photo-featured-image img {
+    width:100%;height:100%;object-fit:cover;object-position:center;
+  }
+  body.route-categories .category-featured-info {
+    min-width:0;
+    padding:16px 17px!important;
+    gap:7px;
+  }
+  body.route-categories .category-featured-title { font-size:clamp(19px,5vw,25px); }
+  body.route-categories .category-featured-description {
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:2;
+    overflow:hidden;
+    font-size:11px;
+  }
+  body.route-categories .category-featured-purchase { margin-top:3px; }
+  body.route-categories .category-featured-favourite {
+    top:12px!important;right:12px!important;bottom:auto!important;
+    width:39px;height:39px;
+  }
+}
+@media (min-width:721px) and (max-width:1023px) {
+  body.route-categories .category-photo-featured {
+    grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;
+    grid-template-rows:220px!important;
+    height:220px!important;
+  }
+  body.route-categories .category-photo-featured-image { height:220px!important; }
+}
+@media (max-width:720px) {
+  /* Profile already exists in the floating mobile dock; keep the header
+     uncluttered with only the cart action at the right. */
+  .site-header .header-profile-button { display:none!important; }
+}
+
+/* Desktop header is edge-to-edge: wordmark begins at x=0 and the account/cart
+   controls finish at the right edge, while the navigation/search stays centred. */
+@media (min-width:1024px) {
+  .site-header .header-inner {
+    width:100%!important;
+    max-width:none!important;
+    margin:0!important;
+    padding-left:0!important;
+    padding-right:0!important;
+  }
+  .site-header .brand { margin-left:0!important; }
+  .site-header .header-actions { margin-right:0!important; }
+  .site-header .desktop-primary-nav {
+    max-width:calc(100% - 390px);
+    gap:clamp(12px,1.6vw,24px);
+  }
+  .site-header .route-search-mount {
+    width:clamp(190px,22vw,300px);
+  }
+}
+
+/* Keep the footer flush with the page edge and pin it to the bottom on short
+   pages without adding a trailing margin or outer padding. */
+html,body { min-height:100%; }
+body {
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+}
+body > main { flex:1 0 auto; }
+body > .site-footer {
+  flex:0 0 auto;
+  margin-top:0!important;
+  margin-bottom:0!important;
+  padding:0!important;
+}
+.site-footer .footer-bottom { padding-bottom:0!important; }
