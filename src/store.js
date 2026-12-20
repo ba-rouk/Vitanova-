@@ -17,7 +17,11 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   const categoryFilterRow = document.querySelector("#category-filter-row");
   const searchInput = document.querySelector("#menu-search");
   const initialSearch = new URLSearchParams(window.location.search).get("q") || "";
-  if (searchInput && initialSearch) searchInput.value = initialSearch;
+  if (searchInput && initialSearch) {
+    searchInput.value = initialSearch;
+    const clear = searchInput.closest(".menu-search")?.querySelector("[data-clear-menu-search]");
+    if (clear) clear.hidden = false;
+  }
   const mobileCartOpen = document.querySelector(".mobile-dock-cart");
   const cartCount = document.querySelector("#mobile-cart-count");
   const headerCartCount = document.querySelector("#header-cart-count");
@@ -170,6 +174,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   }
   function savedFavourites() { return readFavouriteIds(); }
 
+  const SHOWCASE_IMAGE_FALLBACK = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 9%27%3E%3Crect width=%2716%27 height=%279%27 fill=%27%23e5e7eb%27/%3E%3C/svg%3E";
   let showcaseItems = [];
   let showcaseIndex = 0;
   let showcaseTimer = null;
@@ -240,7 +245,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
 
   function preloadShowcaseImage(product) {
     const source = featuredImage(product);
-    if (!source) return Promise.resolve("");
+    if (!source) return Promise.resolve(SHOWCASE_IMAGE_FALLBACK);
     return new Promise(resolve => {
       const image = new Image();
       image.onload = () => resolve(source);
@@ -349,6 +354,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
           if (transitionId === showcaseTransitionId && info.isConnected) info.classList.remove("is-entering");
         }, 20);
       }, 250);
+      startShowcaseRotation();
       window.setTimeout(() => {
         if (transitionId !== showcaseTransitionId) return;
         const future = showcaseItems[(showcaseIndex + 1) % showcaseItems.length];
@@ -361,7 +367,6 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
             }
           });
         }
-        startShowcaseRotation();
       }, 900);
       if (manual) {
         window.setTimeout(() => { showcaseIgnoreClick = false; }, 450);
@@ -370,14 +375,9 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   }
 
   function navigateShowcase(direction, manual = true) {
-    if (manual && showcaseTimer) window.clearTimeout(showcaseTimer);
+    if (showcaseTimer) window.clearTimeout(showcaseTimer);
+    showcaseTimer = null;
     transitionShowcase(showcaseIndex + direction, manual);
-    if (manual) {
-      // Manual navigation restarts the six-second dwell after the crossfade.
-      if (showcaseTimer) window.clearTimeout(showcaseTimer);
-      showcaseTimer = null;
-      window.setTimeout(() => startShowcaseRotation(), 920);
-    }
   }
 
   function renderCategoryPhotoShowcase(items) {
@@ -410,8 +410,8 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     categoryShowcase.innerHTML =
       '<article class="category-photo-featured">' +
         '<a class="category-featured-photo-link" href="' + firstHref + '" aria-label="View ' + escapeHtml(first.name) + '">' +
-          (imageOne ? '<img data-category-hero-image="0" class="category-featured-image-layer is-active" src="' + escapeHtml(imageOne) + '" alt="' + escapeHtml(first.name) + '" fetchpriority="high" decoding="async">' : '<span class="category-photo-placeholder">steptown</span>') +
-          (imageTwo ? '<img data-category-hero-image="1" class="category-featured-image-layer" src="' + escapeHtml(imageTwo) + '" alt="' + escapeHtml(second.name) + '" decoding="async">' : '') +
+          '<img data-category-hero-image="0" class="category-featured-image-layer is-active" src="' + escapeHtml(imageOne || SHOWCASE_IMAGE_FALLBACK) + '" alt="' + escapeHtml(first.name) + '" fetchpriority="high" decoding="async">' +
+          '<img data-category-hero-image="1" class="category-featured-image-layer" src="' + escapeHtml(imageTwo || SHOWCASE_IMAGE_FALLBACK) + '" alt="' + escapeHtml(second.name) + '" decoding="async">' +
         '</a>' +
         '<span class="category-photo-shade"></span>' +
         '<span class="category-photo-badge">' + heroBadge(first) + '</span>' +

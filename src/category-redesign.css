@@ -57,8 +57,8 @@ html,body{max-width:100%;overflow-x:clip}
 }
 /* Search opens as a compact field directly beneath the shared header. */
 .quick-search-panel[hidden]{display:none!important}
-.quick-search-panel{position:sticky!important;top:60px!important;z-index:145!important;left:auto!important;width:100%!important;max-width:none!important;margin:0!important;padding:0 14px!important;overflow:hidden!important;border:0!important;border-radius:0!important;background:rgba(255,255,255,.96)!important;box-shadow:0 8px 18px rgba(15,23,42,.08)!important;opacity:0;transform:translateY(-10px);transition:opacity .24s ease,transform .28s cubic-bezier(.22,1,.36,1),padding .24s ease!important}
-.quick-search-panel.is-open{padding:10px 14px!important;opacity:1;transform:translateY(0)}
+.quick-search-panel{position:sticky!important;top:60px!important;max-height:0!important;z-index:145!important;left:auto!important;width:100%!important;max-width:none!important;margin:0!important;padding:0 14px!important;overflow:hidden!important;border:0!important;border-radius:0!important;background:rgba(255,255,255,.96)!important;box-shadow:0 8px 18px rgba(15,23,42,.08)!important;opacity:0;transform:translateY(-10px);transition:opacity .24s ease,transform .28s cubic-bezier(.22,1,.36,1),padding .24s ease!important}
+.quick-search-panel.is-open{max-height:66px!important;padding:10px 14px!important;opacity:1;transform:translateY(0)}
 .quick-search-panel .quick-search-card{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
 .quick-search-panel .quick-search-card form{display:flex!important;align-items:center!important;gap:9px!important;min-height:42px!important;padding:0 11px!important;border:1px solid #e5e7eb!important;border-radius:999px!important;background:#f8fafc!important}
 .quick-search-panel .quick-search-card input{flex:1 1 auto!important;min-width:0!important;border:0!important;outline:0!important;background:transparent!important;color:#111827!important}

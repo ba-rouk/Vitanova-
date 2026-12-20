@@ -107,7 +107,7 @@ test("Categories mobile now uses the same hero, category pills and compact two-c
   assert.match(redesignCss, /overflow-wrap:anywhere!important/);
   assert.match(redesignCss, /body\.route-categories \.mobile-dock>button\[data-open-search\]/);
   assert.match(redesignCss, /body\.route-categories \.mobile-dock>a\[data-dock-route="profile"\]\{display:none!important/);
-  assert.match(redesignCss, /body\.route-categories \.site-header \.header-profile-button/);
+  assert.match(redesignCss, /@media\(max-width:767px\)[\s\S]*?\.site-header \.header-profile-button,[\s\S]*?display:none!important/);
 });
 test("mobile product actions replace the floating dock only on the shared item page", () => {
   assert.match(page, /data-product-back/);
