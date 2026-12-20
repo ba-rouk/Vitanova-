@@ -82,3 +82,42 @@ test("login, signup and profile share an exact 50-50 desktop brand and form spli
   assert.ok(customerJs.includes('function renderProfile'));
   assert.ok(customerJs.includes('shell('));
 });
+
+
+test("desktop shared header includes search and the required icon order", () => {
+  assert.ok(indexHtml.includes('id="desktop-header-search"'));
+  assert.ok(indexHtml.includes('id="desktop-header-search-input"'));
+  assert.ok(indexHtml.includes('class="route-search-mount" hidden'));
+  assert.ok(desktopCss.includes(".header-category-button { order:1!important; }"));
+  assert.ok(desktopCss.includes(".header-cart-button { order:2!important; }"));
+  assert.ok(desktopCss.includes(".header-profile-button { order:3!important; }"));
+  assert.ok(desktopCss.includes(".header-actions .menu-toggle { order:4!important; }"));
+  assert.ok(desktopCss.includes("body.route-customer-page .site-header { display:block!important; }"));
+});
+
+test("desktop product information stays viewport-bounded and shows the metadata row", () => {
+  assert.ok(productPage.includes("product-desktop-info"));
+  assert.ok(productPage.includes("Pickup &amp; delivery"));
+  assert.ok(productPage.includes("data-current-rating"));
+  assert.ok(desktopCss.includes("max-height:90vh!important;"));
+  assert.ok(desktopCss.includes("max-height:50vh!important;"));
+  assert.ok(desktopCss.includes("object-fit:cover!important;"));
+});
+
+test("product route loads the wider catalogue for related and explore grids", () => {
+  assert.ok(storeJs.includes('/api/catalog?limit=60&offset=0'));
+  assert.ok(storeJs.includes("catalogueProducts.filter(item => String(item.id) !== String(product.id))"));
+  assert.ok(desktopCss.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important;"));
+});
+
+test("profile welcome panel uses the signed-in customer's name", () => {
+  assert.ok(customerJs.includes('function shell(content, kicker = "STEPTOWN ACCOUNT", welcomeName = ""'));
+  assert.ok(customerJs.includes('"Welcome back, " + escapeHtml(welcomeName)'));
+  assert.ok(customerJs.includes('"MY STEPTOWN PROFILE",\n      name'));
+});
+
+test("desktop header search behaviour is guarded at 1024px", () => {
+  assert.ok(mainJs.includes('./desktop-header.js'));
+  assert.ok(desktopHeaderJs.includes('matchMedia("(min-width:1024px)")'));
+  assert.ok(indexHtml.includes('class="site-header" id="top"'));
+});
