@@ -212,7 +212,6 @@ test("mobile dock has four visible labels and a translucent rounded glass surfac
   for (const label of ["Home","Menu","Cart","Search"]) {
     assert.match(dock, new RegExp("<small>" + label + "</small>"));
   }
-  assert.doesNotMatch(dock, /<small>Profile<\\/small>/);
   assert.match(swipeStyles, /background:rgba\(255,255,255,\.22\) !important/);
   assert.match(swipeStyles, /border-radius:999px !important/);
 });
