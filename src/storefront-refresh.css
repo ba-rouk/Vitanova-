@@ -439,8 +439,8 @@ body>.site-footer{display:block!important;flex:0 0 auto;margin:0!important;paddi
 .site-footer .footer-links a:hover,.site-footer .footer-contact a:hover,.site-footer .footer-bottom a{color:#a64d37!important}
 .site-footer .footer-bottom{min-height:54px;padding-top:12px;padding-bottom:0!important;border-top:1px solid #edf0f3!important;color:#7b8491!important;font-size:10px}
 
-/* Mobile header: brand at left, cart at right; profile remains in the floating nav. */
-@media(max-width:720px){
+/* Mobile/tablet header: brand at left, cart at right; profile remains in the bottom nav. */
+@media(max-width:1023px){
  .site-header .header-inner{display:flex!important;align-items:center;justify-content:space-between;width:100%!important;max-width:none!important;height:auto;min-height:62px;margin:0!important;padding:8px 16px!important;gap:12px}
  .site-header .brand{display:flex!important;flex:0 1 auto;min-width:0;margin:0!important;gap:9px}
  .site-header .brand-logo{width:42px;height:42px;flex-basis:42px}
@@ -599,7 +599,7 @@ body.route-product-detail .product-purchase-rail{display:flex;flex-direction:col
  .product-related-section{margin-top:24px}
  .product-related-track{grid-auto-columns:minmax(190px,72vw);gap:11px}
 }
-@media(max-width:720px){
+@media(max-width:1023px){
  body.route-product-detail .mobile-dock{transform:translateY(120%);opacity:0;pointer-events:none;transition:transform .28s ease,opacity .28s ease}
  body.route-product-detail{padding-bottom:0!important}
  body.route-product-detail .storefront>.page-shell{width:calc(100% - 28px);padding-top:15px!important}
@@ -642,7 +642,7 @@ body.route-product-detail .product-purchase-rail{display:flex;flex-direction:col
 .cart-checkout-start[hidden]{display:none!important}
 .cart-checkout-start{width:100%;min-height:48px;margin-top:12px}
 @media(max-width:1023px){body.route-order .order-page .cart-page-shell,body.route-cart #cart-page .cart-page-shell{display:block}}
-@media(max-width:720px){
+@media(max-width:1023px){
  body>main{padding-bottom:0!important}
  body:not(.route-product-detail) .site-footer .footer-bottom{padding-bottom:calc(70px + env(safe-area-inset-bottom))!important}
 }
