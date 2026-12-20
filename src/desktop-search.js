@@ -30,12 +30,13 @@
     return value + " per " + (product.price_unit_label || product.price_unit || "unit");
   };
 
+  const searchRoot = field.closest(".route-search-mount") || field.parentElement;
   const dropdown = document.createElement("div");
   dropdown.className = "desktop-search-suggestions";
   dropdown.hidden = true;
   dropdown.setAttribute("role", "listbox");
   dropdown.setAttribute("aria-label", "Product search suggestions");
-  field.append(dropdown);
+  searchRoot.append(dropdown);
   input.setAttribute("autocomplete", "off");
   input.setAttribute("aria-autocomplete", "list");
   input.setAttribute("aria-expanded", "false");
@@ -122,7 +123,7 @@
   });
 
   document.addEventListener("pointerdown", event => {
-    if (!field.contains(event.target)) close();
+    if (!searchRoot.contains(event.target)) close();
   });
   window.addEventListener("resize", () => {
     if (!window.matchMedia("(min-width: 1024px)").matches) close();
