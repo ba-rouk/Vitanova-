@@ -67,8 +67,9 @@ function updateBadge() {
     badge.textContent = count > 99 ? "99+" : String(count);
     badge.hidden = count === 0;
   });
-  const button = document.querySelector("#headerCartBtn,.mobile-dock-cart");
-  if (button) button.setAttribute("aria-label", count ? "Cart, " + count + " items" : "Cart");
+  document.querySelectorAll("#headerCartBtn,.mobile-dock-cart").forEach(button => {
+    button.setAttribute("aria-label", count ? "Cart, " + count + " items" : "Cart");
+  });
 }
 
 function setCartFormAvailability() {
