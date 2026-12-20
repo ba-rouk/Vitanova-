@@ -15,7 +15,7 @@ const desktopHeaderJs = read("../src/desktop-header.js");
 test("desktop header keeps the brand left, centred search mount and four right-side controls", () => {
   assert.ok(indexHtml.includes('<a class="brand" href="/"'));
   assert.ok(indexHtml.includes('<nav class="desktop-primary-nav" aria-label="Product search">'));
-  assert.ok(indexHtml.includes('<div class="route-search-mount"></div>'));
+  assert.ok(indexHtml.includes('<div class="route-search-mount" hidden aria-hidden="true"></div>'));
   const category = indexHtml.indexOf('class="header-category-button"');
   const profile = indexHtml.indexOf('class="header-profile-button"');
   const cart = indexHtml.indexOf('class="header-cart-button"');
@@ -100,7 +100,7 @@ test("desktop shared header includes search and the required icon order", () => 
 test("desktop product information stays viewport-bounded and shows the metadata row", () => {
   assert.ok(productPage.includes("product-desktop-info"));
   assert.ok(productPage.includes("Pickup &amp; delivery"));
-  assert.ok(productPage.includes("data-current-rating"));
+  assert.ok(productPage.includes("data-desktop-current-rating"));
   assert.ok(desktopCss.includes("max-height:90vh!important;"));
   assert.ok(desktopCss.includes("max-height:50vh!important;"));
   assert.ok(desktopCss.includes("object-fit:cover!important;"));
@@ -108,6 +108,8 @@ test("desktop product information stays viewport-bounded and shows the metadata 
 
 test("product route loads the wider catalogue for related and explore grids", () => {
   assert.ok(storeJs.includes('/api/catalog?limit=60&offset=0'));
+  assert.ok(storeJs.includes('if (window.matchMedia("(min-width:1024px)").matches)'));
+  assert.ok(storeJs.includes('new URLSearchParams({limit:"36",offset:"0"})'));
   assert.ok(storeJs.includes("catalogueProducts.filter(item => String(item.id) !== String(product.id))"));
   assert.ok(desktopCss.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important;"));
 });
@@ -122,4 +124,11 @@ test("desktop header search behaviour is guarded at 1024px", () => {
   assert.ok(mainJs.includes('./desktop-header.js'));
   assert.ok(desktopHeaderJs.includes('matchMedia("(min-width:1024px)")'));
   assert.ok(indexHtml.includes('class="site-header" id="top"'));
+});
+
+
+test("mobile product rating source and recommendation query remain unchanged", () => {
+  assert.ok(storeJs.includes('.product-rating-panel [data-current-rating]'));
+  assert.ok(storeJs.includes('new URLSearchParams({limit:"36",offset:"0"})'));
+  assert.ok(productPage.includes('>Buy now</a>'));
 });
