@@ -546,3 +546,176 @@
   body.route-customer-page .customer-auth-form-side { display:contents!important; }
   body.route-product-detail .product-other-section { display:none!important; }
 }
+
+
+/* Desktop follow-up: unify the catalogue header with the cart header and
+   tighten the product purchase row. These corrections are desktop-only. */
+@media (min-width:1024px) {
+  /* Use the same clean white storefront header on every public app route. */
+  body:not(.route-customer-page) .site-header {
+    background:rgba(255,255,255,.96)!important;
+    border-bottom:1px solid #e5e7eb!important;
+    box-shadow:0 3px 16px rgba(15,23,42,.035);
+  }
+  body:not(.route-customer-page) .site-header .header-inner {
+    width:min(1600px,calc(100% - 56px))!important;
+    min-height:82px!important;
+  }
+
+  /* Keep the full cart-style header visible on desktop category pages. */
+  body.route-categories .site-header .brand,
+  body.route-categories .site-header .desktop-primary-nav,
+  body.route-categories .site-header .header-actions {
+    display:flex!important;
+    visibility:visible!important;
+  }
+  body.route-categories .site-header .desktop-primary-nav {
+    width:min(440px,40vw)!important;
+    max-width:440px!important;
+  }
+  body.route-categories .site-header .route-search-mount {
+    display:block!important;
+    width:100%!important;
+    visibility:visible!important;
+  }
+  body.route-categories .site-header .route-search-mount > .menu-search {
+    display:flex!important;
+    width:100%!important;
+    max-width:none!important;
+    visibility:visible!important;
+  }
+  body.route-categories .site-header .header-actions {
+    flex:0 0 auto!important;
+    align-items:center!important;
+    gap:11px!important;
+    margin-left:auto!important;
+  }
+  body.route-categories .site-header .header-category-button,
+  body.route-categories .site-header .header-profile-button,
+  body.route-categories .site-header .header-cart-button,
+  body.route-categories .site-header .header-actions .menu-toggle {
+    display:grid!important;
+    flex:0 0 42px!important;
+    width:42px!important;
+    height:42px!important;
+    visibility:visible!important;
+  }
+  body.route-categories .site-header .header-actions .menu-toggle {
+    place-items:center!important;
+    flex-direction:column!important;
+    gap:4px!important;
+  }
+  body.route-categories .site-header .header-actions .menu-toggle span {
+    display:block!important;
+    width:16px!important;
+    height:2px!important;
+    background:currentColor!important;
+  }
+
+  /* Four product cards per desktop row; grid-row is intentionally not used. */
+  body.route-categories #product-grid.product-grid:not(.product-detail-grid),
+  body.route-product-detail .product-related-track,
+  body.route-product-detail .product-other-grid {
+    display:grid!important;
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    grid-auto-flow:row!important;
+    grid-auto-columns:auto!important;
+    grid-auto-rows:auto!important;
+    gap:18px!important;
+  }
+  body.route-categories #product-grid > .product-card:not(.product-card-detail),
+  body.route-product-detail .product-related-track > .product-card,
+  body.route-product-detail .product-other-grid > .product-card {
+    width:100%!important;
+    min-width:0!important;
+    grid-column:auto!important;
+    grid-row:auto!important;
+  }
+
+  /* The rating panel now follows the whole product + purchase row. */
+  body.route-product-detail .product-detail-top { display:block!important; }
+  body.route-product-detail .product-detail-layout {
+    display:grid!important;
+    grid-template-columns:minmax(0,2fr) minmax(285px,1fr)!important;
+    align-items:start!important;
+    gap:22px!important;
+  }
+  body.route-product-detail .product-detail-main { min-width:0!important; }
+  body.route-product-detail .product-card-detail {
+    min-height:clamp(350px,27vw,390px)!important;
+  }
+  body.route-product-detail .product-card-detail > .product-image {
+    height:100%!important;
+    min-height:clamp(350px,27vw,390px)!important;
+  }
+  body.route-product-detail .product-card-detail .product-image-strip,
+  body.route-product-detail .product-card-detail .product-image-strip img {
+    height:100%!important;
+    min-height:0!important;
+  }
+  body.route-product-detail .product-card-detail .product-card-copy {
+    padding:clamp(18px,2vw,28px)!important;
+  }
+  body.route-product-detail .product-purchase-rail {
+    position:sticky!important;
+    top:100px!important;
+    align-self:start!important;
+    gap:11px!important;
+    padding:24px!important;
+  }
+  body.route-product-detail .product-purchase-rail h2 {
+    font-size:clamp(22px,1.8vw,28px)!important;
+  }
+  body.route-product-detail .product-purchase-buy,
+  body.route-product-detail .product-purchase-add {
+    min-height:48px!important;
+  }
+  body.route-product-detail .product-rating-panel {
+    width:100%!important;
+    margin-top:18px!important;
+  }
+
+  /* Exact half-and-half account split across login, signup and profile routes. */
+  body.route-customer-page .customer-auth {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  }
+  body.route-customer-page .customer-auth-brand,
+  body.route-customer-page .customer-auth-form-side {
+    width:100%!important;
+    min-width:0!important;
+  }
+  body.route-customer-page .customer-auth-brand {
+    background:linear-gradient(145deg,#8f1425 0%,#b65a38 54%,#650c20 100%)!important;
+  }
+  body.route-customer-page .customer-auth-brand::before {
+    background:
+      radial-gradient(ellipse at 10% 5%,rgba(193,91,42,.4),transparent 35%),
+      radial-gradient(ellipse at 90% 90%,rgba(112,34,53,.55),transparent 38%),
+      linear-gradient(145deg,#8f1425 0%,#b65a38 54%,#650c20 100%)!important;
+  }
+  body.route-customer-page .customer-auth-form-side {
+    padding:clamp(28px,4vw,60px)!important;
+  }
+  body.route-customer-page .customer-auth-card {
+    width:min(560px,100%)!important;
+  }
+}
+
+/* The moved rating panel keeps its previous position in the mobile stack:
+   product card, rating, then the purchase actions. */
+@media (max-width:1023px) {
+  body.route-product-detail .product-detail-top {
+    display:flex!important;
+    flex-direction:column!important;
+    gap:14px!important;
+  }
+  body.route-product-detail .product-detail-layout {
+    display:contents!important;
+  }
+  body.route-product-detail .product-detail-main { order:1!important; }
+  body.route-product-detail .product-rating-panel {
+    order:2!important;
+    margin-top:0!important;
+  }
+  body.route-product-detail .product-purchase-rail { order:3!important; }
+}
