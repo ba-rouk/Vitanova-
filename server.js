@@ -145,6 +145,7 @@ async function fetchPublicMenu(options={}) {
   const productId=String(options.productId||"").trim().slice(0,80);
   const search=String(options.search||"").trim().slice(0,80).replace(/[\\%_*(),]/g," ");
   const categoriesPromise=sb("/rest/v1/store_categories?select=id,name,slug,description,cover_image_url,sort_order,is_active&is_active=eq.true&order=sort_order.asc");
+  const categoriesForSearch=search?await categoriesPromise:null;
   const params=new URLSearchParams();
   params.set("select","id,category_id,name,description,description_1,description_2,description_3,price,price_unit,price_unit_label,image_url,image_urls,sort_order,is_available,is_visible,is_home_featured,slug,created_at,category:store_categories!store_products_category_id_fkey!inner(id,name,slug),images:product_images!product_images_product_id_fkey(id,url,public_id,position,alt_text,variants)");
   params.set("is_available","eq.true");
@@ -155,8 +156,19 @@ async function fetchPublicMenu(options={}) {
   if(productIds.length)params.set("id","in.("+productIds.join(",")+")");
   else if(productId)params.set("id","eq."+productId);
   if(search){
-    if(search.toLowerCase()===CAKE_CATEGORY_LABEL.toLowerCase())params.set("category.slug","eq.cake");
-    else params.set("or","(name.ilike.*"+search+"*,description.ilike.*"+search+"*,description_1.ilike.*"+search+"*,description_2.ilike.*"+search+"*,description_3.ilike.*"+search+"*)");
+    const categoryIds=(categoriesForSearch||[])
+      .filter(category=>String(category.name||"").toLowerCase().includes(search.toLowerCase()))
+      .map(category=>String(category.id||""))
+      .filter(id=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id));
+    const filters=[
+      "name.ilike.*"+search+"*",
+      "description.ilike.*"+search+"*",
+      "description_1.ilike.*"+search+"*",
+      "description_2.ilike.*"+search+"*",
+      "description_3.ilike.*"+search+"*"
+    ];
+    if(categoryIds.length)filters.push("category_id.in.("+categoryIds.join(",")+")");
+    params.set("or","("+filters.join(",")+")");
   }
   params.set("order","sort_order.asc,created_at.desc");
   const productsPromise=(async()=>{
@@ -170,7 +182,7 @@ async function fetchPublicMenu(options={}) {
     const total=Number(countText);
     return {rows:Array.isArray(rows)?rows:[],total:Number.isFinite(total)?total:(Array.isArray(rows)?rows.length:0)};
   })();
-  const [categories,productPage]=await Promise.all([categoriesPromise,productsPromise]);
+  const [categories,productPage]=await Promise.all([categoriesForSearch||categoriesPromise,productsPromise]);
   const products=(productPage.rows||[]).map(product=>({
     ...product,
     category_name:product.category?.name||"Menu",
@@ -787,7 +799,7 @@ async function staticPage(res,pathname,url=new URL(pathname,APP_URL)){
   try{data=await fs.readFile(file);}
   catch{return sendJson(res,staffRoute?503:404,{error:staffRoute?"The staff workspace is building. Refresh shortly.":"Static asset not found."});}
   const ext=path.extname(file).toLowerCase();
-  const menuPage=!staffRoute&&(decoded==="/"||decoded==="/categories"||decoded.startsWith("/categories/")||decoded==="/cart"||decoded==="/order");
+  const menuPage=!staffRoute&&(decoded==="/"||decoded==="/categories"||decoded.startsWith("/categories/")||decoded.startsWith("/product/")||decoded==="/cart"||decoded==="/order");
   if(ext===".html"&&(path.basename(file)==="index.html"||path.basename(file)==="staff.html")){
     let html=data.toString("utf8");
     const lowerHtml=html.toLowerCase();
@@ -872,10 +884,6 @@ async function handle(req,res){
   }
   if(req.method==="GET"&&route==="/cart"&&url.searchParams.get("product")){
     res.writeHead(302,{Location:"/order?product="+encodeURIComponent(url.searchParams.get("product")),"Cache-Control":"no-store"}).end();return;
-  }
-  if(req.method==="GET"&&route.startsWith("/product/")){
-    const slug=route.split("/").filter(Boolean).at(-1);
-    res.writeHead(301,{Location:"/order?product="+encodeURIComponent(slug),"Cache-Control":"public, max-age=31536000, immutable"}).end();return;
   }
   if(route.startsWith("/api/")){
     try{return await api(req,res,url);}

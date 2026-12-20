@@ -3,93 +3,167 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [index, store, card, page, css, main, loader] = await Promise.all([
+const [
+  index, store, card, page, css, main, loader, server, desktopSearch,
+  cart, order, swipe, swipeStyles, cardStyles
+] = await Promise.all([
   read("index.html"),
   read("src/store.js"),
   read("src/product-card.js"),
   read("src/product-page.js"),
   read("src/storefront-refresh.css"),
   read("src/main.js"),
-  read("src/site-loader.js")
+  read("src/site-loader.js"),
+  read("server.js"),
+  read("src/desktop-search.js"),
+  read("src/cart-page.js"),
+  read("src/order-page.js"),
+  read("src/swipe-home.js"),
+  read("src/swipe-home.css"),
+  read("src/product-cards.css")
 ]);
 
-test("desktop storefront opens on categories and uses the categories/about/contact/search header", () => {
+test("desktop entry and brand links open Categories, with the requested navigation", () => {
   assert.match(store, /pathname === "\/" && window\.matchMedia\("\(min-width: 1024px\)"\)\.matches/);
+  assert.match(index, /class="brand" href="\/"/);
   assert.match(index, /data-site-route="categories"/);
-  assert.match(index, />About<\/a>/);
-  assert.match(index, />Contact<\/a>/);
+  assert.match(index, /href="\/categories#footer-about">About<\/a>/);
+  assert.match(index, /href="\/categories#footer-contact">Contact<\/a>/);
   assert.match(index, /class="route-search-mount"/);
   assert.match(index, /class="header-profile-button"/);
+  assert.match(index, /class="header-cart-button"/);
   assert.match(index, /id="headerCartBtn"/);
 });
 
-test("catalogue product cards open a dedicated product page before the order form", () => {
+test("desktop search is debounced, returns six live product matches and filters Categories on Enter", () => {
+  assert.match(main, /desktop-search\.js/);
+  assert.match(desktopSearch, /setTimeout\(\(\) => void search\(query\), 240\)/);
+  assert.match(desktopSearch, /new URLSearchParams\(\{limit:"6", offset:"0", q:query\}\)/);
+  assert.match(desktopSearch, /products\.slice\(0, 6\)/);
+  assert.match(desktopSearch, /No matches/);
+  assert.match(desktopSearch, /window\.location\.assign\("\/categories\?q="/);
+  assert.match(server, /category_id\.in\.\(/);
+  assert.match(server, /description\.ilike/);
+});
+
+test("product cards and Home swipe-right use the same full item route", () => {
   assert.match(card, /const href = "\/product\/" \+ encodeURIComponent\(productSlug\(product\)\)/);
   assert.match(store, /async function loadProductDetails\(\)/);
   assert.match(store, /\/api\/catalog\/product\?reference=/);
-  assert.match(page, /product-detail-layout/);
-  assert.match(page, /product-purchase-buy/);
-  assert.match(page, /data-add-product=/);
+  assert.match(swipe, /window\.location\.assign\("\/product\/" \+ encodeURIComponent\(reference\)\)/);
+  assert.doesNotMatch(server, /if\(req\.method==="GET"&&route\.startsWith\("\/product\/"\)\)\s*\{[\s\S]*?Location:/);
+  assert.match(server, /decoded\.startsWith\("\/product\/"\)/);
 });
 
-test("product detail renders customer ratings and horizontal related items", () => {
+test("shared item page contains gallery, category details, real ratings and related products", () => {
+  assert.match(page, /product-detail-layout/);
+  assert.match(page, /product-rating-panel/);
   assert.match(page, /data-current-rating/);
+  assert.match(page, /data-product-info-rating/);
   assert.match(page, /data-rating-picker/);
   assert.match(page, /data-set-rating/);
   assert.match(page, /data-save-rating/);
+  assert.match(page, /No ratings yet/);
+  assert.match(page, /product-detail-info-grid/);
+  assert.match(page, /Delivery/);
+  assert.match(page, /Category/);
+  assert.match(page, /More in /);
   assert.match(page, /product-related-track/);
-  assert.match(store, /\/api\/catalog\/ratings\?product_id=/);
+  assert.match(page, /data-related-scroll/);
+  assert.match(page, /product-detail-mobile-like/);
+  assert.match(page, /product-detail-mobile-buy/);
+  assert.match(page, /product-detail-mobile-add/);
+  assert.match(store, /get_store_product_rating_summary|\/api\/catalog\/ratings\?product_id=/);
   assert.match(store, /apiFetch\("\/api\/catalog\/rating"/);
+  assert.match(store, /No ratings yet/);
 });
 
-test("desktop category shelf rotates every three seconds and category grid uses four columns", () => {
+test("desktop hero uses one database-first product from each named category and rotates with pause/dots", () => {
+  assert.match(store, /categories\s*\.map\(category => \[\.\.\.uniqueProducts\.values\(\)\]\.find/);
+  assert.match(store, /String\(item\.category_id\) === String\(category\.id\)/);
+  assert.match(store, /Featured products from Catering, Barbecue and Cake/);
   assert.match(store, /window\.setInterval\(advanceShowcase, 3000\)/);
-  assert.match(css, /grid-template-columns:\s*repeat\(4,minmax\(0,1fr\)\)/);
-  assert.match(css, /category-photo-showcase/);
-});
-
-test("all routes share the white Steptown footer and animated branded loader", () => {
-  assert.match(index, /class="steptown-loader"/);
-  assert.match(index, /steptown-loader-dots/);
-  assert.match(index, /Runda, Rwanda/);
-  assert.match(css, /\.site-footer\s*\{[^}]*background:\s*#fff/i);
-  assert.match(css, /body\.route-categories \.site-footer,[\s\S]*body\.route-order \.site-footer/);
-  assert.match(css, /steptown-loader-dot/);
-  assert.match(loader, /steptown-loader/);
-  assert.match(main, /storefront-refresh\.css/);
-});
-
-test("cart badge is positioned outside the cart icon and desktop detail uses a 70/30 split", () => {
-  assert.match(css, /\.header-cart-count\s*\{[^}]*top:\s*-\d+px[^}]*right:\s*-\d+px/s);
-  assert.match(css, /grid-template-columns:minmax\(0,7fr\) minmax\(240px,3fr\)/);
-  assert.match(css, /#product-grid\.product-grid\.product-detail-grid\s*\{[^}]*grid-template-columns:minmax\(0,1fr\)!important/s);
-});
-
-test("mobile Categories restores the 0e7d3e9 single featured product above the two-column list", () => {
-  assert.match(store, /desktopShowcase \? orderedItems\.slice\(0, 3\) : orderedItems\.slice\(0, 1\)/);
-  assert.match(store, /mostLiked\s*\?\s*\[mostLiked, \.\.\.items\.filter/);
-  assert.match(css, /@media \(max-width:1023px\)[\s\S]*?body\.route-categories \.category-showcase\.category-photo-showcase\s*\{[^}]*display:grid!important/s);
-  assert.doesNotMatch(css, /@media \(max-width:1023px\)[\s\S]*?body\.route-categories \.category-showcase\.category-photo-showcase\s*\{[^}]*display:none!important/s);
-  assert.match(css, /@media \(max-width:720px\)[\s\S]*?\.site-header \.header-profile-button\s*\{\s*display:none!important/s);
-  assert.match(card, /product-open product-image-link/);
-});
-
-test("desktop category hero rotates through three items every three seconds, with four cards per row", () => {
-  assert.match(store, /showcaseItems = desktopShowcase \? orderedItems\.slice\(0, 3\)/);
-  assert.match(store, /if \(window\.matchMedia\("\(min-width: 1024px\)"\)\.matches\)\s*\{\s*showcaseTimer = window\.setInterval\(advanceShowcase, 3000\)/);
+  assert.match(store, /categoryShowcase\.addEventListener\("mouseenter"/);
+  assert.match(store, /categoryShowcase\.addEventListener\("mouseleave"/);
+  assert.match(store, /data-category-featured-dot/);
+  assert.match(css, /@media\(min-width:1024px\)\{[\s\S]*?body\.route-categories \.category-photo-featured-desktop/);
+  assert.doesNotMatch(css, /body\.route-categories \.category-photo-featured\s*\{/);
+  assert.match(css, /category-showcase\.is-transitioning/);
   assert.match(css, /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)!important/);
 });
 
-test("desktop header is full bleed with centered navigation and right-side profile/cart", () => {
-  assert.match(index, /class="header-profile-button"/);
-  assert.match(index, /class="header-cart-button"/);
-  assert.match(css, /@media \(min-width:1024px\)[\s\S]*?\.site-header \.header-inner\s*\{[^}]*width:100%!important[^}]*padding-left:0!important[^}]*padding-right:0!important/s);
-  assert.match(index, /class="route-search-mount"/);
+test("mobile Categories keeps the single 0e7d3e9-style hero and the original two-column card CSS", () => {
+  assert.match(store, /showcaseItems = \[mostLiked \|\| items\[0\]\]/);
+  assert.match(store, /Mobile markup and interaction are intentionally kept at the 0e7d3e9/);
+  assert.match(swipeStyles, /body\.route-categories \.category-photo-featured \{[\s\S]*?height:clamp\(350px,92vw,420px\)/);
+  assert.match(cardStyles, /html body\.route-categories main #menu #product-grid\.product-grid:not\(\.product-detail-grid\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css, /@media\(min-width:1024px\)\{[\s\S]*?body\.route-categories \.category-photo-featured-desktop/);
+  assert.doesNotMatch(css, /body\.route-categories \.category-photo-featured\s*\{/);
+  assert.match(css, /\.site-header \.header-profile-button\s*\{ display:none!important; \}/);
 });
 
-test("footer has no outer/bottom padding and remains at page bottom on short routes", () => {
-  assert.match(css, /body\s*\{\s*min-height:100vh;\s*display:flex;\s*flex-direction:column;/);
-  assert.match(css, /body > main\s*\{\s*flex:1 0 auto;\s*\}/);
-  assert.match(css, /body > \.site-footer\s*\{[\s\S]*?margin-top:0!important;[\s\S]*?padding:0!important;/);
-  assert.match(css, /\.site-footer \.footer-bottom\s*\{\s*padding-bottom:0!important;/);
+test("mobile product actions replace the floating dock only on the shared item page", () => {
+  assert.match(page, /data-product-back/);
+  assert.match(store, /data-product-back/);
+  assert.match(css, /body\.route-product-detail \.mobile-dock\{transform:translateY\(120%\)/);
+  assert.match(css, /product-detail-mobile-actions\{position:fixed/);
+  assert.match(css, /gap:10px/);
+  assert.match(css, /product-detail-mobile-like\.is-saved\{color:#f97316\}/);
+  assert.match(css, /background:#32080d/);
+});
+
+test("header and footer share a white edge-to-edge surface with no trailing page gap", () => {
+  assert.match(css, /\.site-header \{[\s\S]*?background:rgba\(255,255,255,\.97\)!important/);
+  assert.match(css, /\.site-footer \{[\s\S]*?background:#fff!important/);
+  assert.match(css, /@media\(min-width:1024px\)[\s\S]*?\.site-header \.header-inner\{[\s\S]*?width:100%!important[\s\S]*?padding:10px 0!important/);
+  assert.match(css, /body\{min-height:100vh;display:flex;flex-direction:column;padding-bottom:0!important\}/);
+  assert.match(css, /body>main\{flex:1 0 auto/);
+  assert.match(css, /body>\.site-footer\{[^}]*margin:0!important;[^}]*padding:0!important/);
+  assert.match(css, /site-footer \.footer-bottom\{[^}]*padding-bottom:0!important/);
+});
+
+test("mobile and desktop cart count badges sit outside the cart circle and update from both cart scripts", () => {
+  assert.match(css, /header-cart-count\{position:absolute!important;top:-8px!important;right:-8px!important/);
+  assert.match(css, /background:#e11d48!important/);
+  assert.match(store, /headerCartCount\.textContent/);
+  assert.match(cart, /#mobile-cart-count,#header-cart-count/);
+});
+
+test("first-paint loader uses exact gradient, dot palette, minimum duration and reduced motion", () => {
+  assert.ok(index.indexOf("id=\"steptown-loader\"") < index.indexOf("<header"));
+  assert.match(index, /linear-gradient\(180deg,#1a0508 0%,#32080d 55%,#4a0d14 100%\)/);
+  assert.match(index, /font:800 40px\/1 Inter/);
+  assert.match(index, /background:#f97316/);
+  assert.match(index, /background:#fde68a/);
+  assert.match(index, /background:#fb7185/);
+  assert.match(index, /animation-delay:\.15s/);
+  assert.match(index, /prefers-reduced-motion:reduce/);
+  assert.match(loader, /const minimumVisibleMs = 600/);
+  assert.match(loader, /const fadeMs = 300/);
+});
+
+test("global footer has all required Steptown details and the exact 2026 copyright", () => {
+  assert.match(index, /<strong>steptown<\/strong>/);
+  assert.match(index, /Food that brings people together\.<br>Moments made to be remembered\./);
+  assert.match(index, /EXPLORE/);
+  assert.match(index, /All categories/);
+  assert.match(index, /About steptown/);
+  assert.match(index, /Contact &amp; enquiries|Contact & enquiries/);
+  assert.match(index, /FIND US \/ TALK TO US/);
+  assert.match(index, /Runda, Rwanda/);
+  assert.match(index, /WhatsApp \+250 793 607 387/);
+  assert.match(index, /© 2026 steptown\. All rights reserved\./);
+  assert.match(index, /Made with care in Rwanda\./);
+  assert.match(index, /Back to top/);
+});
+
+test("product and saved-cart checkout retain guest-capable existing order submission flow", () => {
+  assert.match(index, /id="cart-checkout-start"/);
+  assert.match(cart, /checkoutOpen = true/);
+  assert.match(cart, /form\.hidden = savedItems\.length === 0 \|\| !checkoutOpen/);
+  assert.match(cart, /apiFetch\("\/api\/orders"/);
+  assert.match(cart, /prefillSignedInCustomer\(form\)/);
+  assert.match(order, /apiFetch\("\/api\/orders"/);
+  assert.match(order, /prefillSignedInCustomer/);
+  assert.match(server, /submit-store-order/);
 });

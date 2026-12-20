@@ -9,6 +9,7 @@ const money = value => new Intl.NumberFormat("en-RW", {style:"currency",currency
 let savedItems = [];
 let busy = false;
 let sendingOrder = false;
+let checkoutOpen = false;
 
 async function request(url, options = {}) {
   const response = await fetch(url, {credentials:"same-origin", ...options});
@@ -62,16 +63,22 @@ function cartTotal(items) {
 
 function updateBadge() {
   const count = cartItemCount(savedItems);
-  document.querySelectorAll("#mobile-cart-count").forEach(badge => {
+  document.querySelectorAll("#mobile-cart-count,#header-cart-count").forEach(badge => {
     badge.textContent = count > 99 ? "99+" : String(count);
     badge.hidden = count === 0;
+  });
+  document.querySelectorAll("#headerCartBtn,.mobile-dock-cart").forEach(button => {
+    button.setAttribute("aria-label", count ? "Cart, " + count + " items" : "Cart");
   });
 }
 
 function setCartFormAvailability() {
   const form = document.querySelector("#cart-order-form");
   const submit = document.querySelector("#cart-order-submit");
-  if (form) form.hidden = savedItems.length === 0;
+  const checkout = document.querySelector("#cart-checkout-start");
+  if (!savedItems.length) checkoutOpen = false;
+  if (form) form.hidden = savedItems.length === 0 || !checkoutOpen;
+  if (checkout) checkout.hidden = savedItems.length === 0;
   if (submit) submit.disabled = !savedItems.length || busy || sendingOrder;
 }
 
@@ -97,7 +104,7 @@ function render() {
     const price = item.price == null ? "Price to be confirmed" : money(item.price) + " per " + html(item.price_unit_label || item.price_unit || "unit");
     const line = item.price == null ? "Quote required" : money(Number(item.price) * item.quantity);
     return '<article class="cart-selected-item" data-saved-product="' + html(item.product_id) + '">' +
-      '<div class="cart-selected-image">' + (image ? '<img src="' + html(image) + '" alt="' + html(item.name) + '" loading="lazy">' : '<div class="product-image-placeholder">STEPTOWN</div>') + '</div>' +
+      '<div class="cart-selected-image">' + (image ? '<img src="' + html(image) + '" alt="' + html(item.name) + '" loading="lazy">' : '<div class="product-image-placeholder">steptown</div>') + '</div>' +
       '<div class="cart-selected-copy"><div class="cart-selected-head"><span class="cart-selected-category">' + html(item.category_name || item.category?.name || "Menu") + '</span><button type="button" class="cart-item-remove" data-action="remove">Remove</button></div>' +
       '<h2>' + html(item.name || "Menu item") + '</h2>' + (item.description ? '<p class="cart-summary-description">' + html(item.description) + '</p>' : '') +
       (() => { const points = [item.description_1, item.description_2, item.description_3].map(value => String(value || "").trim()).filter(Boolean).slice(0,3); return points.length ? '<ul class="product-highlights cart-product-highlights">' + points.map(value => '<li>' + html(value) + '</li>').join("") + '</ul>' : ''; })() +
@@ -216,7 +223,7 @@ async function submitCartOrder(form) {
 
   sendingOrder = true;
   setCartFormAvailability();
-  if (submit) submit.textContent = "Sending order…";
+  if (submit) submit.textContent = "Placing order…";
   try {
     const response = await apiFetch("/api/orders", {
       method:"POST",
@@ -247,7 +254,7 @@ async function submitCartOrder(form) {
     if (status) status.textContent = error.message || "Connection problem. Please try again.";
   } finally {
     sendingOrder = false;
-    if (submit) submit.textContent = "Send order";
+    if (submit) submit.textContent = "Place order for all items";
     setCartFormAvailability();
   }
 }
@@ -256,7 +263,14 @@ async function startCart() {
   setPage();
   const host = document.querySelector("#saved-cart-list");
   const form = document.querySelector("#cart-order-form");
+  const checkoutButton = document.querySelector("#cart-checkout-start");
   if (!host) return;
+  checkoutButton?.addEventListener("click", () => {
+    if (!savedItems.length || !form) return;
+    checkoutOpen = true;
+    setCartFormAvailability();
+    form.scrollIntoView({behavior:"smooth",block:"start"});
+  });
   const guestItems = readGuestCart();
 
   let accountItems = [];
