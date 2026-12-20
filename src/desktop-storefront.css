@@ -890,6 +890,65 @@
   }
   body.route-auth-profile .customer-auth-form-side { align-items:flex-start!important;overflow-y:auto!important;overscroll-behavior:contain!important; }
   body.route-auth-profile .customer-auth-card { margin-block:8px 28px!important; }
+  body.route-auth-profile .customer-profile-desktop-overview {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:12px!important;
+    margin:18px 0!important;
+  }
+  body.route-auth-profile .customer-profile-desktop-block {
+    min-width:0!important;
+    padding:14px!important;
+    border:1px solid rgba(255,255,255,.14)!important;
+    border-radius:15px!important;
+    background:rgba(255,255,255,.045)!important;
+  }
+  body.route-auth-profile .customer-profile-desktop-heading {
+    display:flex!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:10px!important;
+    margin-bottom:10px!important;
+  }
+  body.route-auth-profile .customer-profile-desktop-heading h2 {
+    margin:0!important;
+    color:#fff8f0!important;
+    font:650 15px/1.2 Inter,system-ui,sans-serif!important;
+  }
+  body.route-auth-profile .customer-profile-desktop-heading a {
+    color:#e4b985!important;
+    font:700 10px Inter,system-ui,sans-serif!important;
+    text-decoration:none!important;
+  }
+  body.route-auth-profile .customer-profile-order-list { display:grid!important;gap:8px!important; }
+  body.route-auth-profile .customer-profile-order-row,
+  body.route-auth-profile .customer-profile-setting-row {
+    display:flex!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:9px!important;
+    min-width:0!important;
+    padding:8px 0!important;
+    border-bottom:1px solid rgba(255,255,255,.09)!important;
+  }
+  body.route-auth-profile .customer-profile-order-row:last-child,
+  body.route-auth-profile .customer-profile-setting-row:last-child { border-bottom:0!important; }
+  body.route-auth-profile .customer-profile-order-row > div { display:grid!important;gap:3px!important;min-width:0!important; }
+  body.route-auth-profile .customer-profile-order-row strong,
+  body.route-auth-profile .customer-profile-setting-row strong {
+    color:#fff8f0!important;font:650 10px/1.35 Inter,system-ui,sans-serif!important;overflow-wrap:anywhere!important;
+  }
+  body.route-auth-profile .customer-profile-order-row small,
+  body.route-auth-profile .customer-profile-setting-row span,
+  body.route-auth-profile .customer-profile-muted {
+    color:#cbb6a5!important;font:500 9px/1.4 Inter,system-ui,sans-serif!important;
+  }
+  body.route-auth-profile .customer-profile-order-row > span {
+    flex:0 0 auto!important;padding:5px 7px!important;border-radius:999px!important;
+    color:#f0c08d!important;background:rgba(224,157,93,.13)!important;
+    font:700 8px/1.2 Inter,system-ui,sans-serif!important;text-transform:capitalize!important;
+  }
+  body.route-auth-profile .customer-profile-muted { margin:0!important; }
 
   body.route-product-detail .storefront > .page-shell {
     width:min(1440px,calc(100% - 72px))!important;padding-top:22px!important;padding-bottom:36px!important;
