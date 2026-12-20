@@ -161,11 +161,12 @@ function updateCartBadge() {
   try {
     const rows = readCartStorage(localStorage, GUEST_CART_STORAGE_KEY, LEGACY_GUEST_CART_STORAGE_KEYS);
     const count = cartItemCount(rows);
-    const badge = document.querySelector("#mobile-cart-count");
-    if (badge) {
+    document.querySelectorAll("#mobile-cart-count,#header-cart-count").forEach(badge => {
       badge.textContent = count > 99 ? "99+" : String(count);
       badge.hidden = count === 0;
-    }
+    });
+    const headerCart = document.querySelector("#headerCartBtn");
+    if (headerCart) headerCart.setAttribute("aria-label", count ? "Cart, " + count + " items" : "Cart");
   } catch {
     // The cart route still works when browser storage is unavailable.
   }
