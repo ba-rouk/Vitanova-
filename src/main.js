@@ -2,6 +2,7 @@ import "./logo-fallback.js";
 import "../styles.css";
 import "../script.js";
 import "./store.js";
+import "./desktop-search.js";
 import "./cart-page.js";
 import "./order-page.js";
 import "./tracking.js";
