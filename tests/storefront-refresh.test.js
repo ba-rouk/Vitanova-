@@ -163,5 +163,8 @@ test("desktop shared header, no Home landing, and 70/30 product detail discovery
   assert.ok(page.includes("product-explore-grid"));
   assert.ok(page.includes("Explore more"));
   assert.ok(store.includes("exploreProducts"));
+  assert.ok(store.includes('fetch("/api/catalog?limit=36&offset=0"'));
+  assert.ok(store.includes("const [relatedResponse, exploreResponse]"));
+  assert.ok(store.includes("const uniqueProducts = new Map()"));
   assert.ok(consistencyCss.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
 });
