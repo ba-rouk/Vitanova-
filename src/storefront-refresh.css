@@ -496,3 +496,56 @@ body.route-categories .product-grid [data-product-id][hidden] { display:none!imp
   .site-header .primary-nav { display:none!important; }
   .site-header .primary-nav.is-open { display:flex!important; }
 }
+
+/* Final cross-route polish: keep the cart quantity badge visibly outside its icon. */
+@media (max-width:720px) {
+  .mobile-dock a.mobile-dock-cart { position:relative!important; overflow:visible!important; }
+  .mobile-dock .dock-count {
+    top:-8px!important;
+    right:calc(50% - 32px)!important;
+    z-index:20!important;
+    min-width:20px!important;
+    height:20px!important;
+    padding:0 5px!important;
+    border:2px solid #fff!important;
+    border-radius:999px!important;
+    color:#fff!important;
+    background:#e34848!important;
+    box-shadow:0 3px 9px rgba(15,23,42,.22)!important;
+    font:800 10px/1 Inter,system-ui,sans-serif!important;
+  }
+  .mobile-dock .dock-count[hidden] { display:none!important; }
+}
+
+/* One shared white footer skin on Home, Categories, product, cart, order,
+   confirmation and account routes; do not let legacy theme rules darken it. */
+.site-footer,
+body .site-footer {
+  display:block!important;
+  color:#202635!important;
+  background:#fff!important;
+  border-top:1px solid #e5e7eb!important;
+}
+.site-footer .footer-main,
+.site-footer .footer-bottom {
+  color:#202635!important;
+}
+.site-footer .footer-brand .brand-copy strong { color:#111827!important; }
+.site-footer .footer-brand .brand-copy small { color:#6b7280!important; }
+.site-footer .footer-main>p { color:#5b6472!important; }
+.site-footer .footer-links>strong,
+.site-footer .footer-contact>strong { color:#9a513d!important; }
+.site-footer .footer-links a,
+.site-footer .footer-contact a { color:#4b5563!important; }
+.site-footer .footer-links a:hover,
+.site-footer .footer-contact a:hover,
+.site-footer .footer-bottom a { color:#a64d37!important; }
+.site-footer .footer-bottom { border-top:1px solid #edf0f3!important;color:#7b8491!important; }
+
+/* The loader uses the same dark plum / ember palette as the home canvas. */
+.steptown-loader {
+  background:
+    radial-gradient(ellipse at 82% 18%,rgba(234,104,48,.28),transparent 36%),
+    radial-gradient(ellipse at 12% 88%,rgba(109,36,67,.34),transparent 42%),
+    linear-gradient(135deg,#171719 0%,#21191d 48%,#2b1d20 100%)!important;
+}
