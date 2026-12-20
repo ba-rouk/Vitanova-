@@ -163,12 +163,39 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   let showcaseIndex = 0;
   let showcaseTimer = null;
 
-  function syncFeaturedProductCardVisibility(featuredId) {
-    if (!productGrid) return;
-    const desktop = window.matchMedia("(min-width: 1024px)").matches;
-    productGrid.querySelectorAll("[data-product-id]").forEach(card => {
-      card.hidden = Boolean(categoryRoute && desktop && featuredId && String(card.dataset.productId) === String(featuredId));
+  function syncFeaturedProductCardVisibility() {
+    // The featured desktop slides are a separate hero; the complete product
+    // catalogue remains available below and must never hide carousel products.
+    productGrid?.querySelectorAll("[data-product-id]").forEach(card => {
+      card.hidden = false;
     });
+  }
+
+  let showcaseHoverPaused = false;
+  let showcaseAnimating = false;
+
+  function advanceShowcase() {
+    if (document.hidden || showcaseHoverPaused || showcaseAnimating || showcaseItems.length < 2) return;
+    showcaseAnimating = true;
+    categoryShowcase.classList.add("is-transitioning");
+    window.setTimeout(() => {
+      showcaseIndex = (showcaseIndex + 1) % showcaseItems.length;
+      renderCategoryPhotoShowcase(showcaseItems, true);
+      syncFeaturedProductCardVisibility();
+      window.requestAnimationFrame(() => {
+        categoryShowcase.classList.remove("is-transitioning");
+        showcaseAnimating = false;
+      });
+    }, 260);
+  }
+
+  function startShowcaseRotation() {
+    if (showcaseTimer) window.clearInterval(showcaseTimer);
+    showcaseTimer = null;
+    if (window.matchMedia("(min-width: 1024px)").matches &&
+        showcaseItems.length > 1 && !showcaseHoverPaused) {
+      showcaseTimer = window.setInterval(advanceShowcase, 3000);
+    }
   }
 
   function renderCategoryPhotoShowcase(items, preserveIndex = false) {
@@ -181,17 +208,28 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
 
     const favourites = new Set(savedFavourites().map(String));
     const desktopShowcase = window.matchMedia("(min-width: 1024px)").matches;
-    const mostLiked = items.find(item => favourites.has(String(item.id)));
-    const orderedItems = mostLiked
-      ? [mostLiked, ...items.filter(item => String(item.id) !== String(mostLiked.id))]
-      : [...items];
     if (!preserveIndex) {
-      // Match the 0e7d3e9 mobile category experience: one steady featured
-      // item above the grid, preferring the customer's most-liked item.
-      // Desktop intentionally rotates through exactly three featured items.
-      showcaseItems = desktopShowcase ? orderedItems.slice(0, 3) : orderedItems.slice(0, 1);
+      if (desktopShowcase && !categorySlug) {
+        // Desktop hero slides are the first available product from each active
+        // database category, in the database's own category ordering.
+        const allProducts = [...items, ...products];
+        const uniqueProducts = new Map(allProducts.map(item => [String(item.id), item]));
+        showcaseItems = categories
+          .map(category => [...uniqueProducts.values()].find(item =>
+            String(item.category_id) === String(category.id)
+          ))
+          .filter(Boolean)
+          .slice(0, 3);
+      } else {
+        // Keep the 0e7d3e9 mobile category hero unchanged: one static large
+        // item at the top, preferring the customer's saved favourite.
+        const mostLiked = items.find(item => favourites.has(String(item.id)));
+        showcaseItems = [mostLiked || items[0]];
+      }
+      if (!showcaseItems.length) showcaseItems = [items[0]];
       showcaseIndex = 0;
     }
+
     const featured = showcaseItems[showcaseIndex % showcaseItems.length];
     const first = Array.isArray(featured.images) ? featured.images[0] : null;
     const image = safeImageUrl(featured.image_url || featured.image_urls?.[0] ||
@@ -210,7 +248,36 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     const isMostLiked = favourites.has(String(featured.id));
 
     categoryShowcase.classList.add("category-photo-showcase");
-    categoryShowcase.setAttribute("aria-label", "Most-liked Steptown product");
+    categoryShowcase.setAttribute("aria-label", desktopShowcase && !categorySlug
+      ? "Featured products from Catering, Barbecue and Cake"
+      : "Featured Steptown product");
+
+    if (desktopShowcase && !categorySlug) {
+      const dots = showcaseItems.map((item, index) =>
+        '<button type="button" class="category-featured-dot' + (index === showcaseIndex ? ' is-active' : '') +
+        '" data-category-featured-dot="' + index + '" aria-label="Show featured item ' + (index + 1) +
+        '" aria-pressed="' + (index === showcaseIndex) + '"></button>'
+      ).join("");
+      categoryShowcase.innerHTML =
+        '<article class="category-photo-featured category-photo-featured-desktop">' +
+          '<a class="category-photo-featured-image" href="' + href + '" aria-label="View ' + title + '">' +
+            (image
+              ? '<img src="' + escapeHtml(image) + '" alt="' + title + '" loading="eager" fetchpriority="high" decoding="async">'
+              : '<span class="category-photo-placeholder">steptown</span>') +
+            '<span class="category-photo-shade"></span>' +
+          '</a>' +
+          '<div class="category-featured-info">' +
+            '<span class="category-featured-pill">' + escapeHtml(category) + '</span>' +
+            '<a href="' + href + '" class="category-featured-title">' + title + '</a>' +
+            '<strong class="category-featured-price">' + escapeHtml(price) + '</strong>' +
+          '</div>' +
+          '<div class="category-featured-dots" role="group" aria-label="Featured products">' + dots + '</div>' +
+        '</article>';
+      return String(featured.id);
+    }
+
+    // Mobile markup and interaction are intentionally kept at the 0e7d3e9
+    // layout: one featured product with the existing favourite and quick-add.
     categoryShowcase.innerHTML =
       '<article class="category-photo-featured">' +
         '<a class="category-photo-featured-image" href="' + href + '" aria-label="View ' + title + '">' +
@@ -246,7 +313,17 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     return String(featured.id);
   }
 
-  function renderProducts() {
+  categoryShowcase.addEventListener("mouseenter", () => {
+    showcaseHoverPaused = true;
+    if (showcaseTimer) window.clearInterval(showcaseTimer);
+    showcaseTimer = null;
+  });
+  categoryShowcase.addEventListener("mouseleave", () => {
+    showcaseHoverPaused = false;
+    startShowcaseRotation();
+  });
+
+    function renderProducts() {
     const productRoute = pathname.startsWith("/product/");
     const productSlug = productRoute ? pathname.split("/").filter(Boolean).at(-1) : "";
     let filtered = visibleProducts();
@@ -700,6 +777,16 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     }
   });
   categoryShowcase.addEventListener("click", event => {
+    const dot = event.target.closest("[data-category-featured-dot]");
+    if (dot) {
+      event.preventDefault();
+      const nextIndex = Number(dot.dataset.categoryFeaturedDot);
+      if (Number.isInteger(nextIndex) && nextIndex >= 0 && nextIndex < showcaseItems.length) {
+        showcaseIndex = nextIndex;
+        renderCategoryPhotoShowcase(showcaseItems, true);
+      }
+      return;
+    }
     const addButton = event.target.closest("[data-category-featured-add]");
     if (addButton) {
       event.preventDefault();
@@ -750,30 +837,21 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   renderCart();
   void syncAccountCart();
   if (categoryRoute) {
-    const advanceShowcase = () => {
-      if (document.hidden || !showcaseItems.length) return;
-      showcaseIndex = (showcaseIndex + 1) % showcaseItems.length;
-      const featuredId = renderCategoryPhotoShowcase(showcaseItems, true);
-      syncFeaturedProductCardVisibility(featuredId);
-    };
     const syncShowcaseForViewport = () => {
-      if (showcaseTimer) {
-        window.clearInterval(showcaseTimer);
-        showcaseTimer = null;
-      }
-      // Re-render when crossing the desktop breakpoint so mobile retains the
-      // single static 0e7d3e9-style hero while desktop gets the three-item reel.
+      if (showcaseTimer) window.clearInterval(showcaseTimer);
+      showcaseTimer = null;
+      showcaseItems = [];
       renderCategoryPhotoShowcase(visibleProducts());
-      syncFeaturedProductCardVisibility(showcaseItems[showcaseIndex]?.id || "");
-      if (window.matchMedia("(min-width: 1024px)").matches) {
-        showcaseTimer = window.setInterval(advanceShowcase, 3000);
-      }
+      syncFeaturedProductCardVisibility();
+      startShowcaseRotation();
     };
     syncShowcaseForViewport();
     window.addEventListener("resize", syncShowcaseForViewport, {passive:true});
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && showcaseItems.length) {
-        syncFeaturedProductCardVisibility(showcaseItems[showcaseIndex]?.id || "");
+      if (!document.hidden) startShowcaseRotation();
+      else if (showcaseTimer) {
+        window.clearInterval(showcaseTimer);
+        showcaseTimer = null;
       }
     });
   }
