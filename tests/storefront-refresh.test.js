@@ -97,7 +97,8 @@ test("mobile Categories keeps the single 0e7d3e9-style hero and the original two
   assert.match(store, /Mobile markup and interaction are intentionally kept at the 0e7d3e9/);
   assert.match(swipeStyles, /body\.route-categories \.category-photo-featured \{[\s\S]*?height:clamp\(350px,92vw,420px\)/);
   assert.match(cardStyles, /html body\.route-categories main #menu #product-grid\.product-grid:not\(\.product-detail-grid\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(css, /@media\(min-width:1024px\)\{[\s\S]*?body\.route-categories \.category-photo-featured-desktop/);\n  assert.doesNotMatch(css, /body\.route-categories \.category-photo-featured\s*\{/);
+  assert.match(css, /@media\(min-width:1024px\)\{[\s\S]*?body\.route-categories \.category-photo-featured-desktop/);
+  assert.doesNotMatch(css, /body\.route-categories \.category-photo-featured\s*\{/);
   assert.match(css, /\.site-header \.header-profile-button\s*\{ display:none!important; \}/);
 });
 
