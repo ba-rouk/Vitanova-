@@ -75,7 +75,7 @@
 
 @media (max-width:1023px) {
   body.route-swipe-home .mobile-dock,body.route-categories .mobile-dock,body.route-cart .mobile-dock,
-  body.route-order .mobile-dock,body.route-confirmation .mobile-dock,body.route-customer-page .mobile-dock,
+  body.route-order .mobile-dock,body.route-confirmation .mobile-dock,body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock,
   body.route-product-detail .mobile-dock {
     position:fixed!important;left:12px!important;right:12px!important;bottom:calc(11px + env(safe-area-inset-bottom,0px))!important;
     z-index:1800!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;
@@ -87,7 +87,7 @@
   body.route-cart .mobile-dock::before,body.route-cart .mobile-dock::after,
   body.route-order .mobile-dock::before,body.route-order .mobile-dock::after,
   body.route-confirmation .mobile-dock::before,body.route-confirmation .mobile-dock::after,
-  body.route-customer-page .mobile-dock::before,body.route-customer-page .mobile-dock::after,
+  body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock::before,body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock::after,
   body.route-product-detail .mobile-dock::before,body.route-product-detail .mobile-dock::after { display:none!important;content:none!important; }
 
   body.route-swipe-home .mobile-dock>a,body.route-swipe-home .mobile-dock>button,
@@ -95,7 +95,7 @@
   body.route-cart .mobile-dock>a,body.route-cart .mobile-dock>button,
   body.route-order .mobile-dock>a,body.route-order .mobile-dock>button,
   body.route-confirmation .mobile-dock>a,body.route-confirmation .mobile-dock>button,
-  body.route-customer-page .mobile-dock>a,body.route-customer-page .mobile-dock>button,
+  body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock>a,body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock>button,
   body.route-product-detail .mobile-dock>a,body.route-product-detail .mobile-dock>button {
     position:static!important;display:grid!important;flex:0 0 52px!important;place-items:center!important;width:52px!important;min-width:52px!important;
     max-width:52px!important;height:52px!important;min-height:52px!important;max-height:52px!important;margin:0!important;padding:0!important;
@@ -106,17 +106,17 @@
   }
   body.route-swipe-home .mobile-dock>.dock-active,body.route-categories .mobile-dock>.dock-active,
   body.route-cart .mobile-dock>.dock-active,body.route-order .mobile-dock>.dock-active,
-  body.route-confirmation .mobile-dock>.dock-active,body.route-customer-page .mobile-dock>.dock-active,
+  body.route-confirmation .mobile-dock>.dock-active,body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock>.dock-active,
   body.route-product-detail .mobile-dock>.dock-active {
     flex:0 0 52px!important;width:52px!important;min-width:52px!important;max-width:52px!important;height:52px!important;
     min-height:52px!important;max-height:52px!important;gap:0!important;padding:0!important;border-radius:50%!important;color:#111827!important;
     background:rgba(255,255,255,.96)!important;border-color:#fff!important;box-shadow:0 7px 20px rgba(15,23,42,.17),inset 0 1px 0 #fff!important;
   }
   body.route-swipe-home .mobile-dock small,body.route-categories .mobile-dock small,body.route-cart .mobile-dock small,
-  body.route-order .mobile-dock small,body.route-confirmation .mobile-dock small,body.route-customer-page .mobile-dock small,
+  body.route-order .mobile-dock small,body.route-confirmation .mobile-dock small,body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock small,
   body.route-product-detail .mobile-dock small { display:none!important; }
   body.route-swipe-home .mobile-dock .dock-count,body.route-categories .mobile-dock .dock-count,body.route-cart .mobile-dock .dock-count,
-  body.route-order .mobile-dock .dock-count,body.route-confirmation .mobile-dock .dock-count,body.route-customer-page .mobile-dock .dock-count,
+  body.route-order .mobile-dock .dock-count,body.route-confirmation .mobile-dock .dock-count,body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock .dock-count,
   body.route-product-detail .mobile-dock .dock-count {
     position:absolute!important;top:-5px!important;right:-5px!important;display:grid!important;min-width:19px!important;height:19px!important;
     padding:0 4px!important;border:2px solid #fff!important;border-radius:999px!important;color:#fff!important;background:#e11d48!important;
@@ -196,3 +196,7 @@
 @media (max-width:1023px) {
   .product-discovery-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important; }
 }
+
+/* Login and registration keep their focused full-screen account layout. */
+body.route-auth-login .mobile-dock,
+body.route-auth-register .mobile-dock { display:none!important; }
