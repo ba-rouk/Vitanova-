@@ -44,7 +44,7 @@ test("product detail renders customer ratings and horizontal related items", () 
 
 test("desktop category shelf rotates every three seconds and category grid uses four columns", () => {
   assert.match(store, /window\.setInterval\(\(\) => \{[\s\S]*?\}, 3000\)/);
-  assert.match(css, /grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.match(css, /grid-template-columns:\s*repeat\(4,minmax\(0,1fr\)\)/);
   assert.match(css, /category-photo-showcase/);
 });
 
@@ -61,5 +61,5 @@ test("all routes share the white Steptown footer and animated branded loader", (
 
 test("cart badge is positioned outside the cart icon and desktop detail uses a 70/30 split", () => {
   assert.match(css, /\.header-cart-count\s*\{[^}]*top:\s*-\d+px[^}]*right:\s*-\d+px/s);
-  assert.match(css, /grid-template-columns:\s:minmax\(0, 7fr\) minmax\(240px, 3fr\)/);
+  assert.match(css, /grid-template-columns:minmax\(0,7fr\) minmax\(240px,3fr\)/);
 });

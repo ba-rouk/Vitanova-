@@ -483,3 +483,11 @@ body.route-categories .product-grid [data-product-id][hidden] { display:none!imp
   .steptown-loader-dots i { animation:none; }
   .steptown-loader { transition:none; }
 }
+
+@media (min-width:721px) and (max-width:1023px) {
+  .site-header .desktop-primary-nav { display:none!important; }
+  .site-header .menu-toggle { display:flex!important; }
+  .site-header .header-inner { gap:12px; }
+  .site-header .primary-nav { display:none!important; }
+  .site-header .primary-nav.is-open { display:flex!important; }
+}
