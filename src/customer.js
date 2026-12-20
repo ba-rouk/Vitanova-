@@ -260,9 +260,35 @@ if (isAuthRoute) {
     });
   }
 
-  function renderProfile(payload, favouriteProducts = []) {
+  function renderProfile(payload, favouriteProducts = [], orderPayload = null) {
     const profile = payload.profile || {};
     const user = payload.user || {};
+    const desktopProfileSections = window.matchMedia("(min-width:1024px)").matches
+      ? (() => {
+          const orders = Array.isArray(orderPayload?.orders) ? orderPayload.orders.slice(0, 3) : [];
+          const orderRows = orderPayload?.verified === false
+            ? '<p class="customer-profile-muted">Verify your email to view order history.</p>'
+            : orders.length
+              ? orders.map(order => {
+                  const dateValue = order.created_at ? new Date(order.created_at) : null;
+                  const dateLabel = dateValue && Number.isFinite(dateValue.getTime()) ? dateValue.toLocaleDateString() : "Date unavailable";
+                  return '<article class="customer-profile-order-row"><div><strong>' +
+                    escapeHtml(order.order_number || "Order") + '</strong><small>' + escapeHtml(dateLabel) +
+                    '</small></div><span>' + escapeHtml(order.status || "Submitted") + '</span></article>';
+                }).join("")
+              : '<p class="customer-profile-muted">No orders have been placed yet.</p>';
+          const email = user.email || "Not provided";
+          const verified = user.email_confirmed_at ? "Verified" : "Not verified";
+          return '<section class="customer-profile-desktop-overview" aria-label="Order history and account settings">' +
+            '<div class="customer-profile-desktop-block"><div class="customer-profile-desktop-heading"><h2>Recent orders</h2><a href="/profile/orders">View all</a></div>' +
+              '<div class="customer-profile-order-list">' + orderRows + '</div></div>' +
+            '<div class="customer-profile-desktop-block"><div class="customer-profile-desktop-heading"><h2>Account settings</h2></div>' +
+              '<div class="customer-profile-setting-row"><span>Email address</span><strong>' + escapeHtml(email) + '</strong></div>' +
+              '<div class="customer-profile-setting-row"><span>Email verification</span><strong>' + verified + '</strong></div>' +
+              '<div class="customer-profile-setting-row"><span>Phone number</span><strong>' + escapeHtml(profile.phone || user.phone || "Not provided") + '</strong></div>' +
+            '</div></section>';
+        })()
+      : "";
     const name = profile.full_name || user.user_metadata?.full_name || user.user_metadata?.name || "Steptown customer";
     const phone = profile.phone || user.phone || "Not provided";
     const favouritesMarkup = favouriteProducts.length
@@ -276,6 +302,7 @@ if (isAuthRoute) {
     shell(
       '<h1>Your profile.</h1><p class="customer-intro">Your Steptown account and order details.</p>' +
       '<div class="customer-profile-details"><div><small>FULL NAME</small><strong>' + escapeHtml(name) + '</strong></div><div><small>PHONE NUMBER</small><strong>' + escapeHtml(phone) + '</strong></div></div>' +
+      desktopProfileSections +
       '<section class="customer-favourites"><h2>Your favourites</h2><div class="product-grid customer-favourites-grid" data-product-list="shared" data-product-view="favourites">' + favouritesMarkup + '</div></section>' +
       '<div class="customer-profile-actions"><a class="customer-submit" href="/profile/orders">View order history</a><a class="customer-secondary" href="/categories">Browse menu</a><button id="customer-signout" class="customer-secondary" type="button">Sign out</button></div>' +
       '<p class="customer-error" id="customer-profile-error" role="alert"></p>',
@@ -438,12 +465,16 @@ if (isAuthRoute) {
           return;
         }
         if (!response.ok) throw new Error(payload.error || "Your profile could not be loaded.");
-        const [savedResponse, productResponse] = await Promise.all([
+        const desktopViewport = window.matchMedia("(min-width:1024px)").matches;
+        const requests = [
           apiFetch("/api/profile/favourites"),
           fetch("/api/catalog", { credentials:"same-origin" })
-        ]);
+        ];
+        if (desktopViewport) requests.push(apiFetch("/api/profile/orders"));
+        const [savedResponse, productResponse, ordersResponse] = await Promise.all(requests);
         const savedPayload = savedResponse.ok ? await savedResponse.json() : { product_ids:[] };
         const productPayload = productResponse.ok ? await productResponse.json() : { products:[] };
+        const orderPayload = desktopViewport && ordersResponse?.ok ? await ordersResponse.json() : null;
         let localIds = [];
         localIds = readFavouriteIds();
         const mergedIds = [...new Set([...(savedPayload.product_ids || []), ...(Array.isArray(localIds) ? localIds : [])])];
@@ -452,7 +483,7 @@ if (isAuthRoute) {
           writeFavouriteIds(mergedIds);
         }
         const favouriteProducts = (productPayload.products || []).filter(product => mergedIds.includes(product.id));
-        renderProfile(payload, favouriteProducts);
+        renderProfile(payload, favouriteProducts, orderPayload);
       }
     } catch (cause) {
       shell('<h1>Account unavailable.</h1><p class="customer-intro">' + escapeHtml(cause.message || "Please refresh and try again.") + '</p><a class="customer-submit" href="/login?next=' + encodeURIComponent(route) + '">Sign in again</a>', "SECURE ACCOUNT");
