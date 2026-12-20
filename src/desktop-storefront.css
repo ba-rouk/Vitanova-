@@ -166,8 +166,10 @@
     text-decoration:none;
   }
   .site-header .primary-nav a:hover { color:#a64d37!important;background:#faf3f0!important; }
+  body.route-customer-page .site-header { display:none!important; }
   body.route-customer-page .site-header .desktop-primary-nav { display:none!important; }
   body.route-customer-page .site-header .header-actions { display:none!important; }
+  body.route-customer-page .mobile-dock { display:none!important; }
 
   /* Desktop category catalogue: four products across each row. */
   body.route-categories #product-grid.product-grid:not(.product-detail-grid) {
@@ -535,4 +537,12 @@
 @media (prefers-reduced-motion:reduce) {
   .customer-auth-brand::before,
   .customer-auth-brand::after { animation:none!important; }
+}
+
+/* Preserve the locked mobile account and product-detail layouts. The wrappers
+   added for the desktop composition collapse back to the original structure. */
+@media (max-width:1023px) {
+  body.route-customer-page .customer-auth-brand { display:none!important; }
+  body.route-customer-page .customer-auth-form-side { display:contents!important; }
+  body.route-product-detail .product-other-section { display:none!important; }
 }
