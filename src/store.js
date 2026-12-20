@@ -259,7 +259,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     categoryShowcase.classList.add("category-photo-showcase");
     categoryShowcase.setAttribute("aria-label", desktopShowcase && !categorySlug
       ? "Featured products from Catering, Barbecue and Cake"
-      : "Featured Steptown product");
+      : "Most-liked Steptown product");
 
     if (desktopShowcase && !categorySlug) {
       const dots = showcaseItems.map((item, index) =>
