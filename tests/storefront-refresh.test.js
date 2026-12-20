@@ -14,13 +14,13 @@ const [index, store, card, page, css, main, loader] = await Promise.all([
 ]);
 
 test("desktop storefront opens on categories and uses centred search with category/profile/cart/menu actions", () => {
-  assert.match(store, /pathname === "\\/" && window\\.matchMedia\\("\\(min-width: 1024px\\)"\\)\\.matches/);
-  assert.match(index, /<nav class="desktop-primary-nav" aria-label="Product search">/);
-  assert.match(index, /class="route-search-mount"/);
-  assert.match(index, /class="header-category-button"/);
-  assert.match(index, /class="header-profile-button"/);
-  assert.match(index, /id="headerCartBtn"/);
-  assert.match(index, /class="menu-toggle"/);
+  assert.ok(store.includes('pathname === "/" && window.matchMedia("(min-width: 1024px)").matches'));
+  assert.ok(index.includes('<nav class="desktop-primary-nav" aria-label="Product search">'));
+  assert.ok(index.includes('class="route-search-mount"'));
+  assert.ok(index.includes('class="header-category-button"'));
+  assert.ok(index.includes('class="header-profile-button"'));
+  assert.ok(index.includes('id="headerCartBtn"'));
+  assert.ok(index.includes('class="menu-toggle"'));
 });
 
 test("catalogue product cards open a dedicated product page before the order form", () => {
