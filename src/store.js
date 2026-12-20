@@ -62,6 +62,16 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     }
   }
 
+  function openProductInSwipeDetail(product) {
+    if (!product?.id) return;
+    window.dispatchEvent(new CustomEvent("steptown:open-product-detail", {
+      detail: {
+        product,
+        liked: readFavouriteIds().includes(String(product.id))
+      }
+    }));
+  }
+
   function money(value) {
     return new Intl.NumberFormat("en-RW", {
       style: "currency", currency: "RWF", maximumFractionDigits: 0
@@ -179,12 +189,9 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       return "";
     }
 
-    if (!preserveIndex) {
-      showcaseItems = [...items];
-      showcaseIndex = showcaseIndex % showcaseItems.length;
-    } else {
-      showcaseItems = [...items];
-    }
+    const nextShowcaseItems = [...items].slice(0, 5);
+    showcaseItems = nextShowcaseItems;
+    showcaseIndex = showcaseItems.length ? showcaseIndex % showcaseItems.length : 0;
     const favourites = new Set(savedFavourites().map(String));
     const featured = showcaseItems[showcaseIndex % showcaseItems.length];
     const first = Array.isArray(featured.images) ? featured.images[0] : null;
@@ -649,6 +656,17 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
 
   bindProductGallery(productGrid);
   productGrid.addEventListener("click", (event) => {
+    const categoryProductLink = event.target.closest('a[href^="/product/"]');
+    if (categoryRoute && categoryProductLink) {
+      const productCard = categoryProductLink.closest("[data-product-id]");
+      const selectedProduct = products.find(item => String(item.id) === String(productCard?.dataset.productId));
+      if (selectedProduct) {
+        event.preventDefault();
+        openProductInSwipeDetail(selectedProduct);
+        return;
+      }
+    }
+
     const ratingChoice = event.target.closest("[data-set-rating]");
     if (ratingChoice) {
       activeRatingSelection = Number(ratingChoice.dataset.setRating);
@@ -694,6 +712,15 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     }
   });
   categoryShowcase.addEventListener("click", event => {
+    const featuredLink = event.target.closest('a[href^="/product/"]');
+    if (featuredLink && categoryRoute) {
+      event.preventDefault();
+      event.stopPropagation();
+      const featuredProduct = showcaseItems[showcaseIndex];
+      if (featuredProduct) openProductInSwipeDetail(featuredProduct);
+      return;
+    }
+
     const addButton = event.target.closest("[data-category-featured-add]");
     if (addButton) {
       event.preventDefault();
@@ -749,7 +776,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       showcaseIndex = (showcaseIndex + 1) % showcaseItems.length;
       const featuredId = renderCategoryPhotoShowcase(showcaseItems, true);
       syncFeaturedProductCardVisibility(featuredId);
-    }, 3000);
+    }, 7000);
     window.addEventListener("resize", () => syncFeaturedProductCardVisibility(
       showcaseItems[showcaseIndex]?.id || ""
     ), {passive:true});

@@ -669,6 +669,13 @@ searchForm?.addEventListener("submit", event => {
   else window.location.assign("/categories?q=" + encodeURIComponent(value));
 });
 
+window.addEventListener("steptown:open-product-detail", event => {
+  const product = event.detail?.product;
+  if (!product?.id) return;
+  productCache.set(String(product.id), product);
+  void openProductDetail(product, event.detail?.liked === true);
+});
+
 document.addEventListener("click", event => {
   if (categoryControl && !categoryControl.contains(event.target)) setCategoryMenu(false);
 
