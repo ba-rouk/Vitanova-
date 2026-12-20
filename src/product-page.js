@@ -53,10 +53,10 @@ export function renderProductPage(product, options = {}) {
           '<p>Choose how you would like to order. Steptown will confirm availability and final details.</p>' +
           '<div class="product-desktop-info" hidden aria-label="Product information">' +
             '<div><small>DELIVERY</small><strong>Pickup &amp; delivery</strong></div>' +
-            '<div><small>RATING</small><strong data-current-rating>Loading ratings…</strong></div>' +
+            '<div><small>RATING</small><strong data-desktop-current-rating>Loading ratings…</strong></div>' +
             '<div><small>CATEGORY</small><strong>' + escapeHtml(categoryName) + '</strong></div>' +
           '</div>' +
-          '<a class="product-purchase-buy" href="' + escapeHtml(href) + '">Buy it now</a>' +
+          '<a class="product-purchase-buy" href="' + escapeHtml(href) + '">Buy now</a>' +
           '<button class="product-purchase-add" type="button" data-add-product="' + escapeHtml(product.id) + '">Add to cart</button>' +
         '</aside>' +
       '</div>' +
