@@ -338,12 +338,15 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   function applyDetailRatingSummary(summary) {
     const average = summary.average_rating == null ? null : Number(summary.average_rating);
     const count = Number(summary.rating_count || 0);
-    const current = productGrid?.querySelector("[data-current-rating]");
+    const current = productGrid?.querySelector(".product-rating-panel [data-current-rating]");
+    const desktopCurrent = productGrid?.querySelector("[data-desktop-current-rating]");
     const stars = productGrid?.querySelector("[data-rating-average-stars]");
     const own = productGrid?.querySelector("[data-user-rating]");
-    if (current) current.textContent = count && average != null
+    const currentText = count && average != null
       ? average.toFixed(1) + " / 5 · " + count + (count === 1 ? " rating" : " ratings")
       : "No ratings yet";
+    if (current) current.textContent = currentText;
+    if (desktopCurrent) desktopCurrent.textContent = currentText;
     if (stars) {
       const filled = average == null ? 0 : Math.round(average);
       stars.textContent = "★".repeat(filled) + "☆".repeat(5 - filled);
@@ -589,7 +592,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
         fetch("/api/catalog/product?reference=" + encodeURIComponent(productSlugRoute), {
           credentials:"same-origin", headers:{Accept:"application/json"}, cache:"no-store"
         }),
-        fetch("/api/catalog?limit=60&offset=0", {
+        fetch("/api/catalog?limit=1&offset=0", {
           credentials:"same-origin", headers:{Accept:"application/json"}, cache:"default"
         })
       ]);
@@ -600,12 +603,40 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       const product = productPayload.product;
       const menuPayload = await menuResponse.json().catch(() => ({}));
       categories = Array.isArray(menuPayload.categories) ? menuPayload.categories : [];
-      const catalogueProducts = Array.isArray(menuPayload.products) ? menuPayload.products : [];
-      // Include the wider menu so both same-category and other-category grids can populate.
-      products = [
-        product,
-        ...catalogueProducts.filter(item => String(item.id) !== String(product.id))
-      ];
+
+      if (window.matchMedia("(min-width:1024px)").matches) {
+        // Desktop needs the wider catalogue for its More and Explore grids.
+        const catalogueResponse = await fetch("/api/catalog?limit=60&offset=0", {
+          credentials:"same-origin", headers:{Accept:"application/json"}, cache:"default"
+        });
+        const cataloguePayload = await catalogueResponse.json().catch(() => ({}));
+        const catalogueProducts = catalogueResponse.ok && Array.isArray(cataloguePayload.products)
+          ? cataloguePayload.products
+          : [];
+        products = [
+          product,
+          ...catalogueProducts.filter(item => String(item.id) !== String(product.id))
+        ];
+      } else {
+        // Keep the pre-existing mobile data path unchanged.
+        const category = categories.find(item => String(item.id) === String(product.category_id)) ||
+          categories.find(item => String(item.slug || "").toLowerCase() === String(product.category_slug || product.category?.slug || "").toLowerCase());
+        const relatedCategorySlug = String(category?.slug || product.category_slug || product.category?.slug || "").trim();
+        const relatedParams = new URLSearchParams({limit:"36",offset:"0"});
+        if (relatedCategorySlug) relatedParams.set("category", relatedCategorySlug);
+        const relatedResponse = await fetch("/api/catalog?" + relatedParams.toString(), {
+          credentials:"same-origin", headers:{Accept:"application/json"}, cache:"default"
+        });
+        const relatedPayload = await relatedResponse.json().catch(() => ({}));
+        const related = relatedResponse.ok && Array.isArray(relatedPayload.products) ? relatedPayload.products : [];
+        const sameCategory = related.filter(item =>
+          String(item.id) !== String(product.id) &&
+          (String(item.category_id) === String(product.category_id) ||
+            categoryName(item.category_id, item.category?.name || item.category_name).toLowerCase() ===
+            categoryName(product.category_id, product.category?.name || product.category_name).toLowerCase())
+        );
+        products = [product, ...sameCategory];
+      }
       renderProducts();
       catalogStatus.hidden = true;
     } catch (error) {
