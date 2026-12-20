@@ -45,7 +45,7 @@ test("mobile cart badge floats beyond the cart icon circle and remains above the
 });
 
 test("mobile category hero uses one full-bleed image with the details panel floating over it", () => {
-  assert.match(refreshCss, /body\.route-categories \.category-photo-featured \{[\s\S]*?display:block!important[\s\S]*?grid-template-rows:none!important[\s\S]*?height:clamp\(320px,92vw,390px\)!important/);
+  assert.match(refreshCss, /body\.route-categories \.category-photo-featured \{[\s\S]*?display:block!important[\s\S]*?height:clamp\(320px,92vw,390px\)!important[\s\S]*?grid-template-rows:none!important/);
   assert.match(refreshCss, /body\.route-categories \.category-photo-featured-image \{[\s\S]*?position:absolute!important[\s\S]*?inset:0!important[\s\S]*?height:100%!important/);
   assert.match(refreshCss, /body\.route-categories \.category-photo-featured \.category-featured-info \{[\s\S]*?position:absolute!important[\s\S]*?bottom:11px!important[\s\S]*?background:rgba\(255,255,255,\.94\)!important/);
 });
