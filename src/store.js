@@ -144,7 +144,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   }
 
   function visibleProducts() {
-    const search = searchInput ? searchInput.value.trim().toLowerCase() : "";
+    const search = String(menuSearch || "").trim().toLowerCase();
     return products.filter((product) => {
       const inCategory = selectedCategory === "all" || product.category_id === selectedCategory;
       const text = [product.name, product.description, product.description_1, product.description_2, product.description_3, categoryName(product.category_id)].filter(Boolean).join(" ").toLowerCase();
@@ -331,6 +331,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     const featuredCategoryProductId = categoryRoute && !productRoute
       ? renderCategoryPhotoShowcase(filtered)
       : "";
+    if (categoryRoute && !productRoute) startShowcaseRotation();
     const selected = categories.find(category => category.id === selectedCategory);
     if (productHeading) productHeading.textContent = productRoute ? (filtered[0]?.name || "Product not found") : (selected ? normalizeCategoryLabel(selected.name) : "Explore the menu");
     if (catalogCount) catalogCount.textContent = productRoute ? "" : filtered.length + (filtered.length === 1 ? " item" : " items");
@@ -820,14 +821,8 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     renderProducts();
   });
 
-  if (searchInput) searchInput.addEventListener("input", () => {
-    menuSearch = searchInput.value.trim();
-    if (searchTimer) clearTimeout(searchTimer);
-    searchTimer = setTimeout(async () => {
-      try { await fetchMenuPage(0, menuSearch, false); }
-      catch (error) { console.warn("Menu search failed:", error.message); }
-    }, 160);
-  });
+  // Desktop type-ahead suggestions are handled by desktop-search.js.
+  // Catalogue filtering is committed only when the user presses Enter.
   document.querySelectorAll('.desktop-primary-nav a[href="/categories"], .primary-nav a[href="/categories"], .mobile-dock a[href="/categories"]').forEach(link => {
     const warmMenu = () => fetch("/api/catalog?limit=12&offset=0", { credentials:"same-origin" }).catch(() => {});
     link.addEventListener("pointerenter", warmMenu, { once:true });
