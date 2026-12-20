@@ -9,6 +9,7 @@ const money = value => new Intl.NumberFormat("en-RW", {style:"currency",currency
 let savedItems = [];
 let busy = false;
 let sendingOrder = false;
+let checkoutOpen = false;
 
 async function request(url, options = {}) {
   const response = await fetch(url, {credentials:"same-origin", ...options});
@@ -62,16 +63,21 @@ function cartTotal(items) {
 
 function updateBadge() {
   const count = cartItemCount(savedItems);
-  document.querySelectorAll("#mobile-cart-count").forEach(badge => {
+  document.querySelectorAll("#mobile-cart-count,#header-cart-count").forEach(badge => {
     badge.textContent = count > 99 ? "99+" : String(count);
     badge.hidden = count === 0;
   });
+  const button = document.querySelector("#headerCartBtn,.mobile-dock-cart");
+  if (button) button.setAttribute("aria-label", count ? "Cart, " + count + " items" : "Cart");
 }
 
 function setCartFormAvailability() {
   const form = document.querySelector("#cart-order-form");
   const submit = document.querySelector("#cart-order-submit");
-  if (form) form.hidden = savedItems.length === 0;
+  const checkout = document.querySelector("#cart-checkout-start");
+  if (!savedItems.length) checkoutOpen = false;
+  if (form) form.hidden = savedItems.length === 0 || !checkoutOpen;
+  if (checkout) checkout.hidden = savedItems.length === 0;
   if (submit) submit.disabled = !savedItems.length || busy || sendingOrder;
 }
 
@@ -216,7 +222,7 @@ async function submitCartOrder(form) {
 
   sendingOrder = true;
   setCartFormAvailability();
-  if (submit) submit.textContent = "Sending order…";
+  if (submit) submit.textContent = "Placing order…";
   try {
     const response = await apiFetch("/api/orders", {
       method:"POST",
@@ -247,7 +253,7 @@ async function submitCartOrder(form) {
     if (status) status.textContent = error.message || "Connection problem. Please try again.";
   } finally {
     sendingOrder = false;
-    if (submit) submit.textContent = "Send order";
+    if (submit) submit.textContent = "Place order for all items";
     setCartFormAvailability();
   }
 }
@@ -256,7 +262,14 @@ async function startCart() {
   setPage();
   const host = document.querySelector("#saved-cart-list");
   const form = document.querySelector("#cart-order-form");
+  const checkoutButton = document.querySelector("#cart-checkout-start");
   if (!host) return;
+  checkoutButton?.addEventListener("click", () => {
+    if (!savedItems.length || !form) return;
+    checkoutOpen = true;
+    setCartFormAvailability();
+    form.scrollIntoView({behavior:"smooth",block:"start"});
+  });
   const guestItems = readGuestCart();
 
   let accountItems = [];
