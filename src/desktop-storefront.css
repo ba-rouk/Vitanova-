@@ -166,6 +166,9 @@
     text-decoration:none;
   }
   .site-header .primary-nav a:hover { color:#a64d37!important;background:#faf3f0!important; }
+  .site-header .primary-nav a.desktop-menu-only[hidden] { display:flex!important; }
+  .site-header .primary-nav a[href="/categories"],
+  .site-header .primary-nav a[href="/profile"] { display:none!important; }
   body.route-customer-page .site-header { display:none!important; }
   body.route-customer-page .site-header .desktop-primary-nav { display:none!important; }
   body.route-customer-page .site-header .header-actions { display:none!important; }
