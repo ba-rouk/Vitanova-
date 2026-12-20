@@ -48,11 +48,7 @@ function formatPrice(value) {
   if (value == null || value === "") return "Request a quote";
   const amount = Number(value);
   return Number.isFinite(amount)
-    ? new Intl.NumberFormat("en-RW", {
-        style: "currency",
-        currency: "RWF",
-        maximumFractionDigits: 0
-      }).format(amount)
+    ? "RWF " + new Intl.NumberFormat("en-RW", { maximumFractionDigits:0 }).format(amount)
     : "Request a quote";
 }
 
