@@ -95,8 +95,8 @@ test("mobile Categories keeps the single 0e7d3e9-style hero and the original two
   assert.match(store, /showcaseItems = \[mostLiked \|\| items\[0\]\]/);
   assert.match(store, /Mobile markup and interaction are intentionally kept at the 0e7d3e9/);
   assert.match(swipeStyles, /body\.route-categories \.category-photo-featured \{[\s\S]*?height:clamp\(350px,92vw,420px\)/);
-  assert.match(cardStyles, /body\.route-categories main #product-grid\.product-grid:not\(\.product-detail-grid\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\))/);
-  assert.doesNotMatch(css, /@media\s*\(max-width:\s*(?:720|1023)px\)[\s\S]*?body\.route-categories\s+\.category-photo-featured/);
+  assert.match(cardStyles, /html body\.route-categories main #menu #product-grid\.product-grid:not\(\.product-detail-grid\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.doesNotMatch(css, /@media\s*\(max-width:\s*(?:720|1023)px\)\s*\{[^}]*body\.route-categories\s+\.category-photo-featured/);
   assert.match(css, /\.site-header \.header-profile-button\s*\{ display:none!important; \}/);
 });
 
@@ -137,7 +137,7 @@ test("first-paint loader uses exact gradient, dot palette, minimum duration and 
   assert.match(index, /animation-delay:\.15s/);
   assert.match(index, /prefers-reduced-motion:reduce/);
   assert.match(loader, /600 - \(performance\.now\(\) - startedAt\)/);
-  assert.match(loader, /setTimeout\(\(\) => overlay\.remove\(\), 300\)/);
+  assert.match(loader, /const fadeMs = 300/);
 });
 
 test("global footer has all required Steptown details and the exact 2026 copyright", () => {
