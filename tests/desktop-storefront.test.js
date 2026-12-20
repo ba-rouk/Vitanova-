@@ -9,6 +9,8 @@ const refreshCss = read("../src/storefront-refresh.css");
 const productPage = read("../src/product-page.js");
 const storeJs = read("../src/store.js");
 const customerJs = read("../src/customer.js");
+const mainJs = read("../src/main.js");
+const desktopHeaderJs = read("../src/desktop-header.js");
 
 test("desktop header keeps the brand left, centred search mount and four right-side controls", () => {
   assert.ok(indexHtml.includes('<a class="brand" href="/"'));
@@ -88,10 +90,10 @@ test("desktop shared header includes search and the required icon order", () => 
   assert.ok(indexHtml.includes('id="desktop-header-search"'));
   assert.ok(indexHtml.includes('id="desktop-header-search-input"'));
   assert.ok(indexHtml.includes('class="route-search-mount" hidden'));
-  assert.ok(desktopCss.includes(".header-category-button { order:1!important; }"));
-  assert.ok(desktopCss.includes(".header-cart-button { order:2!important; }"));
-  assert.ok(desktopCss.includes(".header-profile-button { order:3!important; }"));
-  assert.ok(desktopCss.includes(".header-actions .menu-toggle { order:4!important; }"));
+  assert.ok(desktopCss.includes(".site-header .header-category-button { order:1!important; }"));
+  assert.ok(desktopCss.includes(".site-header .header-cart-button { order:2!important; }"));
+  assert.ok(desktopCss.includes(".site-header .header-profile-button { order:3!important; }"));
+  assert.ok(desktopCss.includes(".site-header .header-actions .menu-toggle { order:4!important; }"));
   assert.ok(desktopCss.includes("body.route-customer-page .site-header { display:block!important; }"));
 });
 
