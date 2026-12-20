@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const [
   index, store, card, page, css, main, loader, server, desktopSearch,
-  cart, order, swipe, swipeStyles, cardStyles
+  cart, order, swipe, swipeStyles, cardStyles, redesignCss
 ] = await Promise.all([
   read("index.html"),
   read("src/store.js"),
@@ -20,7 +20,8 @@ const [
   read("src/order-page.js"),
   read("src/swipe-home.js"),
   read("src/swipe-home.css"),
-  read("src/product-cards.css")
+  read("src/product-cards.css"),
+  read("src/category-redesign.css")
 ]);
 
 test("desktop entry and brand links open Categories, with the requested navigation", () => {
@@ -28,7 +29,7 @@ test("desktop entry and brand links open Categories, with the requested navigati
   assert.match(index, /class="brand" href="\/"/);
   assert.match(index, /data-site-route="categories"/);
   assert.match(index, /href="\/categories#footer-about">About<\/a>/);
-  assert.match(index, /href="\/categories#footer-contact">Contact<\/a>/);
+  assert.match(index, /href="\/categories#footer-contact">Contacts<\/a>/);
   assert.match(index, /class="route-search-mount"/);
   assert.match(index, /class="header-profile-button"/);
   assert.match(index, /class="header-cart-button"/);
@@ -78,30 +79,36 @@ test("shared item page contains gallery, category details, real ratings and rela
   assert.match(store, /No ratings yet/);
 });
 
-test("desktop hero uses one database-first product from each named category and rotates with pause/dots", () => {
-  assert.match(store, /categories\s*\.map\(category => \[\.\.\.uniqueProducts\.values\(\)\]\.find/);
-  assert.match(store, /String\(item\.category_id\) === String\(category\.id\)/);
-  assert.match(store, /Featured products from Catering, Barbecue and Cake/);
-  assert.match(store, /window\.setInterval\(advanceShowcase, 3000\)/);
+test("desktop and mobile Categories share a five-item preloaded crossfade carousel", () => {
+  assert.match(store, /function rankShowcaseProducts/);
+  assert.match(store, /\.slice\(0,5\)/);
+  assert.match(store, /data-category-hero-image/);
+  assert.match(store, /transitionShowcase\(showcaseIndex \+ direction, manual\)/);
+  assert.match(store, /window\.setTimeout\(\(\) => \{[\s\S]*?navigateShowcase\(1, false\)/);
+  assert.match(store, /preloadShowcaseImage\(product\)/);
   assert.match(store, /categoryShowcase\.addEventListener\("mouseenter"/);
-  assert.match(store, /categoryShowcase\.addEventListener\("mouseleave"/);
-  assert.match(store, /data-category-featured-dot/);
-  assert.match(css, /@media\(min-width:1024px\)\{[\s\S]*?body\.route-categories \.category-photo-featured-desktop/);
-  assert.doesNotMatch(css, /body\.route-categories \.category-photo-featured\s*\{/);
-  assert.match(css, /category-showcase\.is-transitioning/);
-  assert.match(css, /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)!important/);
+  assert.match(store, /categoryShowcase\.addEventListener\("focusin"/);
+  assert.match(store, /categoryShowcase\.addEventListener\("pointerdown"/);
+  assert.match(store, /document\.addEventListener\("visibilitychange"/);
+  assert.match(redesignCss, /height:395px!important/);
+  assert.match(redesignCss, /height:370px!important/);
+  assert.match(redesignCss, /height:340px!important/);
+  assert.match(redesignCss, /opacity 900ms cubic-bezier\(\.22,1,\.36,1\)/);
+  assert.match(redesignCss, /category-hero-progress 6000ms linear/);
+  assert.match(redesignCss, /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)!important/);
 });
-
-test("mobile Categories keeps the single 0e7d3e9-style hero and the original two-column card CSS", () => {
-  assert.match(store, /showcaseItems = \[mostLiked \|\| items\[0\]\]/);
-  assert.match(store, /Mobile markup and interaction are intentionally kept at the 0e7d3e9/);
-  assert.match(swipeStyles, /body\.route-categories \.category-photo-featured \{[\s\S]*?height:clamp\(350px,92vw,420px\)/);
-  assert.match(cardStyles, /html body\.route-categories main #menu #product-grid\.product-grid:not\(\.product-detail-grid\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(css, /@media\(min-width:1024px\)\{[\s\S]*?body\.route-categories \.category-photo-featured-desktop/);
-  assert.doesNotMatch(css, /body\.route-categories \.category-photo-featured\s*\{/);
-  assert.match(css, /\.site-header \.header-profile-button\s*\{ display:none!important; \}/);
+ 
+test("Categories mobile now uses the same hero, category pills and compact two-column catalogue", () => {
+  assert.match(store, /renderCategoryPhotoShowcase\(visibleProducts\(\)\)/);
+  assert.match(store, /function renderCategoryFilters/);
+  assert.match(store, /One live catalogue search drives the hero and the grid/);
+  assert.match(redesignCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
+  assert.match(redesignCss, /aspect-ratio:4\/3!important/);
+  assert.match(redesignCss, /overflow-wrap:anywhere!important/);
+  assert.match(redesignCss, /body\.route-categories \.mobile-dock>button\[data-open-search\]/);
+  assert.match(redesignCss, /body\.route-categories \.mobile-dock>a\[data-dock-route="profile"\]\{display:none!important/);
+  assert.match(redesignCss, /@media\(max-width:767px\)[\s\S]*?\.site-header \.header-profile-button,[\s\S]*?display:none!important/);
 });
-
 test("mobile product actions replace the floating dock only on the shared item page", () => {
   assert.match(page, /data-product-back/);
   assert.match(store, /data-product-back/);

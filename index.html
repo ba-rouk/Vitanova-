@@ -91,9 +91,12 @@
       <nav class="desktop-primary-nav" aria-label="Main navigation">
         <a class="is-active" href="/categories" data-site-route="categories" aria-current="page">Categories</a>
         <a href="/categories#footer-about">About</a>
-        <a href="/categories#footer-contact">Contact</a>
+        <a href="/categories#footer-contact">Contacts</a>
         <div class="route-search-mount"></div>
       </nav>
+      <button class="header-search-toggle" type="button" data-open-search aria-label="Search products" title="Search products">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+      </button>
       <div class="header-actions">
         <a class="header-profile-button" href="/profile" aria-label="Open profile" title="Profile">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.6"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
@@ -103,9 +106,6 @@
           <span id="header-cart-count" class="header-cart-count" hidden>0</span>
         </a>
       </div>
-      <button class="header-search-toggle" type="button" data-open-search aria-label="Search products" title="Search products">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
-      </button>
       <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="primary-nav">
         <span></span><span></span><span></span>
       </button>
@@ -123,7 +123,7 @@
     <div class="quick-search-card" role="search">
       <form id="quick-search-form">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
-        <input id="quick-search-input" type="search" placeholder="Search catering, barbecue, cakes..." autocomplete="off" aria-label="Search products">
+        <input id="quick-search-input" type="search" placeholder="Search menu..." autocomplete="off" aria-label="Search products">
         <button type="button" data-close-search aria-label="Close search">×</button>
       </form>
       <p>Search the steptown menu</p>
@@ -192,7 +192,7 @@
         </div>
         <div class="store-intro-row">
           <p>EXPLORE BY CATEGORY</p>
-          <label class="menu-search" for="menu-search"><svg class="menu-search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg><input id="menu-search" type="search" placeholder="Search the menu..." autocomplete="off"></label>
+          <label class="menu-search" for="menu-search"><svg class="menu-search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg><input id="menu-search" type="search" placeholder="Search menu..." autocomplete="off"><button type="button" class="menu-search-clear" data-clear-menu-search aria-label="Clear search" hidden>×</button></label>
         </div>
       </div>
     </div>
@@ -202,7 +202,7 @@
           <p class="catalog-loading">Loading menu categories…</p>
         </div>
         <div class="product-heading">
-          <div><p class="eyebrow"><span class="eyebrow-line"></span> MADE FOR SHARING</p><h3 id="product-heading">Explore the menu</h3></div>
+          <div><p class="eyebrow"><span class="eyebrow-line"></span> MADE FOR SHARING</p><h3 id="product-heading">Explore the menu</h3><p class="catalog-filter-description" id="catalog-filter-description">Browse all Catering, Barbecue and Cake favourites.</p></div>
           <p id="catalog-count" class="catalog-count" aria-live="polite"></p>
         </div>
         <p class="catalog-status" id="catalog-status" role="status" aria-live="polite">Loading the steptown menu…</p>
