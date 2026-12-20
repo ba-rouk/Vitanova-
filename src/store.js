@@ -931,6 +931,10 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       favourite.setAttribute("aria-pressed", String(saved.includes(id)));
       favourite.setAttribute("aria-label", (saved.includes(id) ? "Remove from" : "Add to") + " favourites");
       void syncFavouriteAccount(saved);
+      if (categoryRoute) {
+        renderCategoryPhotoShowcase(visibleProducts());
+        startShowcaseRotation();
+      }
       return;
     }
     const button = event.target.closest("[data-add-product]");
