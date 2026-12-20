@@ -9,11 +9,13 @@ const refreshCss = read("../src/storefront-refresh.css");
 const productPage = read("../src/product-page.js");
 const storeJs = read("../src/store.js");
 const customerJs = read("../src/customer.js");
+const mainJs = read("../src/main.js");
+const desktopHeaderJs = read("../src/desktop-header.js");
 
 test("desktop header keeps the brand left, centred search mount and four right-side controls", () => {
   assert.ok(indexHtml.includes('<a class="brand" href="/"'));
   assert.ok(indexHtml.includes('<nav class="desktop-primary-nav" aria-label="Product search">'));
-  assert.ok(indexHtml.includes('<div class="route-search-mount"></div>'));
+  assert.ok(indexHtml.includes('<div class="route-search-mount" hidden aria-hidden="true"></div>'));
   const category = indexHtml.indexOf('class="header-category-button"');
   const profile = indexHtml.indexOf('class="header-profile-button"');
   const cart = indexHtml.indexOf('class="header-cart-button"');
@@ -81,4 +83,52 @@ test("login, signup and profile share an exact 50-50 desktop brand and form spli
   assert.ok(desktopCss.includes("body.route-customer-page .customer-auth-form-side"));
   assert.ok(customerJs.includes('function renderProfile'));
   assert.ok(customerJs.includes('shell('));
+});
+
+
+test("desktop shared header includes search and the required icon order", () => {
+  assert.ok(indexHtml.includes('id="desktop-header-search"'));
+  assert.ok(indexHtml.includes('id="desktop-header-search-input"'));
+  assert.ok(indexHtml.includes('class="route-search-mount" hidden'));
+  assert.ok(desktopCss.includes(".site-header .header-category-button { order:1!important; }"));
+  assert.ok(desktopCss.includes(".site-header .header-cart-button { order:2!important; }"));
+  assert.ok(desktopCss.includes(".site-header .header-profile-button { order:3!important; }"));
+  assert.ok(desktopCss.includes(".site-header .header-actions .menu-toggle { order:4!important; }"));
+  assert.ok(desktopCss.includes("body.route-customer-page .site-header { display:block!important; }"));
+});
+
+test("desktop product information stays viewport-bounded and shows the metadata row", () => {
+  assert.ok(productPage.includes("product-desktop-info"));
+  assert.ok(productPage.includes("Pickup &amp; delivery"));
+  assert.ok(productPage.includes("data-desktop-current-rating"));
+  assert.ok(desktopCss.includes("max-height:90vh!important;"));
+  assert.ok(desktopCss.includes("max-height:50vh!important;"));
+  assert.ok(desktopCss.includes("object-fit:cover!important;"));
+});
+
+test("product route loads the wider catalogue for related and explore grids", () => {
+  assert.ok(storeJs.includes('/api/catalog?limit=60&offset=0'));
+  assert.ok(storeJs.includes('if (window.matchMedia("(min-width:1024px)").matches)'));
+  assert.ok(storeJs.includes('new URLSearchParams({limit:"36",offset:"0"})'));
+  assert.ok(storeJs.includes("catalogueProducts.filter(item => String(item.id) !== String(product.id))"));
+  assert.ok(desktopCss.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important;"));
+});
+
+test("profile welcome panel uses the signed-in customer's name", () => {
+  assert.ok(customerJs.includes('function shell(content, kicker = "STEPTOWN ACCOUNT", welcomeName = ""'));
+  assert.ok(customerJs.includes('"Welcome back, " + escapeHtml(welcomeName)'));
+  assert.ok(customerJs.includes('"MY STEPTOWN PROFILE",\n      name'));
+});
+
+test("desktop header search behaviour is guarded at 1024px", () => {
+  assert.ok(mainJs.includes('./desktop-header.js'));
+  assert.ok(desktopHeaderJs.includes('matchMedia("(min-width:1024px)")'));
+  assert.ok(indexHtml.includes('class="site-header" id="top"'));
+});
+
+
+test("mobile product rating source and recommendation query remain unchanged", () => {
+  assert.ok(storeJs.includes('.product-rating-panel [data-current-rating]'));
+  assert.ok(storeJs.includes('new URLSearchParams({limit:"36",offset:"0"})'));
+  assert.ok(productPage.includes('>Buy now</a>'));
 });

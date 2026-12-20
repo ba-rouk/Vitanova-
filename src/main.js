@@ -1,6 +1,7 @@
 import "./logo-fallback.js";
 import "../styles.css";
 import "../script.js";
+import "./desktop-header.js";
 import "./store.js";
 import "./cart-page.js";
 import "./order-page.js";
