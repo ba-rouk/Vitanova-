@@ -17,3 +17,5 @@ import "./popup-controls.js";
 import "./swipe-home.js";
 import "./swipe-home.css";
 import "./storefront-refresh.css";
+
+import "./category-redesign.css";
