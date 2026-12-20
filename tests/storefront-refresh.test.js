@@ -83,7 +83,7 @@ test("desktop and mobile Categories share a five-item preloaded crossfade carous
   assert.match(store, /function rankShowcaseProducts/);
   assert.match(store, /\.slice\(0,5\)/);
   assert.match(store, /data-category-hero-image/);
-  assert.match(store, /navigateShowcase\(showcaseIndex \+ direction, manual\)/);
+  assert.match(store, /transitionShowcase\(showcaseIndex \+ direction, manual\)/);
   assert.match(store, /window\.setTimeout\(\(\) => \{[\s\S]*?navigateShowcase\(1, false\)/);
   assert.match(store, /preloadShowcaseImage\(product\)/);
   assert.match(store, /categoryShowcase\.addEventListener\("mouseenter"/);
