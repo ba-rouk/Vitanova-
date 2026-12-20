@@ -67,7 +67,7 @@ test("cart badge is positioned outside the cart icon and desktop detail uses a 7
 
 test("mobile Categories restores the 0e7d3e9 single featured product above the two-column list", () => {
   assert.match(store, /desktopShowcase \? orderedItems\.slice\(0, 3\) : orderedItems\.slice\(0, 1\)/);
-  assert.match(store, /mostLiked \?\s*\[mostLiked, \.\.\.items\.filter/);
+  assert.match(store, /mostLiked\\s*\\?\\s*\\[mostLiked, \\.\\.\\.items\\.filter/);
   assert.match(css, /@media \(max-width:1023px\)[\s\S]*?body\.route-categories \.category-showcase\.category-photo-showcase\s*\{[^}]*display:grid!important/s);
   assert.doesNotMatch(css, /@media \(max-width:1023px\)[\s\S]*?body\.route-categories \.category-showcase\.category-photo-showcase\s*\{[^}]*display:none!important/s);
   assert.match(css, /@media \(max-width:720px\)[\s\S]*?\.site-header \.header-profile-button\s*\{\s*display:none!important/s);
