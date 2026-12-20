@@ -62,4 +62,5 @@ test("all routes share the white Steptown footer and animated branded loader", (
 test("cart badge is positioned outside the cart icon and desktop detail uses a 70/30 split", () => {
   assert.match(css, /\.header-cart-count\s*\{[^}]*top:\s*-\d+px[^}]*right:\s*-\d+px/s);
   assert.match(css, /grid-template-columns:minmax\(0,7fr\) minmax\(240px,3fr\)/);
+  assert.match(css, /#product-grid\.product-grid\.product-detail-grid\s*\{[^}]*grid-template-columns:minmax\(0,1fr\)!important/s);
 });
