@@ -17,7 +17,11 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   const categoryFilterRow = document.querySelector("#category-filter-row");
   const searchInput = document.querySelector("#menu-search");
   const initialSearch = new URLSearchParams(window.location.search).get("q") || "";
-  if (searchInput && initialSearch) searchInput.value = initialSearch;
+  if (searchInput && initialSearch) {
+    searchInput.value = initialSearch;
+    const clearButton = document.querySelector("[data-clear-menu-search]");
+    if (clearButton) clearButton.hidden = false;
+  }
   const mobileCartOpen = document.querySelector(".mobile-dock-cart");
   const cartCount = document.querySelector("#mobile-cart-count");
   const headerCartCount = document.querySelector("#header-cart-count");
@@ -293,8 +297,9 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   function startShowcaseRotation(duration = SHOWCASE_INTERVAL) {
     if (showcaseTimer) window.clearTimeout(showcaseTimer);
     showcaseTimer = null;
-    if (showcaseItems.length < 2 || showcasePauseReasons.size || document.hidden) return;
     showcaseRemaining = Math.max(50, Number(duration) || SHOWCASE_INTERVAL);
+    categoryShowcase?.style.setProperty("--hero-progress-duration", showcaseRemaining + "ms");
+    if (showcaseItems.length < 2 || showcasePauseReasons.size || document.hidden) return;
     showcaseDeadline = Date.now() + showcaseRemaining;
     categoryShowcase?.classList.remove("is-paused");
     categoryShowcase?.style.setProperty("--hero-progress-duration", showcaseRemaining + "ms");
@@ -335,8 +340,11 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     }
     if (showcaseTimer) window.clearTimeout(showcaseTimer);
     showcaseTimer = null;
+    showcaseTransitioning = true;
+    if (manual) showcaseRemaining = SHOWCASE_INTERVAL;
     if (targetImage) await preloadShowcaseImage(targetImage);
     if (!manual && (showcasePauseReasons.size || document.hidden)) {
+      showcaseTransitioning = false;
       startShowcaseRotation(showcaseRemaining || SHOWCASE_INTERVAL);
       return;
     }
@@ -345,8 +353,10 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     const incomingKey = currentKey === "a" ? "b" : "a";
     const currentLayer = categoryShowcase.querySelector('[data-category-hero-layer="' + currentKey + '"]');
     const incomingLayer = categoryShowcase.querySelector('[data-category-hero-layer="' + incomingKey + '"]');
-    if (!currentLayer || !incomingLayer) return;
-    showcaseTransitioning = true;
+    if (!currentLayer || !incomingLayer) {
+      showcaseTransitioning = false;
+      return;
+    }
     showcaseIndex = targetIndex;
 
     if (targetImage) {
@@ -955,6 +965,13 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
 
   bindProductGallery(productGrid);
   productGrid.addEventListener("click", (event) => {
+    const clickedCard = event.target.closest("[data-product-card]");
+    const cardControl = event.target.closest("a,button,input,select,textarea,[data-related-scroll],[data-set-rating]");
+    if (clickedCard && !cardControl && !clickedCard.classList.contains("product-card-detail")) {
+      const destination = clickedCard.querySelector(".product-open")?.href;
+      if (destination) window.location.assign(destination);
+      return;
+    }
     const backButton = event.target.closest("[data-product-back]");
     if (backButton) {
       event.preventDefault();

@@ -1403,6 +1403,7 @@ body.route-categories .store-help { margin-top:32px; }
     font:800 9px/1 Inter,system-ui,sans-serif;
   }
   body.route-categories .mobile-dock .dock-count[hidden] { display:none!important; }
+  body.route-categories .mobile-dock > [data-dock-route="profile"] { display:none!important; }
 }
 @media (min-width:768px) and (max-width:1023px) {
   body.route-categories .category-photo-featured-carousel { height:370px!important;min-height:370px!important; }
@@ -1429,4 +1430,23 @@ body.route-categories .store-help { margin-top:32px; }
   body.route-categories .category-hero-layer { transform:none!important;transition:opacity 900ms ease!important; }
   body.route-categories .category-featured-info .hero-reveal { opacity:1!important;transform:none!important; }
   body.route-categories .category-featured-dots { transition:none!important; }
+}
+
+
+/* Pause the active indicator during the 900ms crossfade so each product gets
+   a full six seconds after it becomes the visible slide. */
+body.route-categories .category-showcase.is-transitioning .category-featured-dot.is-active::before {
+  animation-play-state:paused;
+}
+@media (hover:hover) and (min-width:1024px) {
+  html body.route-categories main #menu #product-grid.product-grid:not(.product-detail-grid) > .product-card:not(.product-card-detail) {
+    transition:transform .22s cubic-bezier(.22,1,.36,1),box-shadow .22s ease!important;
+  }
+  html body.route-categories main #menu #product-grid.product-grid:not(.product-detail-grid) > .product-card:not(.product-card-detail):hover {
+    transform:translateY(-2px)!important;
+    box-shadow:0 14px 30px rgba(15,23,42,.105)!important;
+  }
+  html body.route-categories main #menu #product-grid.product-grid:not(.product-detail-grid) > .product-card:not(.product-card-detail):hover .product-image img {
+    transform:scale(1.05)!important;
+  }
 }
