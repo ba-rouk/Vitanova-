@@ -74,9 +74,9 @@ test("shared item page keeps gallery, description, pricing, ratings and category
   assert.match(page, /product-explore-grid/);
   assert.match(page, /Explore more/);
   assert.doesNotMatch(page, /product-detail-mobile-actions/);
-  assert.match(store, /get_store_product_rating_summary|\\/api\\/catalog\\/ratings\\?product_id=/);
-  assert.match(store, /apiFetch\\("\\/api\\/catalog\\/rating"/);
-  assert.match(store, /No ratings yet/);
+  assert.ok(store.includes("/api/catalog/ratings?product_id="));
+  assert.ok(store.includes('apiFetch("/api/catalog/rating"'));
+  assert.ok(store.includes("No ratings yet"));
 });
 
 test("desktop and mobile Categories share a five-item preloaded crossfade carousel", () => {
