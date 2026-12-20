@@ -521,13 +521,15 @@ body.route-categories .product-grid [data-product-id][hidden] { display:none!imp
 }
 
 
-/* Each seven-second featured-product change enters with a short, clear motion. */
+/* Mobile featured-product changes enter with a short, clear motion. */
 @keyframes category-photo-featured-enter {
   from { opacity:0; transform:translateY(10px) scale(.99); filter:blur(3px); }
   to { opacity:1; transform:translateY(0) scale(1); filter:blur(0); }
 }
-body.route-categories .category-photo-featured {
-  animation:category-photo-featured-enter 460ms cubic-bezier(.22,1,.36,1) both;
+@media (max-width:1023px) {
+  body.route-categories .category-photo-featured {
+    animation:category-photo-featured-enter 460ms cubic-bezier(.22,1,.36,1) both;
+  }
 }
 @media (prefers-reduced-motion:reduce) {
   body.route-categories .category-photo-featured { animation:none!important; }

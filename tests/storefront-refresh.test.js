@@ -42,8 +42,8 @@ test("product detail renders customer ratings and horizontal related items", () 
   assert.match(store, /apiFetch\("\/api\/catalog\/rating"/);
 });
 
-test("category hero rotates every seven seconds and category grid uses four columns", () => {
-  assert.match(store, /window\.setInterval\(\(\) => \{[\s\S]*?\}, 7000\)/);
+test("mobile category hero rotates every seven seconds while desktop retains its three-second shelf", () => {
+  assert.match(store, /const showcaseInterval = window\.matchMedia\("\(max-width:1023px\)"\)\.matches \? 7000 : 3000/);
   assert.match(css, /grid-template-columns:\s*repeat\(4,minmax\(0,1fr\)\)/);
   assert.match(css, /category-photo-showcase/);
 });
