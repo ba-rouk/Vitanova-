@@ -12,7 +12,7 @@ const [store, swipe, swipeCss, refreshCss, loader] = await Promise.all([
 ]);
 
 test("mobile category hero shows a maximum of five listed products and rotates every seven seconds", () => {
-  assert.match(store, /nextShowcaseItems = \[\.\.\.items\]\.slice\(0, 5\)/);
+  assert.match(store, /nextShowcaseItems = window\.matchMedia\("\(max-width:1023px\)"\)\.matches[\s\S]*?\[\.\.\.items\]\.slice\(0, 5\)/);
   assert.match(store, /window\.matchMedia\("\(max-width:1023px\)"\)\.matches[\s\S]*?slice\(0, 5\)/);
   assert.match(store, /const showcaseInterval = window\.matchMedia\("\(max-width:1023px\)"\)\.matches \? 7000 : 3000/);
   assert.match(refreshCss, /body\.route-categories \.category-showcase\.category-photo-showcase \{ display:grid!important; \}/);
