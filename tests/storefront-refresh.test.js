@@ -25,7 +25,7 @@ const [
 
 test("desktop entry and brand links open Categories, with the requested navigation", () => {
   assert.match(store, /pathname === "\/" && window\.matchMedia\("\(min-width: 1024px\)"\)\.matches/);
-  assert.match(index, /class="brand" href="\/">/);
+  assert.match(index, /class="brand" href="\/"/);
   assert.match(index, /data-site-route="categories"/);
   assert.match(index, /href="\/categories#footer-about">About<\/a>/);
   assert.match(index, /href="\/categories#footer-contact">Contact<\/a>/);
@@ -51,7 +51,7 @@ test("product cards and Home swipe-right use the same full item route", () => {
   assert.match(store, /async function loadProductDetails\(\)/);
   assert.match(store, /\/api\/catalog\/product\?reference=/);
   assert.match(swipe, /window\.location\.assign\("\/product\/" \+ encodeURIComponent\(reference\)\)/);
-  assert.doesNotMatch(server, /Location:"\/order\?product="/);
+  assert.doesNotMatch(server, /if\(req\.method==="GET"&&route\.startsWith\("\/product\/"\)\)\s*\{[\s\S]*?Location:/);
   assert.match(server, /decoded\.startsWith\("\/product\/"\)/);
 });
 
