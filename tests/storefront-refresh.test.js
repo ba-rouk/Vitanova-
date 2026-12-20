@@ -136,8 +136,9 @@ test("first-paint loader uses exact gradient, dot palette, minimum duration and 
   assert.match(index, /background:#fb7185/);
   assert.match(index, /animation-delay:\.15s/);
   assert.match(index, /prefers-reduced-motion:reduce/);
-  assert.match(loader, /600 - \(performance\.now\(\) - startedAt\)/);
-  assert.match(loader, /const minimumVisibleMs = 600/);\n  assert.match(loader, /const fadeMs = 300/);
+  assert.match(loader, /const minimumVisibleMs = 600/);
+  assert.match(loader, /const fadeMs = 300/);
+  assert.match(loader, /minimumVisibleMs - \\(performance\\.now\\(\\) - startedAt\\)/);
 });
 
 test("global footer has all required Steptown details and the exact 2026 copyright", () => {
