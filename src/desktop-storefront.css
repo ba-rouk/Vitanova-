@@ -832,14 +832,14 @@
   body.route-customer-page .site-header { display:block!important; }
   body.route-customer-page .mobile-dock { display:none!important; }
   body.route-customer-page > main#customer-account {
-    width:100%!important;min-height:calc(100vh - 82px)!important;padding:0!important;background:#211013!important;
+    width:100%!important;min-height:calc(100vh - 83px)!important;padding:0!important;background:#211013!important;
   }
   body.route-customer-page .customer-auth {
     display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:stretch!important;
-    width:100%!important;min-height:calc(100vh - 82px)!important;gap:0!important;padding:0!important;background:#211013!important;
+    width:100%!important;min-height:calc(100vh - 83px)!important;gap:0!important;padding:0!important;background:#211013!important;
   }
   body.route-customer-page .customer-auth-brand {
-    display:flex!important;width:100%!important;min-width:0!important;min-height:calc(100vh - 82px)!important;
+    display:flex!important;width:100%!important;min-width:0!important;min-height:calc(100vh - 83px)!important;
     padding:clamp(38px,5vw,76px)!important;color:#f8eee5!important;
     background:radial-gradient(ellipse at 10% 5%,rgba(193,91,42,.34),transparent 35%),
       radial-gradient(ellipse at 90% 90%,rgba(112,34,53,.42),transparent 38%),
@@ -863,7 +863,7 @@
   }
   body.route-customer-page .customer-auth-form-side {
     display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;
-    min-width:0!important;min-height:calc(100vh - 82px)!important;padding:clamp(28px,4vw,60px)!important;
+    min-width:0!important;min-height:calc(100vh - 83px)!important;padding:clamp(28px,4vw,60px)!important;
     background:#211013!important;
   }
   body.route-customer-page .customer-auth-card {
