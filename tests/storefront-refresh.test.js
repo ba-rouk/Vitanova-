@@ -86,7 +86,8 @@ test("desktop hero uses one database-first product from each named category and 
   assert.match(store, /categoryShowcase\.addEventListener\("mouseenter"/);
   assert.match(store, /categoryShowcase\.addEventListener\("mouseleave"/);
   assert.match(store, /data-category-featured-dot/);
-  assert.match(css, /category-photo-featured-desktop/);
+  assert.match(css, /@media\(min-width:1024px\)\{[\s\S]*?body\.route-categories \.category-photo-featured-desktop/);
+  assert.doesNotMatch(css, /body\.route-categories \.category-photo-featured\s*\{/);
   assert.match(css, /category-showcase\.is-transitioning/);
   assert.match(css, /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)!important/);
 });
