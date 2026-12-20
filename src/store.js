@@ -17,19 +17,11 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   const categoryFilterRow = document.querySelector("#category-filter-row");
   const searchInput = document.querySelector("#menu-search");
   const initialSearch = new URLSearchParams(window.location.search).get("q") || "";
-  if (searchInput && initialSearch) {
-    searchInput.value = initialSearch;
-    const clear = searchInput.closest(".menu-search")?.querySelector("[data-clear-menu-search]");
-    if (clear) clear.hidden = false;
-  }
+  if (searchInput && initialSearch) searchInput.value = initialSearch;
   const mobileCartOpen = document.querySelector(".mobile-dock-cart");
   const cartCount = document.querySelector("#mobile-cart-count");
   const headerCartCount = document.querySelector("#header-cart-count");
   const headerCartButton = document.querySelector("#headerCartBtn");
-  const routeSearchMount = document.querySelector(".route-search-mount");
-  const routeSearch = document.querySelector(".storefront-hero .menu-search");
-  if (routeSearchMount && routeSearch && !routeSearchMount.contains(routeSearch)) routeSearchMount.append(routeSearch);
-  const catalogFilterDescription = document.querySelector("#catalog-filter-description");
 
   if (!categoryShowcase || !productGrid) return;
 
@@ -37,7 +29,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   let products = [];
   const pathname = decodeURIComponent(window.location.pathname.replace(/\/+$/, "") || "/");
   if (pathname === "/gallery") { window.location.replace("/categories"); return; }
-  if (pathname === "/" && window.matchMedia("(min-width: 1024px)").matches) {
+  if (pathname === "/" && window.matchMedia("(min-width: 1024px)").matches && !window.location.hash) {
     window.location.replace("/categories");
     return;
   }
@@ -49,6 +41,9 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   if (pathname === "/cart" || pathname === "/order" || pathname === "/order/confirmation") return;
   let selectedCategory = "all";
   if (categoryRoute) document.body.classList.add("route-categories");
+  const routeSearchMount = document.querySelector(".route-search-mount");
+  const routeSearch = document.querySelector(".storefront-hero .menu-search");
+  if ((categoryRoute || productDetailRoute) && routeSearchMount && routeSearch) routeSearchMount.append(routeSearch);
   let cart = loadCart();
 
   function escapeHtml(value) {
@@ -133,23 +128,12 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     categoryShowcase.innerHTML = allCard + cards;
   }
 
-  function positionCategorySections() {
-    if (!categoryFilterRow || !categoryShowcase || !categoryRoute) return;
-    if (categoryFilterRow.nextElementSibling !== categoryShowcase) {
-      categoryShowcase.insertAdjacentElement("beforebegin", categoryFilterRow);
-    }
-  }
-
   function renderCategoryFilters() {
     if (!categoryFilterRow || !categoryRoute) return;
-    const ordered = [...categories].sort((a,b) => {
-      const order = name => ({catering:0,barbecue:1,cake:2})[normalizeCategoryLabel(name).toLowerCase()] ?? 9;
-      return order(a.name) - order(b.name);
-    });
     const all = '<a class="thumb-pill' + (selectedCategory === "all" ? " active" : "") + '" href="/categories"' +
       (selectedCategory === "all" ? ' aria-current="page"' : "") + '><span class="thumb-pill-fallback">✦</span><span>All</span></a>';
-    const links = ordered.map(category => {
-      const active = String(category.id) === String(selectedCategory);
+    const links = categories.map((category) => {
+      const active = category.id === selectedCategory;
       const image = safeImageUrl(category.cover_image_url);
       return '<a class="thumb-pill' + (active ? " active" : "") + '" href="/categories/' + encodeURIComponent(categorySlugFor(category)) + '"' +
         (active ? ' aria-current="page"' : "") + '>' +
@@ -160,11 +144,10 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   }
 
   function visibleProducts() {
-    const search = String(menuSearch || "").trim().toLowerCase();
-    return products.filter(product => {
-      const inCategory = selectedCategory === "all" || String(product.category_id) === String(selectedCategory);
-      const text = [product.name,product.description,product.description_1,product.description_2,product.description_3,categoryName(product.category_id)]
-        .filter(Boolean).join(" ").toLowerCase();
+    const search = searchInput ? searchInput.value.trim().toLowerCase() : "";
+    return products.filter((product) => {
+      const inCategory = selectedCategory === "all" || product.category_id === selectedCategory;
+      const text = [product.name, product.description, product.description_1, product.description_2, product.description_3, categoryName(product.category_id)].filter(Boolean).join(" ").toLowerCase();
       return inCategory && (!search || text.includes(search));
     });
   }
@@ -172,297 +155,92 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   function slugFor(product) {
     return String(product.slug || product.name || product.id).toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || product.id;
   }
-  function savedFavourites() { return readFavouriteIds(); }
+  function savedFavourites() {
+    return readFavouriteIds();
+  }
 
-  const SHOWCASE_IMAGE_FALLBACK = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 9%27%3E%3Crect width=%2716%27 height=%279%27 fill=%27%23e5e7eb%27/%3E%3C/svg%3E";
   let showcaseItems = [];
   let showcaseIndex = 0;
   let showcaseTimer = null;
-  let showcaseLayer = 0;
-  let showcaseTransitionId = 0;
-  let showcaseIgnoreClick = false;
-  let showcasePointerStart = null;
-  const showcasePauseReasons = new Set();
 
-  function syncFeaturedProductCardVisibility() {
-    productGrid?.querySelectorAll("[data-product-id]").forEach(card => { card.hidden = false; });
-  }
-
-  function featuredImage(product) {
-    const first = Array.isArray(product.images) ? product.images[0] : null;
-    return safeImageUrl(product.image_url || product.image_urls?.[0] ||
-      (typeof first === "string" ? first : first?.url));
-  }
-
-  function rankShowcaseProducts(items) {
-    const favourites = new Set(savedFavourites().map(String));
-    const priority = product => (
-      product.is_featured || product.featured || product.is_featured_pick ||
-      product.is_home_featured || favourites.has(String(product.id))
-    ) ? 1 : 0;
-    const timestamp = product => {
-      const value = product.created_at || product.createdAt || product.inserted_at || product.updated_at || "";
-      const parsed = Date.parse(value);
-      return Number.isFinite(parsed) ? parsed : 0;
-    };
-    return [...items].sort((a,b) => priority(b) - priority(a) || timestamp(b) - timestamp(a)).slice(0,5);
-  }
-
-  function heroPrice(product) {
-    if (product.price == null || product.price === "") return "Price on request";
-    return money(product.price) + " per " + String(product.price_unit_label || product.price_unit || "unit");
-  }
-
-  function heroDetailsMarkup(product) {
-    const href = "/product/" + encodeURIComponent(slugFor(product));
-    const title = escapeHtml(product.name || "Menu favourite");
-    const description = String(product.description || [
-      product.description_1,product.description_2,product.description_3
-    ].filter(Boolean).join(" · ") || "Made with care by Steptown.").trim();
-    const tags = [product.description_1,product.description_2,product.description_3]
-      .map(value => String(value || "").trim()).filter(Boolean).slice(0,3);
-    const price = heroPrice(product);
-    return '<div class="category-featured-copy">' +
-      '<a href="' + href + '" class="category-featured-title hero-reveal">' + title + '</a>' +
-      '<p class="category-featured-description hero-reveal">' + escapeHtml(description) + '</p>' +
-      '<strong class="category-featured-price hero-reveal">' + escapeHtml(price) + '</strong>' +
-      (tags.length ? '<div class="category-featured-tags hero-reveal">' +
-        tags.map(tag => '<span>' + escapeHtml(tag) + '</span>').join("") + '</div>' : '') +
-      '</div>' +
-      '<div class="category-featured-purchase hero-reveal">' +
-        '<button class="category-featured-add" type="button" data-category-featured-add="' + escapeHtml(product.id) + '">' +
-          '<span aria-hidden="true">+</span> Add' +
-        '</button>' +
-      '</div>';
-  }
-
-  function heroBadge(product) {
-    const favourites = new Set(savedFavourites().map(String));
-    if (favourites.has(String(product.id))) return "MOST-LIKED PICK";
-    if (product.is_featured || product.featured || product.is_featured_pick || product.is_home_featured) return "FEATURED PICK";
-    return "MENU PICK";
-  }
-
-  function preloadShowcaseImage(product) {
-    const source = featuredImage(product);
-    if (!source) return Promise.resolve(SHOWCASE_IMAGE_FALLBACK);
-    return new Promise(resolve => {
-      const image = new Image();
-      image.onload = () => resolve(source);
-      image.onerror = () => resolve(source);
-      image.src = source;
-      if (image.complete) resolve(source);
+  function syncFeaturedProductCardVisibility(featuredId) {
+    if (!productGrid) return;
+    const desktop = window.matchMedia("(min-width: 1024px)").matches;
+    productGrid.querySelectorAll("[data-product-id]").forEach(card => {
+      card.hidden = Boolean(categoryRoute && desktop && featuredId && String(card.dataset.productId) === String(featuredId));
     });
   }
 
-  function setShowcasePause(reason, paused) {
-    if (paused) showcasePauseReasons.add(reason);
-    else showcasePauseReasons.delete(reason);
-    categoryShowcase?.classList.toggle("is-paused", showcasePauseReasons.size > 0 || document.hidden);
-    if (paused || document.hidden) {
-      if (showcaseTimer) window.clearTimeout(showcaseTimer);
-      showcaseTimer = null;
-    } else {
-      startShowcaseRotation();
-    }
-  }
-
-  function startShowcaseRotation() {
-    if (showcaseTimer) window.clearTimeout(showcaseTimer);
-    showcaseTimer = null;
-    if (showcaseItems.length < 2 || showcasePauseReasons.size || document.hidden) return;
-    const activeDot = categoryShowcase?.querySelector(".category-featured-dot.is-active");
-    if (activeDot) {
-      activeDot.classList.remove("is-running");
-      void activeDot.offsetWidth;
-      activeDot.classList.add("is-running");
-    }
-    showcaseTimer = window.setTimeout(() => {
-      showcaseTimer = null;
-      navigateShowcase(1, false);
-    }, 6000);
-  }
-
-  function updateShowcaseControls(product, index) {
-    const count = showcaseItems.length;
-    const card = categoryShowcase.querySelector(".category-photo-featured");
-    if (!card) return;
-    const badge = card.querySelector(".category-photo-badge");
-    const counter = card.querySelector(".category-featured-counter");
-    const like = card.querySelector("[data-category-featured-favourite]");
-    const dots = card.querySelectorAll(".category-featured-dot");
-    if (badge) badge.textContent = heroBadge(product);
-    if (counter) counter.textContent = (index + 1) + " / " + count;
-    if (like) {
-      const active = savedFavourites().map(String).includes(String(product.id));
-      like.dataset.categoryFeaturedFavourite = String(product.id);
-      like.classList.toggle("is-saved", active);
-      like.setAttribute("aria-pressed", String(active));
-      like.setAttribute("aria-label", active ? "Remove from favourites" : "Add to favourites");
-    }
-    dots.forEach((dot,dotIndex) => {
-      const active = dotIndex === index;
-      dot.classList.toggle("is-active", active);
-      dot.classList.remove("is-running");
-      dot.setAttribute("aria-pressed", String(active));
-      if (active) {
-        void dot.offsetWidth;
-        if (!categoryShowcase.classList.contains("is-paused")) dot.classList.add("is-running");
-      }
-    });
-  }
-
-  function transitionShowcase(nextIndex, manual = true) {
-    if (!showcaseItems.length) return;
-    const count = showcaseItems.length;
-    const index = (nextIndex + count) % count;
-    if (count < 2) return;
-    const product = showcaseItems[index];
-    const nextLayerIndex = 1 - showcaseLayer;
-    const layers = categoryShowcase.querySelectorAll("[data-category-hero-image]");
-    const incoming = layers[nextLayerIndex];
-    const outgoing = layers[showcaseLayer];
-    if (!incoming || !outgoing) return;
-    const transitionId = ++showcaseTransitionId;
-    showcaseIndex = index;
-    if (manual) showcaseIgnoreClick = true;
-    if (showcaseTimer) window.clearTimeout(showcaseTimer);
-    showcaseTimer = null;
-    void preloadShowcaseImage(product).then(source => {
-      if (transitionId !== showcaseTransitionId || !incoming.isConnected) return;
-      incoming.src = source;
-      incoming.alt = product.name || "Steptown menu item";
-      const photoLink = categoryShowcase.querySelector(".category-featured-photo-link");
-      const href = "/product/" + encodeURIComponent(slugFor(product));
-      if (photoLink) {
-        photoLink.href = href;
-        photoLink.setAttribute("aria-label", "View " + (product.name || "menu item"));
-      }
-      incoming.classList.remove("is-active");
-      void incoming.offsetWidth;
-      incoming.classList.add("is-active");
-      outgoing.classList.remove("is-active");
-      showcaseLayer = nextLayerIndex;
-      updateShowcaseControls(product,index);
-      const info = categoryShowcase.querySelector(".category-featured-info");
-      window.setTimeout(() => {
-        if (transitionId !== showcaseTransitionId || !info?.isConnected) return;
-        info.classList.add("is-entering");
-        info.innerHTML = heroDetailsMarkup(product);
-        void info.offsetWidth;
-        window.setTimeout(() => {
-          if (transitionId === showcaseTransitionId && info.isConnected) info.classList.remove("is-entering");
-        }, 20);
-      }, 250);
-      startShowcaseRotation();
-      window.setTimeout(() => {
-        if (transitionId !== showcaseTransitionId) return;
-        const future = showcaseItems[(showcaseIndex + 1) % showcaseItems.length];
-        const oldLayer = categoryShowcase.querySelector('[data-category-hero-image="' + String(1 - showcaseLayer) + '"]');
-        if (oldLayer && future) {
-          void preloadShowcaseImage(future).then(nextSource => {
-            if (transitionId === showcaseTransitionId && oldLayer.isConnected) {
-              oldLayer.src = nextSource;
-              oldLayer.alt = future.name || "Steptown menu item";
-            }
-          });
-        }
-      }, 900);
-      if (manual) {
-        window.setTimeout(() => { showcaseIgnoreClick = false; }, 450);
-      }
-    });
-  }
-
-  function navigateShowcase(direction, manual = true) {
-    if (showcaseTimer) window.clearTimeout(showcaseTimer);
-    showcaseTimer = null;
-    transitionShowcase(showcaseIndex + direction, manual);
-  }
-
-  function renderCategoryPhotoShowcase(items) {
+  function renderCategoryPhotoShowcase(items, preserveIndex = false) {
     if (!categoryShowcase || !categoryRoute || pathname === "/product") return "";
-    showcaseItems = rankShowcaseProducts(items);
-    showcaseIndex = 0;
-    showcaseLayer = 0;
-    ++showcaseTransitionId;
-    if (showcaseTimer) window.clearTimeout(showcaseTimer);
-    showcaseTimer = null;
-    if (!showcaseItems.length) {
+    if (!items.length) {
+      showcaseItems = [];
       categoryShowcase.innerHTML = "";
-      categoryShowcase.hidden = true;
       return "";
     }
-    categoryShowcase.hidden = false;
-    const first = showcaseItems[0];
-    const second = showcaseItems.length > 1 ? showcaseItems[1] : first;
-    const imageOne = featuredImage(first);
-    const imageTwo = featuredImage(second);
-    const favourite = savedFavourites().map(String).includes(String(first.id));
-    const dots = showcaseItems.map((product,index) =>
-      '<button type="button" class="category-featured-dot' + (index === 0 ? ' is-active is-running' : '') +
-      '" data-category-featured-dot="' + index + '" aria-label="Show item ' + (index + 1) +
-      '" aria-pressed="' + (index === 0) + '"></button>'
-    ).join("");
-    const firstHref = "/product/" + encodeURIComponent(slugFor(first));
+
+    if (!preserveIndex) {
+      showcaseItems = [...items];
+      showcaseIndex = showcaseIndex % showcaseItems.length;
+    } else {
+      showcaseItems = [...items];
+    }
+    const favourites = new Set(savedFavourites().map(String));
+    const featured = showcaseItems[showcaseIndex % showcaseItems.length];
+    const first = Array.isArray(featured.images) ? featured.images[0] : null;
+    const image = safeImageUrl(featured.image_url || featured.image_urls?.[0] ||
+      (typeof first === "string" ? first : first?.url));
+    const href = "/product/" + encodeURIComponent(slugFor(featured));
+    const title = escapeHtml(featured.name || "Menu favourite");
+    const category = categoryName(featured.category_id, featured.category?.name || featured.category_name || "Steptown");
+    const description = String(featured.description || [
+      featured.description_1, featured.description_2, featured.description_3
+    ].filter(Boolean).join(" · ") || "Made with care by Steptown.").trim();
+    const highlights = [featured.description_1, featured.description_2, featured.description_3]
+      .map(value => String(value || "").trim()).filter(Boolean).slice(0, 3);
+    const price = featured.price == null || featured.price === ""
+      ? "Price on request"
+      : money(featured.price) + " per " + String(featured.price_unit_label || featured.price_unit || "unit");
+    const isMostLiked = favourites.has(String(featured.id));
+
     categoryShowcase.classList.add("category-photo-showcase");
-    categoryShowcase.setAttribute("aria-label","Featured items from the Steptown menu");
+    categoryShowcase.setAttribute("aria-label", "Most-liked Steptown product");
     categoryShowcase.innerHTML =
       '<article class="category-photo-featured">' +
-        '<a class="category-featured-photo-link" href="' + firstHref + '" aria-label="View ' + escapeHtml(first.name) + '">' +
-          '<img data-category-hero-image="0" class="category-featured-image-layer is-active" src="' + escapeHtml(imageOne || SHOWCASE_IMAGE_FALLBACK) + '" alt="' + escapeHtml(first.name) + '" fetchpriority="high" decoding="async">' +
-          '<img data-category-hero-image="1" class="category-featured-image-layer" src="' + escapeHtml(imageTwo || SHOWCASE_IMAGE_FALLBACK) + '" alt="' + escapeHtml(second.name) + '" decoding="async">' +
+        '<a class="category-photo-featured-image" href="' + href + '" aria-label="View ' + title + '">' +
+          (image
+            ? '<img src="' + escapeHtml(image) + '" alt="' + title + '" loading="eager" fetchpriority="high" decoding="async">'
+            : '<span class="category-photo-placeholder">steptown</span>') +
+          '<span class="category-photo-shade"></span>' +
         '</a>' +
-        '<span class="category-photo-shade"></span>' +
-        '<span class="category-photo-badge">' + heroBadge(first) + '</span>' +
-        '<span class="category-featured-counter">1 / ' + showcaseItems.length + '</span>' +
-        '<button class="category-featured-favourite' + (favourite ? " is-saved" : "") + '" type="button"' +
-          ' data-category-featured-favourite="' + escapeHtml(first.id) + '"' +
-          ' aria-label="' + (favourite ? "Remove from" : "Add to") + ' favourites" aria-pressed="' + favourite + '">' +
+        '<span class="category-photo-badge">' + (isMostLiked ? "YOUR MOST-LIKED PICK" : "FEATURED PICK") + '</span>' +
+        '<button class="category-featured-favourite' + (isMostLiked ? " is-saved" : "") + '" type="button"' +
+          ' data-category-featured-favourite="' + escapeHtml(featured.id) + '"' +
+          ' aria-label="' + (isMostLiked ? "Remove from" : "Add to") + ' favourites" aria-pressed="' + isMostLiked + '">' +
           '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.7Z"></path></svg>' +
         '</button>' +
-        '<div class="category-featured-info">' + heroDetailsMarkup(first) + '</div>' +
-        (showcaseItems.length > 1
-          ? '<button type="button" class="category-featured-arrow category-featured-prev" data-category-featured-prev aria-label="Previous featured item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>' +
-            '<button type="button" class="category-featured-arrow category-featured-next" data-category-featured-next aria-label="Next featured item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>'
-          : '') +
-        '<div class="category-featured-dots" role="group" aria-label="Featured menu items">' + dots + '</div>' +
+        '<div class="category-featured-info">' +
+          '<div class="category-featured-copy">' +
+            '<a href="' + href + '" class="category-featured-title">' + title + '</a>' +
+            '<p class="category-featured-subtitle">' + escapeHtml(category + " · Featured menu pick") + '</p>' +
+            '<p class="category-featured-description">' + escapeHtml(description) + '</p>' +
+            (highlights.length
+              ? '<div class="category-featured-tags">' + highlights.map(value => '<span>' + escapeHtml(value) + '</span>').join("") + '</div>'
+              : '') +
+          '</div>' +
+          '<div class="category-featured-purchase">' +
+            '<strong class="category-featured-price">' + escapeHtml(price) + '</strong>' +
+            '<button class="category-featured-add" type="button" data-category-featured-add="' + escapeHtml(featured.id) + '">' +
+              '<span aria-hidden="true">+</span> Add' +
+            '</button>' +
+          '</div>' +
+        '</div>' +
       '</article>';
-    if (showcaseItems.length > 1) {
-      const preload = new Image();
-      preload.src = featuredImage(showcaseItems[1]);
-    }
-    return String(first.id);
+
+    return String(featured.id);
   }
 
-  categoryShowcase.addEventListener("mouseenter", () => setShowcasePause("hover",true));
-  categoryShowcase.addEventListener("mouseleave", () => setShowcasePause("hover",false));
-  categoryShowcase.addEventListener("focusin", () => setShowcasePause("focus",true));
-  categoryShowcase.addEventListener("focusout", event => {
-    if (!categoryShowcase.contains(event.relatedTarget)) setShowcasePause("focus",false);
-  });
-  categoryShowcase.addEventListener("pointerdown", event => {
-    showcasePointerStart = {x:event.clientX,y:event.clientY,pointerType:event.pointerType};
-    setShowcasePause("touch",true);
-  });
-  categoryShowcase.addEventListener("pointerup", event => {
-    const startPoint = showcasePointerStart;
-    showcasePointerStart = null;
-    if (startPoint?.pointerType === "touch") {
-      const deltaX = event.clientX - startPoint.x;
-      if (Math.abs(deltaX) > 42) {
-        event.preventDefault();
-        navigateShowcase(deltaX < 0 ? 1 : -1,true);
-      }
-    }
-    setShowcasePause("touch",false);
-  });
-  categoryShowcase.addEventListener("pointercancel", () => {
-    showcasePointerStart = null;
-    setShowcasePause("touch",false);
-  });
-
-    function renderProducts() {
+  function renderProducts() {
     const productRoute = pathname.startsWith("/product/");
     const productSlug = productRoute ? pathname.split("/").filter(Boolean).at(-1) : "";
     let filtered = visibleProducts();
@@ -470,23 +248,12 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     const featuredCategoryProductId = categoryRoute && !productRoute
       ? renderCategoryPhotoShowcase(filtered)
       : "";
-    if (categoryRoute && !productRoute) startShowcaseRotation();
-    const selected = categories.find(category => String(category.id) === String(selectedCategory));
-    if (productHeading) productHeading.textContent = productRoute ? (filtered[0]?.name || "Product not found") : "Explore the menu";
-    if (catalogFilterDescription) {
-      const searchTerm = String(menuSearch || "").trim();
-      catalogFilterDescription.textContent = searchTerm
-        ? 'Showing matches for "' + searchTerm + '"' + (selected ? " in " + normalizeCategoryLabel(selected.name) : "")
-        : (selected ? "Showing menu items in " + normalizeCategoryLabel(selected.name) : "Browse all Catering, Barbecue and Cake favourites.");
-    }
+    const selected = categories.find(category => category.id === selectedCategory);
+    if (productHeading) productHeading.textContent = productRoute ? (filtered[0]?.name || "Product not found") : (selected ? normalizeCategoryLabel(selected.name) : "Explore the menu");
     if (catalogCount) catalogCount.textContent = productRoute ? "" : filtered.length + (filtered.length === 1 ? " item" : " items");
     if (!filtered.length) {
       productGrid.innerHTML = "";
-      catalogStatus.innerHTML = productRoute
-        ? "This product could not be found."
-        : (products.length
-          ? '<span>No menu items match these filters.</span> <button type="button" class="catalog-reset-filters" data-reset-filters>Reset filters</button>'
-          : "Our menu is being prepared. Contact Steptown for today’s catering options.");
+      catalogStatus.textContent = productRoute ? "This product could not be found." : (products.length ? "No menu items match your search or category." : "Our menu is being prepared. Contact Steptown for today’s catering options.");
       catalogStatus.hidden = false;
       return;
     }
@@ -503,17 +270,12 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
         String(product.id) !== String(currentProduct.id) &&
         categoryName(product.category_id, product.category?.name || product.category_name || "Steptown").toLowerCase() === currentCategory.toLowerCase()
       );
-      const relatedIds = new Set(relatedProducts.map(product => String(product.id)));
-      const exploreProducts = products.filter(product =>
-        String(product.id) !== String(currentProduct.id) && !relatedIds.has(String(product.id))
-      );
       const favourites = savedFavourites();
       productGrid.innerHTML = renderProductPage(currentProduct, {
         categoryName: currentCategory,
         liked: favourites.includes(String(currentProduct.id)),
         favouriteIds: favourites,
-        relatedProducts,
-        exploreProducts
+        relatedProducts
       });
       activeRatingProductId = String(currentProduct.id);
       activeRatingSelection = 0;
@@ -578,10 +340,6 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       own.hidden = !summary.user_rating;
       own.textContent = summary.user_rating ? "Your rating: " + summary.user_rating + "/5" : "";
     }
-    const infoRating = productGrid?.querySelector("[data-product-info-rating]");
-    if (infoRating) infoRating.textContent = count && average != null
-      ? average.toFixed(1) + " / 5 · " + count + (count === 1 ? " rating" : " ratings")
-      : "No ratings yet";
     activeRatingSelection = Number(summary.user_rating || 0);
     syncDetailRatingPicker(activeRatingSelection);
   }
@@ -834,31 +592,18 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       const relatedCategorySlug = String(category?.slug || product.category_slug || product.category?.slug || "").trim();
       const relatedParams = new URLSearchParams({limit:"36",offset:"0"});
       if (relatedCategorySlug) relatedParams.set("category", relatedCategorySlug);
-      const [relatedResponse, exploreResponse] = await Promise.all([
-        fetch("/api/catalog?" + relatedParams.toString(), {
-          credentials:"same-origin", headers:{Accept:"application/json"}, cache:"default"
-        }),
-        fetch("/api/catalog?limit=36&offset=0", {
-          credentials:"same-origin", headers:{Accept:"application/json"}, cache:"default"
-        })
-      ]);
-      const [relatedPayload, explorePayload] = await Promise.all([
-        relatedResponse.json().catch(() => ({})),
-        exploreResponse.json().catch(() => ({}))
-      ]);
+      const relatedResponse = await fetch("/api/catalog?" + relatedParams.toString(), {
+        credentials:"same-origin", headers:{Accept:"application/json"}, cache:"default"
+      });
+      const relatedPayload = await relatedResponse.json().catch(() => ({}));
       const related = relatedResponse.ok && Array.isArray(relatedPayload.products) ? relatedPayload.products : [];
-      const explore = exploreResponse.ok && Array.isArray(explorePayload.products) ? explorePayload.products : [];
       const sameCategory = related.filter(item =>
         String(item.id) !== String(product.id) &&
         (String(item.category_id) === String(product.category_id) ||
           categoryName(item.category_id, item.category?.name || item.category_name).toLowerCase() ===
           categoryName(product.category_id, product.category?.name || product.category_name).toLowerCase())
       );
-      const uniqueProducts = new Map();
-      for (const item of [product, ...sameCategory, ...explore]) {
-        if (item?.id != null && !uniqueProducts.has(String(item.id))) uniqueProducts.set(String(item.id), item);
-      }
-      products = [...uniqueProducts.values()];
+      products = [product, ...sameCategory];
       renderProducts();
       catalogStatus.hidden = true;
     } catch (error) {
@@ -904,30 +649,6 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
 
   bindProductGallery(productGrid);
   productGrid.addEventListener("click", (event) => {
-    const backButton = event.target.closest("[data-product-back]");
-    if (backButton) {
-      event.preventDefault();
-      try {
-        const previous = new URL(document.referrer);
-        if (previous.origin === window.location.origin && previous.pathname !== window.location.pathname) {
-          window.history.back();
-        } else {
-          window.location.assign("/categories");
-        }
-      } catch {
-        window.location.assign("/categories");
-      }
-      return;
-    }
-    const relatedScroll = event.target.closest("[data-related-scroll]");
-    if (relatedScroll) {
-      const track = productGrid.querySelector(".product-related-track");
-      if (track) {
-        const direction = relatedScroll.dataset.relatedScroll === "next" ? 1 : -1;
-        track.scrollBy({left:direction * Math.max(220, track.clientWidth * .72),behavior:"smooth"});
-      }
-      return;
-    }
     const ratingChoice = event.target.closest("[data-set-rating]");
     if (ratingChoice) {
       activeRatingSelection = Number(ratingChoice.dataset.setRating);
@@ -949,10 +670,6 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       favourite.setAttribute("aria-pressed", String(saved.includes(id)));
       favourite.setAttribute("aria-label", (saved.includes(id) ? "Remove from" : "Add to") + " favourites");
       void syncFavouriteAccount(saved);
-      if (categoryRoute) {
-        renderCategoryPhotoShowcase(visibleProducts());
-        startShowcaseRotation();
-      }
       return;
     }
     const button = event.target.closest("[data-add-product]");
@@ -977,36 +694,14 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     }
   });
   categoryShowcase.addEventListener("click", event => {
-    if (showcaseIgnoreClick) {
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
-    const previous = event.target.closest("[data-category-featured-prev]");
-    const next = event.target.closest("[data-category-featured-next]");
-    const dot = event.target.closest("[data-category-featured-dot]");
-    if (previous || next) {
-      event.preventDefault();
-      event.stopPropagation();
-      navigateShowcase(previous ? -1 : 1,true);
-      return;
-    }
-    if (dot) {
-      event.preventDefault();
-      event.stopPropagation();
-      const nextIndex = Number(dot.dataset.categoryFeaturedDot);
-      if (Number.isInteger(nextIndex) && nextIndex >= 0 && nextIndex < showcaseItems.length) {
-        navigateShowcase(nextIndex - showcaseIndex,true);
-      }
-      return;
-    }
     const addButton = event.target.closest("[data-category-featured-add]");
     if (addButton) {
       event.preventDefault();
       event.stopPropagation();
       const id = String(addButton.dataset.categoryFeaturedAdd || "");
       if (!id) return;
-      if (!addProduct(id)) return;
+      const added = addProduct(id);
+      if (!added) return;
       showProductToast("Added to your basket");
       addButton.textContent = "Added";
       addButton.disabled = true;
@@ -1018,6 +713,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       }, 1200);
       return;
     }
+
     const favourite = event.target.closest("[data-category-featured-favourite]");
     if (!favourite) return;
     event.preventDefault();
@@ -1025,47 +721,19 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     const id = String(favourite.dataset.categoryFeaturedFavourite || "");
     if (!id) return;
     const saved = readFavouriteIds();
-    const updated = saved.includes(id) ? saved.filter(value => value !== id) : [...saved,id];
-    writeFavouriteIds(updated);
-    void syncFavouriteAccount(updated);
+    const next = saved.includes(id) ? saved.filter(value => value !== id) : [...saved, id];
+    writeFavouriteIds(next);
+    void syncFavouriteAccount(next);
     renderProducts();
   });
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) setShowcasePause("visibility",true);
-    else setShowcasePause("visibility",false);
-  });
 
-  // One live catalogue search drives the hero and the grid at every viewport.
-  if (searchInput) {
-    searchInput.addEventListener("input", () => {
-      menuSearch = searchInput.value.trim();
-      const clearButton = searchInput.closest(".menu-search")?.querySelector("[data-clear-menu-search]");
-      if (clearButton) clearButton.hidden = !menuSearch;
-      if (searchTimer) clearTimeout(searchTimer);
-      searchTimer = setTimeout(async () => {
-        try { await fetchMenuPage(0, menuSearch, false); }
-        catch (error) { console.warn("Menu search failed:", error.message); }
-      }, 180);
-    });
-    const clearButton = searchInput.closest(".menu-search")?.querySelector("[data-clear-menu-search]");
-    clearButton?.addEventListener("click", event => {
-      event.preventDefault();
-      event.stopPropagation();
-      searchInput.value = "";
-      searchInput.dispatchEvent(new Event("input",{bubbles:true}));
-      searchInput.focus();
-    });
-  }
-  catalogStatus?.addEventListener("click", event => {
-    const reset = event.target.closest("[data-reset-filters]");
-    if (!reset) return;
-    if (searchInput) searchInput.value = "";
-    menuSearch = "";
-    if (categorySlug || selectedCategory !== "all") {
-      window.location.assign("/categories");
-      return;
-    }
-    fetchMenuPage(0,"",false).catch(error => console.warn("Catalogue reset failed:",error.message));
+  if (searchInput) searchInput.addEventListener("input", () => {
+    menuSearch = searchInput.value.trim();
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = setTimeout(async () => {
+      try { await fetchMenuPage(0, menuSearch, false); }
+      catch (error) { console.warn("Menu search failed:", error.message); }
+    }, 160);
   });
   document.querySelectorAll('.desktop-primary-nav a[href="/categories"], .primary-nav a[href="/categories"], .mobile-dock a[href="/categories"]').forEach(link => {
     const warmMenu = () => fetch("/api/catalog?limit=12&offset=0", { credentials:"same-origin" }).catch(() => {});
@@ -1076,12 +744,20 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   renderCart();
   void syncAccountCart();
   if (categoryRoute) {
-    positionCategorySections();
-    renderCategoryFilters();
-    renderCategoryPhotoShowcase(visibleProducts());
-    syncFeaturedProductCardVisibility();
-    startShowcaseRotation();
-    window.addEventListener("resize", positionCategorySections, {passive:true});
+    showcaseTimer = window.setInterval(() => {
+      if (document.hidden || !showcaseItems.length) return;
+      showcaseIndex = (showcaseIndex + 1) % showcaseItems.length;
+      const featuredId = renderCategoryPhotoShowcase(showcaseItems, true);
+      syncFeaturedProductCardVisibility(featuredId);
+    }, 3000);
+    window.addEventListener("resize", () => syncFeaturedProductCardVisibility(
+      showcaseItems[showcaseIndex]?.id || ""
+    ), {passive:true});
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && showcaseItems.length) {
+        syncFeaturedProductCardVisibility(showcaseItems[showcaseIndex]?.id || "");
+      }
+    });
   }
   if (productDetailRoute) void loadProductDetails();
   else if (pathname !== "/") void loadCatalog();

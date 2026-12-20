@@ -161,12 +161,11 @@ function updateCartBadge() {
   try {
     const rows = readCartStorage(localStorage, GUEST_CART_STORAGE_KEY, LEGACY_GUEST_CART_STORAGE_KEYS);
     const count = cartItemCount(rows);
-    document.querySelectorAll("#mobile-cart-count,#header-cart-count").forEach(badge => {
+    const badge = document.querySelector("#mobile-cart-count");
+    if (badge) {
       badge.textContent = count > 99 ? "99+" : String(count);
       badge.hidden = count === 0;
-    });
-    const headerCart = document.querySelector("#headerCartBtn");
-    if (headerCart) headerCart.setAttribute("aria-label", count ? "Cart, " + count + " items" : "Cart");
+    }
   } catch {
     // The cart route still works when browser storage is unavailable.
   }
@@ -414,15 +413,27 @@ async function loadRelatedProducts(product) {
   }
 }
 
-function openProductDetail(product, liked) {
-  if (!product?.id) return;
+async function openProductDetail(product, liked) {
+  const alreadyLiked = liked === true || isProductFavourite(product);
   if (liked === true) setProductFavourite(product, true);
-  const reference = String(product.slug || product.name || product.id)
-    .toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || String(product.id);
-  // A swipe-right like opens the same full item route used by Categories.
-  // This keeps product information, rating, related items and checkout in one
-  // shared detail experience rather than a second, visually different sheet.
-  window.location.assign("/product/" + encodeURIComponent(reference));
+  const firstRelated = allHomeProducts.filter(item =>
+    String(item.id) !== String(product.id) && categoryFor(item).toLowerCase() === categoryFor(product).toLowerCase()
+  );
+  renderProductDetail(product, alreadyLiked, firstRelated);
+  const [related, ratings] = await Promise.all([
+    loadRelatedProducts(product),
+    loadProductRatingSummary(product).catch(error => ({loadError:error.message,rating_count:0,average_rating:null,user_rating:null}))
+  ]);
+  if (activeProduct && String(activeProduct.id) === String(product.id)) {
+    const overlay = document.querySelector("#swipe-product-overlay");
+    if (overlay) {
+      const row = overlay.querySelector(".swipe-related-row");
+      if (row) row.innerHTML = related.length ? related.map(relatedCardMarkup).join("") : '<p class="swipe-related-empty">More items in this category will appear here.</p>';
+      applyProductRatingSummary(ratings);
+      const ratingError = overlay.querySelector("[data-rating-error]");
+      if (ratingError && ratings.loadError) ratingError.textContent = ratings.loadError;
+    }
+  }
 }
 
 function closeProductDetail() {

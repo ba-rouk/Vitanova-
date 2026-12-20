@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const root = new URL("../", import.meta.url);
 const read = path => readFile(new URL(path, root), "utf8");
 
-const [index, main, swipe, swipeStyles, store, staff, card, order, cart, server, manifest, staffHtml, siteScript, productCards, redesignCss] = await Promise.all([
+const [index, main, swipe, swipeStyles, store, staff, card, order, cart, server, manifest, staffHtml, siteScript, productCards] = await Promise.all([
   read("index.html"),
   read("src/main.js"),
   read("src/swipe-home.js"),
@@ -19,18 +19,16 @@ const [index, main, swipe, swipeStyles, store, staff, card, order, cart, server,
   read("manifest.json"),
   read("staff.html"),
   read("script.js"),
-  read("src/product-cards.css"),
-  read("src/category-redesign.css")
+  read("src/product-cards.css")
 ]);
 
-test("public navigation has four mobile controls and keeps Profile in the desktop header", () => {
+test("public navigation exposes Home, Categories, Cart, Search and Profile only", () => {
   const dock = index.match(/<nav class="mobile-dock"[\s\S]*?<\/nav>/)?.[0] || "";
   assert.match(dock, /data-dock-route="home"/);
   assert.match(dock, /data-dock-route="categories"/);
   assert.match(dock, /data-dock-route="cart"/);
   assert.match(dock, /data-open-search/);
-  assert.doesNotMatch(dock, /data-dock-route="profile"/);
-  assert.match(index, /class="header-profile-button"/);
+  assert.match(dock, /data-dock-route="profile"/);
   assert.doesNotMatch(dock, /gallery/i);
   assert.doesNotMatch(index, /misma-widget\.js/i);
   assert.doesNotMatch(index, /class="gallery-section"/);
@@ -94,9 +92,6 @@ test("category marketplace renders one taller featured product with details and 
   assert.match(store, /category-photo-featured/);
   assert.doesNotMatch(store, /category-photo-pair/);
   assert.match(store, /category-featured-info/);
-  assert.match(store, /rankShowcaseProducts/);
-  assert.match(store, /\.slice\(0,5\)/);
-  assert.match(store, /data-category-hero-image/);
   assert.match(store, /category-featured-price/);
   assert.match(swipeStyles, /category-photo-featured/);
   assert.match(swipeStyles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
@@ -170,7 +165,8 @@ test("Home quick navigation uses visible labels and a translucent white-glass do
     ["Home", "Home"],
     ["Menu", "Menu"],
     ["Cart", "Open cart"],
-    ["Search", "Search products"]
+    ["Search", "Search products"],
+    ["Profile", "Profile"]
   ]) {
     assert.ok(dock.includes("<small>" + label + "</small>"), "missing visible dock label: " + label);
     assert.ok(dock.includes('aria-label="' + ariaLabel + '"'), "missing accessible label: " + ariaLabel);
@@ -207,9 +203,9 @@ test("rating picker keeps the selection open until the user explicitly saves", (
   assert.match(swipeStyles, /\.swipe-rating-stars/);
 });
 
-test("mobile dock has four visible labels and a translucent rounded glass surface", () => {
+test("mobile dock has visible labels and a translucent rounded glass surface", () => {
   const dock = index.match(/<nav class="mobile-dock"[\s\S]*?<\/nav>/)?.[0] || "";
-  for (const label of ["Home","Menu","Cart","Search"]) {
+  for (const label of ["Home","Menu","Cart","Search","Profile"]) {
     assert.match(dock, new RegExp("<small>" + label + "</small>"));
   }
   assert.match(swipeStyles, /background:rgba\(255,255,255,\.22\) !important/);
@@ -289,7 +285,7 @@ test("Categories header uses the Steptown mark and wordmark without the search c
 });
 
 test("Categories feature the saved favourite with a real quick-add, price and responsive hero card", () => {
-  assert.match(store, /MOST-LIKED PICK/);
+  assert.match(store, /YOUR MOST-LIKED PICK/);
   assert.match(store, /category-featured-info/);
   assert.match(store, /category-featured-price/);
   assert.match(store, /data-category-featured-favourite/);
@@ -300,15 +296,6 @@ test("Categories feature the saved favourite with a real quick-add, price and re
   assert.match(store, /featuredCategoryProductId/);
   assert.match(store, /categoryShowcase\.addEventListener\("click"/);
   assert.match(swipeStyles, /body\.route-categories \.category-photo-featured\s*\{[\s\S]*?aspect-ratio:4 \/ 3\.6/);
-});
-
-test("Categories header and floating controls follow the new responsive layout", () => {
-  assert.match(index, /id="catalog-filter-description"/);
-  assert.match(index, /data-clear-menu-search/);
-  assert.match(index, /Contacts<\/a>/);
-  assert.match(store, /routeSearchMount\.append\(routeSearch\)/);
-  assert.match(store, /data-reset-filters/);
-  assert.match(store, /setShowcasePause\("visibility",true\)/);
 });
 
 test("Categories products use two portrait columns with readable descriptions below each image", () => {

@@ -46,7 +46,7 @@ function renderProduct() {
   const line = price == null ? "Quote required" : money(price * quantity);
   const unitPrice = formatProductPrice(selectedProduct);
   host.innerHTML = '<p class="eyebrow">THE ITEM YOU SELECTED</p><article class="cart-selected-item order-selected-item"><div class="cart-selected-image">' +
-    (image ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(selectedProduct.name) + '">' : '<div class="product-image-placeholder">steptown</div>') +
+    (image ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(selectedProduct.name) + '">' : '<div class="product-image-placeholder">STEPTOWN</div>') +
     '</div><div class="cart-selected-copy"><span class="cart-selected-category">' + escapeHtml(selectedProduct.category_name || selectedProduct.category?.name || "Menu") + '</span>' +
     '<h2>' + escapeHtml(selectedProduct.name) + '</h2>' +
     (selectedProduct.description ? '<p class="cart-summary-description">' + escapeHtml(selectedProduct.description) + '</p>' : '') +
