@@ -2,6 +2,8 @@
   const input = document.querySelector("#menu-search");
   const field = input?.closest(".menu-search");
   if (!input || !field || !window.matchMedia("(min-width: 1024px)").matches) return;
+  const headerMount = document.querySelector(".route-search-mount");
+  if (headerMount && !headerMount.contains(field)) headerMount.append(field);
 
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
