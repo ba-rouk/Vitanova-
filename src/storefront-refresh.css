@@ -304,9 +304,6 @@ body.route-categories .product-heading { margin-top:22px!important; }
   }
   body.route-categories #product-grid > .product-card:not(.product-card-detail) { aspect-ratio:4/5!important; }
 }
-@media (max-width:1023px) {
-  body.route-categories .category-showcase.category-photo-showcase { display:none!important; }
-}
 
 /* A product page gives product details 70% width and a persistent 30% purchase rail. */
 body.route-product-detail { min-height:100vh;background:#f8fafc!important;color:#111827!important; }
