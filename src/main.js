@@ -16,3 +16,4 @@ import "./swipe-home.js";
 import "./swipe-home.css";
 import "./site-loader.js";
 import "./storefront-refresh.css";
+import "./desktop-storefront.css";

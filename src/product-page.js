@@ -12,8 +12,13 @@ function ratingStars() {
 }
 
 /**
- * Full item page: product information and ratings occupy the main 70%,
- * with a dedicated purchase rail and same-category horizontal suggestions.
+ * Desktop product discovery has three clear sections:
+ * 1. Product and purchase actions.
+ * 2. Items from the same category.
+ * 3. The rest of the catalogue.
+ *
+ * CSS keeps the third section hidden below the desktop breakpoint so this
+ * desktop-only extension does not alter the locked mobile composition.
  */
 export function renderProductPage(product, options = {}) {
   if (!product) return "";
@@ -21,43 +26,53 @@ export function renderProductPage(product, options = {}) {
   const reference = product.slug || productSlug(product);
   const href = "/order?product=" + encodeURIComponent(reference);
   const related = Array.isArray(options.relatedProducts) ? options.relatedProducts : [];
-  const relatedMarkup = related.length
-    ? related.map((item, index) => renderProductCard(item, {
+  const otherProducts = Array.isArray(options.otherProducts) ? options.otherProducts : [];
+
+  const renderSuggestions = (items, extraClass) => items.length
+    ? items.map((item, index) => renderProductCard(item, {
         categoryName: item.category_name || categoryName,
         liked: Array.isArray(options.favouriteIds) && options.favouriteIds.includes(String(item.id)),
         eager: index === 0,
-        extraClass: "product-related-card"
+        extraClass
       })).join("")
-    : '<p class="product-related-empty">More items from this category will appear here.</p>';
+    : '<p class="product-related-empty">There are no more items to show here yet.</p>';
+
+  const relatedMarkup = renderSuggestions(related, "product-related-card");
+  const otherMarkup = renderSuggestions(otherProducts, "product-other-card");
 
   return '<div class="product-detail-page">' +
-    '<div class="product-detail-layout">' +
-      '<section class="product-detail-main" aria-label="Product information">' +
-        renderProductCard(product, {...options, detail:true, eager:true}) +
-        '<section class="product-rating-panel" data-product-rating aria-label="Customer rating">' +
-          '<div class="product-rating-panel-heading"><div><p class="product-rating-eyebrow">CUSTOMER FEEDBACK</p><h2>Rate this item</h2></div>' +
-            '<div class="product-rating-overview"><strong data-current-rating>Loading ratings…</strong><span data-rating-average-stars aria-hidden="true">☆☆☆☆☆</span></div></div>' +
-          '<p class="product-rating-own" data-user-rating hidden></p>' +
-          '<div class="product-rating-picker" data-rating-picker>' +
-            '<p data-rating-choice-label>Select 1–5 stars</p>' +
-            '<div class="product-rating-stars" role="group" aria-label="Choose your rating">' + ratingStars() + '</div>' +
-            '<button type="button" class="product-rating-save" data-save-rating disabled>Save rating</button>' +
-          '</div>' +
-          '<p class="product-rating-error" data-rating-error role="status" aria-live="polite"></p>' +
+    '<section class="product-detail-top" aria-label="Selected product and purchase options">' +
+      '<div class="product-detail-layout">' +
+        '<section class="product-detail-main" aria-label="Product information">' +
+          renderProductCard(product, {...options, detail:true, eager:true}) +
+          '<section class="product-rating-panel" data-product-rating aria-label="Customer rating">' +
+            '<div class="product-rating-panel-heading"><div><p class="product-rating-eyebrow">CUSTOMER FEEDBACK</p><h2>Rate this item</h2></div>' +
+              '<div class="product-rating-overview"><strong data-current-rating>Loading ratings…</strong><span data-rating-average-stars aria-hidden="true">☆☆☆☆☆</span></div></div>' +
+            '<p class="product-rating-own" data-user-rating hidden></p>' +
+            '<div class="product-rating-picker" data-rating-picker>' +
+              '<p data-rating-choice-label>Select 1–5 stars</p>' +
+              '<div class="product-rating-stars" role="group" aria-label="Choose your rating">' + ratingStars() + '</div>' +
+              '<button type="button" class="product-rating-save" data-save-rating disabled>Save rating</button>' +
+            '</div>' +
+            '<p class="product-rating-error" data-rating-error role="status" aria-live="polite"></p>' +
+          '</section>' +
         '</section>' +
-      '</section>' +
-      '<aside class="product-purchase-rail" aria-label="Purchase this item">' +
-        '<p class="product-purchase-kicker">READY TO ORDER?</p>' +
-        '<h2>Make it yours.</h2>' +
-        '<p>To complete your purchase, choose one of the options below. Steptown will confirm availability and final details.</p>' +
-        '<a class="product-purchase-buy" href="' + escapeHtml(href) + '">Buy now</a>' +
-        '<button class="product-purchase-add" type="button" data-add-product="' + escapeHtml(product.id) + '">Add to cart</button>' +
-        '<a class="product-purchase-cart" href="/cart">Review your cart</a>' +
-      '</aside>' +
-    '</div>' +
-    '<section class="product-related-section" aria-label="Related products">' +
-      '<header><div><p class="product-rating-eyebrow">KEEP EXPLORING</p><h2>More in ' + escapeHtml(categoryName) + '</h2></div><span>Scroll to see more</span></header>' +
+        '<aside class="product-purchase-rail" aria-label="Purchase this item">' +
+          '<p class="product-purchase-kicker">READY TO ORDER?</p>' +
+          '<h2>Make it yours.</h2>' +
+          '<p>Choose how you would like to order. Steptown will confirm availability and final details.</p>' +
+          '<a class="product-purchase-buy" href="' + escapeHtml(href) + '">Buy now</a>' +
+          '<button class="product-purchase-add" type="button" data-add-product="' + escapeHtml(product.id) + '">Add to cart</button>' +
+        '</aside>' +
+      '</div>' +
+    '</section>' +
+    '<section class="product-related-section" aria-label="Related products from the same category">' +
+      '<header><div><p class="product-rating-eyebrow">SAME CATEGORY</p><h2>More in ' + escapeHtml(categoryName) + '</h2></div><span>Related items</span></header>' +
       '<div class="product-related-track">' + relatedMarkup + '</div>' +
+    '</section>' +
+    '<section class="product-other-section" aria-label="Other products on Steptown">' +
+      '<header><div><p class="product-rating-eyebrow">KEEP DISCOVERING</p><h2>Explore the rest of the menu</h2></div><span>More from Steptown</span></header>' +
+      '<div class="product-other-grid">' + otherMarkup + '</div>' +
     '</section>' +
   '</div>';
 }

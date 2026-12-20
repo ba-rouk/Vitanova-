@@ -98,7 +98,17 @@ if (isAuthRoute) {
   }
 
   function shell(content, kicker = "STEPTOWN ACCOUNT") {
-    app.innerHTML = '<section class="customer-auth"><div class="customer-auth-card">' + (kicker ? '<p class="customer-kicker">' + kicker + '</p>' : "") + content + '</div></section>';
+    app.innerHTML =
+      '<section class="customer-auth">' +
+        '<aside class="customer-auth-brand" aria-hidden="true">' +
+          '<div class="customer-auth-brand-mark"><img src="/step-town-logo.png" alt=""><strong>steptown</strong></div>' +
+          '<div class="customer-auth-brand-copy"><p>FOOD DISCOVERY · MARKETPLACE</p><h2>Good food brings people together.</h2><p>Find something worth sharing, place an order, and let Steptown take care of the details.</p></div>' +
+          '<div class="customer-auth-brand-foot">GATHER WELL · RWANDA</div>' +
+        '</aside>' +
+        '<div class="customer-auth-form-side"><div class="customer-auth-card">' +
+          (kicker ? '<p class="customer-kicker">' + kicker + '</p>' : "") + content +
+        '</div></div>' +
+      '</section>';
     app.focus({ preventScroll: true });
   }
 
