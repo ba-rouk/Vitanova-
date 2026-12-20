@@ -128,6 +128,15 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     categoryShowcase.innerHTML = allCard + cards;
   }
 
+  function positionCategorySections() {
+    if (!categoryFilterRow || !categoryShowcase || !categoryRoute) return;
+    if (window.matchMedia("(min-width: 1024px)").matches) {
+      categoryShowcase.insertAdjacentElement("afterend", categoryFilterRow);
+    } else {
+      categoryShowcase.insertAdjacentElement("beforebegin", categoryFilterRow);
+    }
+  }
+
   function renderCategoryFilters() {
     if (!categoryFilterRow || !categoryRoute) return;
     const all = '<a class="thumb-pill' + (selectedCategory === "all" ? " active" : "") + '" href="/categories"' +
@@ -871,6 +880,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   void syncAccountCart();
   if (categoryRoute) {
     const syncShowcaseForViewport = () => {
+      positionCategorySections();
       if (showcaseTimer) window.clearInterval(showcaseTimer);
       showcaseTimer = null;
       showcaseItems = [];
