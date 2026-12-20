@@ -29,16 +29,21 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   let products = [];
   const pathname = decodeURIComponent(window.location.pathname.replace(/\/+$/, "") || "/");
   if (pathname === "/gallery") { window.location.replace("/categories"); return; }
+  if (pathname === "/" && window.matchMedia("(min-width: 1024px)").matches && !window.location.hash) {
+    window.location.replace("/categories");
+    return;
+  }
   const categoryRoute = pathname === "/categories" || pathname.startsWith("/categories/");
   const productDetailRoute = pathname.startsWith("/product/");
   if (productDetailRoute) document.body.classList.add("route-product-detail");
   const categorySlug = categoryRoute && pathname.startsWith("/categories/") ? pathname.split("/").filter(Boolean).at(-1) : "";
+  const productSlugRoute = productDetailRoute ? pathname.split("/").filter(Boolean).at(-1) : "";
   if (pathname === "/cart" || pathname === "/order" || pathname === "/order/confirmation") return;
   let selectedCategory = "all";
   if (categoryRoute) document.body.classList.add("route-categories");
   const routeSearchMount = document.querySelector(".route-search-mount");
   const routeSearch = document.querySelector(".storefront-hero .menu-search");
-  if (categoryRoute && routeSearchMount && routeSearch) routeSearchMount.append(routeSearch);
+  if ((categoryRoute || productDetailRoute) && routeSearchMount && routeSearch) routeSearchMount.append(routeSearch);
   let cart = loadCart();
 
   function escapeHtml(value) {
@@ -103,9 +108,9 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     } catch (error) { console.warn("Cart account sync deferred:",error.message); }
   }
 
-  function categoryName(categoryId) {
-    const category = categories.find((item) => item.id === categoryId);
-    return category ? normalizeCategoryLabel(category.name) : "Steptown";
+  function categoryName(categoryId, fallback = "") {
+    const category = categories.find((item) => String(item.id) === String(categoryId));
+    return category ? normalizeCategoryLabel(category.name) : normalizeCategoryLabel(fallback || "Steptown");
   }
 
   function categorySlugFor(category) {
@@ -154,21 +159,40 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     return readFavouriteIds();
   }
 
-  function renderCategoryPhotoShowcase(items) {
+  let showcaseItems = [];
+  let showcaseIndex = 0;
+  let showcaseTimer = null;
+
+  function syncFeaturedProductCardVisibility(featuredId) {
+    if (!productGrid) return;
+    const desktop = window.matchMedia("(min-width: 1024px)").matches;
+    productGrid.querySelectorAll("[data-product-id]").forEach(card => {
+      card.hidden = Boolean(categoryRoute && desktop && featuredId && String(card.dataset.productId) === String(featuredId));
+    });
+  }
+
+  function renderCategoryPhotoShowcase(items, preserveIndex = false) {
     if (!categoryShowcase || !categoryRoute || pathname === "/product") return "";
     if (!items.length) {
+      showcaseItems = [];
       categoryShowcase.innerHTML = "";
       return "";
     }
 
+    if (!preserveIndex) {
+      showcaseItems = [...items];
+      showcaseIndex = showcaseIndex % showcaseItems.length;
+    } else {
+      showcaseItems = [...items];
+    }
     const favourites = new Set(savedFavourites().map(String));
-    const featured = items.find(item => favourites.has(String(item.id))) || items[0];
+    const featured = showcaseItems[showcaseIndex % showcaseItems.length];
     const first = Array.isArray(featured.images) ? featured.images[0] : null;
     const image = safeImageUrl(featured.image_url || featured.image_urls?.[0] ||
       (typeof first === "string" ? first : first?.url));
     const href = "/product/" + encodeURIComponent(slugFor(featured));
     const title = escapeHtml(featured.name || "Menu favourite");
-    const category = categoryName(featured.category_id);
+    const category = categoryName(featured.category_id, featured.category?.name || featured.category_name || "Steptown");
     const description = String(featured.description || [
       featured.description_1, featured.description_2, featured.description_3
     ].filter(Boolean).join(" · ") || "Made with care by Steptown.").trim();
@@ -240,19 +264,29 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     productGrid.setAttribute("aria-label", productRoute ? "Steptown product details" : "Steptown products");
 
     if (productRoute) {
-      productGrid.innerHTML = renderProductPage(filtered[0], {
-        categoryName: categoryName(filtered[0].category_id),
-        liked: savedFavourites().includes(filtered[0].id)
+      const currentProduct = filtered[0];
+      const currentCategory = categoryName(currentProduct.category_id, currentProduct.category?.name || currentProduct.category_name || "Steptown");
+      const relatedProducts = products.filter(product =>
+        String(product.id) !== String(currentProduct.id) &&
+        categoryName(product.category_id, product.category?.name || product.category_name || "Steptown").toLowerCase() === currentCategory.toLowerCase()
+      );
+      const favourites = savedFavourites();
+      productGrid.innerHTML = renderProductPage(currentProduct, {
+        categoryName: currentCategory,
+        liked: favourites.includes(String(currentProduct.id)),
+        favouriteIds: favourites,
+        relatedProducts
       });
+      activeRatingProductId = String(currentProduct.id);
+      activeRatingSelection = 0;
+      void loadDetailRating(currentProduct);
     } else {
-      const gridProducts = categoryRoute && featuredCategoryProductId
-        ? filtered.filter(product => String(product.id) !== String(featuredCategoryProductId))
-        : filtered;
-      productGrid.innerHTML = gridProducts.map((product, index) => renderProductCard(product, {
-        categoryName: categoryName(product.category_id),
+      productGrid.innerHTML = filtered.map((product, index) => renderProductCard(product, {
+        categoryName: categoryName(product.category_id, product.category?.name || product.category_name || "Steptown"),
         liked: savedFavourites().includes(String(product.id)),
         eager: index === 0
       })).join("");
+      if (categoryRoute) syncFeaturedProductCardVisibility(featuredCategoryProductId);
     }
     if (productRoute) {
       const product = filtered[0];
@@ -270,6 +304,100 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       await apiFetch("/api/profile/favourites", { method: "PUT", body: { product_ids: ids } });
     } catch (error) { console.warn("Favourite sync deferred:", error.message); }
   }
+  let activeRatingProductId = "";
+  let activeRatingSelection = 0;
+
+  function syncDetailRatingPicker(value) {
+    const selected = Math.max(0, Math.min(5, Number(value) || 0));
+    const picker = productGrid?.querySelector("[data-rating-picker]");
+    if (!picker) return;
+    picker.querySelectorAll("[data-set-rating]").forEach(button => {
+      const rating = Number(button.dataset.setRating);
+      button.classList.toggle("is-selected", rating <= selected);
+      button.setAttribute("aria-pressed", String(rating === selected));
+    });
+    const label = picker.querySelector("[data-rating-choice-label]");
+    if (label) label.textContent = selected ? selected + "/5 selected" : "Select 1–5 stars";
+    const saveButton = picker.querySelector("[data-save-rating]");
+    if (saveButton) saveButton.disabled = selected < 1;
+  }
+
+  function applyDetailRatingSummary(summary) {
+    const average = summary.average_rating == null ? null : Number(summary.average_rating);
+    const count = Number(summary.rating_count || 0);
+    const current = productGrid?.querySelector("[data-current-rating]");
+    const stars = productGrid?.querySelector("[data-rating-average-stars]");
+    const own = productGrid?.querySelector("[data-user-rating]");
+    if (current) current.textContent = count && average != null
+      ? average.toFixed(1) + " / 5 · " + count + (count === 1 ? " rating" : " ratings")
+      : "No ratings yet";
+    if (stars) {
+      const filled = average == null ? 0 : Math.round(average);
+      stars.textContent = "★".repeat(filled) + "☆".repeat(5 - filled);
+      stars.setAttribute("aria-label", average == null ? "No average rating" : "Average " + average.toFixed(1) + " out of 5");
+    }
+    if (own) {
+      own.hidden = !summary.user_rating;
+      own.textContent = summary.user_rating ? "Your rating: " + summary.user_rating + "/5" : "";
+    }
+    activeRatingSelection = Number(summary.user_rating || 0);
+    syncDetailRatingPicker(activeRatingSelection);
+  }
+
+  async function loadDetailRating(product) {
+    const productId = String(product?.id || "");
+    if (!productId) return;
+    const status = productGrid?.querySelector("[data-rating-error]");
+    try {
+      const response = await fetch("/api/catalog/ratings?product_id=" + encodeURIComponent(productId), {
+        credentials:"same-origin", headers:{Accept:"application/json"}, cache:"no-store"
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Product ratings could not be loaded.");
+      if (activeRatingProductId !== productId) return;
+      applyDetailRatingSummary(payload);
+      if (status) status.textContent = "";
+    } catch (error) {
+      if (activeRatingProductId === productId && status) status.textContent = error.message || "Product ratings could not be loaded.";
+    }
+  }
+
+  async function saveDetailRating() {
+    const productId = activeRatingProductId;
+    const rating = activeRatingSelection;
+    const status = productGrid?.querySelector("[data-rating-error]");
+    const button = productGrid?.querySelector("[data-save-rating]");
+    if (!productId || !Number.isInteger(rating) || rating < 1 || rating > 5) return;
+    if (status) status.textContent = "";
+    if (button) { button.disabled = true; button.textContent = "Saving…"; }
+    try {
+      const response = await apiFetch("/api/catalog/rating", {
+        method:"POST", body:{product_id:productId,rating}
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        if (status) {
+          status.textContent = "Sign in to save your rating. ";
+          const link = document.createElement("a");
+          link.href = "/login?next=" + encodeURIComponent(window.location.pathname);
+          link.textContent = "Sign in";
+          status.append(link);
+        }
+        return;
+      }
+      if (!response.ok) throw new Error(payload.error || "Your rating could not be saved.");
+      if (activeRatingProductId === productId) applyDetailRatingSummary(payload);
+      if (status) status.textContent = "Your rating has been saved.";
+    } catch (error) {
+      if (status) status.textContent = error.message || "Your rating could not be saved.";
+    } finally {
+      if (button?.isConnected) {
+        button.textContent = "Save rating";
+        button.disabled = activeRatingSelection < 1;
+      }
+    }
+  }
+
   function renderCart() {
     const itemCount = cartItemCount(cart);
     const label = itemCount > 0 ? "Cart, " + itemCount + " items" : "Cart";
@@ -440,6 +568,52 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     catch (error) { console.warn("More menu items could not load:", error.message); }
     finally { menuLoadingMore = false; syncLoadMore(); }
   }
+  async function loadProductDetails() {
+    catalogStatus.hidden = false;
+    catalogStatus.textContent = "Loading product details…";
+    try {
+      const [productResponse, menuResponse] = await Promise.all([
+        fetch("/api/catalog/product?reference=" + encodeURIComponent(productSlugRoute), {
+          credentials:"same-origin", headers:{Accept:"application/json"}, cache:"no-store"
+        }),
+        fetch("/api/catalog?limit=1&offset=0", {
+          credentials:"same-origin", headers:{Accept:"application/json"}, cache:"default"
+        })
+      ]);
+      const productPayload = await productResponse.json().catch(() => ({}));
+      if (!productResponse.ok || !productPayload.product) {
+        throw new Error(productPayload.error || "This product could not be found.");
+      }
+      const product = productPayload.product;
+      const menuPayload = await menuResponse.json().catch(() => ({}));
+      categories = Array.isArray(menuPayload.categories) ? menuPayload.categories : [];
+      const category = categories.find(item => String(item.id) === String(product.category_id)) ||
+        categories.find(item => String(item.slug || "").toLowerCase() === String(product.category_slug || product.category?.slug || "").toLowerCase());
+      const relatedCategorySlug = String(category?.slug || product.category_slug || product.category?.slug || "").trim();
+      const relatedParams = new URLSearchParams({limit:"36",offset:"0"});
+      if (relatedCategorySlug) relatedParams.set("category", relatedCategorySlug);
+      const relatedResponse = await fetch("/api/catalog?" + relatedParams.toString(), {
+        credentials:"same-origin", headers:{Accept:"application/json"}, cache:"default"
+      });
+      const relatedPayload = await relatedResponse.json().catch(() => ({}));
+      const related = relatedResponse.ok && Array.isArray(relatedPayload.products) ? relatedPayload.products : [];
+      const sameCategory = related.filter(item =>
+        String(item.id) !== String(product.id) &&
+        (String(item.category_id) === String(product.category_id) ||
+          categoryName(item.category_id, item.category?.name || item.category_name).toLowerCase() ===
+          categoryName(product.category_id, product.category?.name || product.category_name).toLowerCase())
+      );
+      products = [product, ...sameCategory];
+      renderProducts();
+      catalogStatus.hidden = true;
+    } catch (error) {
+      console.error("Product detail could not be loaded:", error);
+      productGrid.innerHTML = "";
+      catalogStatus.hidden = false;
+      catalogStatus.textContent = error.message || "This product could not be loaded right now.";
+    }
+  }
+
   async function loadCatalog() {
     let initial = null;
     const embedded = document.querySelector("#step-menu-initial-data");
@@ -475,6 +649,17 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
 
   bindProductGallery(productGrid);
   productGrid.addEventListener("click", (event) => {
+    const ratingChoice = event.target.closest("[data-set-rating]");
+    if (ratingChoice) {
+      activeRatingSelection = Number(ratingChoice.dataset.setRating);
+      syncDetailRatingPicker(activeRatingSelection);
+      return;
+    }
+    const saveRating = event.target.closest("[data-save-rating]");
+    if (saveRating) {
+      void saveDetailRating();
+      return;
+    }
     const favourite = event.target.closest("[data-favourite]");
     if (favourite) {
       let saved = readFavouriteIds();
@@ -558,5 +743,22 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   });
   renderCart();
   void syncAccountCart();
-  if (pathname !== "/") loadCatalog();
+  if (categoryRoute) {
+    showcaseTimer = window.setInterval(() => {
+      if (document.hidden || !showcaseItems.length) return;
+      showcaseIndex = (showcaseIndex + 1) % showcaseItems.length;
+      const featuredId = renderCategoryPhotoShowcase(showcaseItems, true);
+      syncFeaturedProductCardVisibility(featuredId);
+    }, 3000);
+    window.addEventListener("resize", () => syncFeaturedProductCardVisibility(
+      showcaseItems[showcaseIndex]?.id || ""
+    ), {passive:true});
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && showcaseItems.length) {
+        syncFeaturedProductCardVisibility(showcaseItems[showcaseIndex]?.id || "");
+      }
+    });
+  }
+  if (productDetailRoute) void loadProductDetails();
+  else if (pathname !== "/") void loadCatalog();
 })();
