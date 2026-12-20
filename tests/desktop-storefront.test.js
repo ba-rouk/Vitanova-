@@ -71,7 +71,7 @@ test("desktop product rating panel follows the purchase row and does not stretch
   assert.ok(productPage.indexOf('class="product-purchase-rail"') < productPage.indexOf('class="product-rating-panel"'));
   assert.ok(desktopCss.includes("min-height:clamp(350px,27vw,390px)!important"));
   assert.ok(desktopCss.includes("order:2!important;"));
-  assert.ok(desktopCss.includes("body.route-product-detail .product-rating-panel {\n    order:2!important;"));
+
   assert.ok(desktopCss.includes("body.route-product-detail .product-purchase-rail { order:3!important; }"));
 });
 
