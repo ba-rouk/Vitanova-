@@ -225,11 +225,11 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
     return '<div class="category-featured-copy">' +
       '<a href="' + href + '" class="category-featured-title hero-reveal">' + title + '</a>' +
       '<p class="category-featured-description hero-reveal">' + escapeHtml(description) + '</p>' +
+      '<strong class="category-featured-price hero-reveal">' + escapeHtml(price) + '</strong>' +
       (tags.length ? '<div class="category-featured-tags hero-reveal">' +
         tags.map(tag => '<span>' + escapeHtml(tag) + '</span>').join("") + '</div>' : '') +
       '</div>' +
       '<div class="category-featured-purchase hero-reveal">' +
-        '<strong class="category-featured-price">' + escapeHtml(price) + '</strong>' +
         '<button class="category-featured-add" type="button" data-category-featured-add="' + escapeHtml(product.id) + '">' +
           '<span aria-hidden="true">+</span> Add' +
         '</button>' +
@@ -503,12 +503,17 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
         String(product.id) !== String(currentProduct.id) &&
         categoryName(product.category_id, product.category?.name || product.category_name || "Steptown").toLowerCase() === currentCategory.toLowerCase()
       );
+      const relatedIds = new Set(relatedProducts.map(product => String(product.id)));
+      const exploreProducts = products.filter(product =>
+        String(product.id) !== String(currentProduct.id) && !relatedIds.has(String(product.id))
+      );
       const favourites = savedFavourites();
       productGrid.innerHTML = renderProductPage(currentProduct, {
         categoryName: currentCategory,
         liked: favourites.includes(String(currentProduct.id)),
         favouriteIds: favourites,
-        relatedProducts
+        relatedProducts,
+        exploreProducts
       });
       activeRatingProductId = String(currentProduct.id);
       activeRatingSelection = 0;
@@ -829,18 +834,31 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       const relatedCategorySlug = String(category?.slug || product.category_slug || product.category?.slug || "").trim();
       const relatedParams = new URLSearchParams({limit:"36",offset:"0"});
       if (relatedCategorySlug) relatedParams.set("category", relatedCategorySlug);
-      const relatedResponse = await fetch("/api/catalog?" + relatedParams.toString(), {
-        credentials:"same-origin", headers:{Accept:"application/json"}, cache:"default"
-      });
-      const relatedPayload = await relatedResponse.json().catch(() => ({}));
+      const [relatedResponse, exploreResponse] = await Promise.all([
+        fetch("/api/catalog?" + relatedParams.toString(), {
+          credentials:"same-origin", headers:{Accept:"application/json"}, cache:"default"
+        }),
+        fetch("/api/catalog?limit=36&offset=0", {
+          credentials:"same-origin", headers:{Accept:"application/json"}, cache:"default"
+        })
+      ]);
+      const [relatedPayload, explorePayload] = await Promise.all([
+        relatedResponse.json().catch(() => ({})),
+        exploreResponse.json().catch(() => ({}))
+      ]);
       const related = relatedResponse.ok && Array.isArray(relatedPayload.products) ? relatedPayload.products : [];
+      const explore = exploreResponse.ok && Array.isArray(explorePayload.products) ? explorePayload.products : [];
       const sameCategory = related.filter(item =>
         String(item.id) !== String(product.id) &&
         (String(item.category_id) === String(product.category_id) ||
           categoryName(item.category_id, item.category?.name || item.category_name).toLowerCase() ===
           categoryName(product.category_id, product.category?.name || product.category_name).toLowerCase())
       );
-      products = [product, ...sameCategory];
+      const uniqueProducts = new Map();
+      for (const item of [product, ...sameCategory, ...explore]) {
+        if (item?.id != null && !uniqueProducts.has(String(item.id))) uniqueProducts.set(String(item.id), item);
+      }
+      products = [...uniqueProducts.values()];
       renderProducts();
       catalogStatus.hidden = true;
     } catch (error) {

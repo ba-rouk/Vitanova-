@@ -19,3 +19,4 @@ import "./swipe-home.css";
 import "./storefront-refresh.css";
 
 import "./category-redesign.css";
+import "./storefront-consistency.css";
