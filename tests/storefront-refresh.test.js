@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const [
   index, store, card, page, css, main, loader, server, desktopSearch,
-  cart, order, swipe, swipeStyles, cardStyles, redesignCss
+  cart, order, swipe, swipeStyles, cardStyles, redesignCss, consistencyCss
 ] = await Promise.all([
   read("index.html"),
   read("src/store.js"),
@@ -21,7 +21,8 @@ const [
   read("src/swipe-home.js"),
   read("src/swipe-home.css"),
   read("src/product-cards.css"),
-  read("src/category-redesign.css")
+  read("src/category-redesign.css"),
+  read("src/storefront-consistency.css")
 ]);
 
 test("desktop entry and brand links open Categories, with the requested navigation", () => {
@@ -125,17 +126,16 @@ test("Categories header, four floating mobile icons, and price wrapping stay wit
   assert.match(redesignCss, /category-featured-price\{[^}]*overflow-wrap:normal!important/);
   assert.doesNotMatch(redesignCss, /product-price\{[^}]*overflow-wrap:anywhere!important/);
 });
-test("mobile product actions replace the floating dock only on the shared item page", () => {
+test("the four-icon mobile dock remains consistent on product details and all customer pages", () => {
   assert.match(page, /data-product-back/);
   assert.match(store, /data-product-back/);
-  assert.match(css, /body\.route-product-detail \.mobile-dock\{transform:translateY\(120%\)/);
-  assert.match(css, /product-detail-mobile-actions\{position:fixed/);
-  assert.match(css, /gap:10px/);
-  assert.match(css, /product-detail-mobile-like\.is-saved\{color:#f97316\}/);
-  assert.match(css, /background:#32080d/);
-});
-
-test("header and footer share a white edge-to-edge surface with no trailing page gap", () => {
+  assert.doesNotMatch(page, /product-detail-mobile-actions/);
+  assert.match(consistencyCss, /body\\.route-product-detail \\.mobile-dock/);
+  assert.match(consistencyCss, /product-detail-mobile-actions\\{display:none!important/);
+  assert.match(consistencyCss, /product-purchase-rail\\s*\\{/);
+  assert.match(consistencyCss, /width:52px!important/);
+  assert.match(consistencyCss, /border-radius:50%!important/);
+});test("header and footer share a white edge-to-edge surface with no trailing page gap", () => {
   assert.match(css, /\.site-header \{[\s\S]*?background:rgba\(255,255,255,\.97\)!important/);
   assert.match(css, /\.site-footer \{[\s\S]*?background:#fff!important/);
   assert.match(css, /@media\(min-width:1024px\)[\s\S]*?\.site-header \.header-inner\{[\s\S]*?width:100%!important[\s\S]*?padding:10px 0!important/);
@@ -189,4 +189,30 @@ test("product and saved-cart checkout retain guest-capable existing order submis
   assert.match(order, /apiFetch\("\/api\/orders"/);
   assert.match(order, /prefillSignedInCustomer/);
   assert.match(server, /submit-store-order/);
+});
+
+test("mobile storefront layout uses one four-icon dock, compact featured details and equal two-column gutters", () => {
+  const dock = index.match(/<nav class="mobile-dock"[\\s\\S]*?<\\/nav>/)?.[0] || "";
+  assert.equal((dock.match(/data-dock-route="home"|data-dock-route="categories"|data-dock-route="cart"|data-open-search/g) || []).length, 4);
+  assert.doesNotMatch(dock, /data-dock-route="profile"/);
+  assert.match(main, /storefront-consistency\\.css/);
+  assert.match(consistencyCss, /grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)!important/);
+  assert.match(consistencyCss, /grid-template-columns:minmax\\(0,1fr\\) 92px!important/);
+  assert.match(store, /category-featured-copy'[\\s\\S]*?category-featured-price/);
+  assert.match(store, /category-featured-purchase hero-reveal'[\\s\\S]*?category-featured-add/);
+  assert.match(consistencyCss, /category-featured-tags \\{ display:none!important/);
+  assert.match(consistencyCss, /padding:9px 10px!important/);
+});
+
+test("desktop shared header, no Home landing, and 70/30 product detail discovery grids are consistent", () => {
+  assert.match(consistencyCss, /@media\\s*\\(min-width:1024px\\)/);
+  assert.match(consistencyCss, /desktop-primary-nav \\{/);
+  assert.match(consistencyCss, /route-search-mount \\{/);
+  assert.match(consistencyCss, /\\.swipe-home,[\\s\\S]*?\\.hero \\{ display:none!important/);
+  assert.match(consistencyCss, /grid-template-columns:minmax\\(0,7fr\\) minmax\\(270px,3fr\\)/);
+  assert.match(page, /product-related-grid/);
+  assert.match(page, /product-explore-grid/);
+  assert.match(page, /Explore more/);
+  assert.match(store, /exploreProducts/);
+  assert.match(consistencyCss, /grid-template-columns:repeat\\(4,minmax\\(0,1fr\\)\\)!important/);
 });
