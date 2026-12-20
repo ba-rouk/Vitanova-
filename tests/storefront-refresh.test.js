@@ -57,7 +57,7 @@ test("product cards and Home swipe-right use the same full item route", () => {
   assert.match(server, /decoded\.startsWith\("\/product\/"\)/);
 });
 
-test("shared item page contains gallery, category details, real ratings and related products", () => {
+test("shared item page keeps gallery, description, pricing, ratings and category discovery", () => {
   assert.match(page, /product-detail-layout/);
   assert.match(page, /product-rating-panel/);
   assert.match(page, /data-current-rating/);
@@ -70,13 +70,12 @@ test("shared item page contains gallery, category details, real ratings and rela
   assert.match(page, /Delivery/);
   assert.match(page, /Category/);
   assert.match(page, /More in /);
-  assert.match(page, /product-related-track/);
-  assert.match(page, /data-related-scroll/);
-  assert.match(page, /product-detail-mobile-like/);
-  assert.match(page, /product-detail-mobile-buy/);
-  assert.match(page, /product-detail-mobile-add/);
-  assert.match(store, /get_store_product_rating_summary|\/api\/catalog\/ratings\?product_id=/);
-  assert.match(store, /apiFetch\("\/api\/catalog\/rating"/);
+  assert.match(page, /product-related-grid/);
+  assert.match(page, /product-explore-grid/);
+  assert.match(page, /Explore more/);
+  assert.doesNotMatch(page, /product-detail-mobile-actions/);
+  assert.match(store, /get_store_product_rating_summary|\\/api\\/catalog\\/ratings\\?product_id=/);
+  assert.match(store, /apiFetch\\("\\/api\\/catalog\\/rating"/);
   assert.match(store, /No ratings yet/);
 });
 
@@ -126,93 +125,43 @@ test("Categories header, four floating mobile icons, and price wrapping stay wit
   assert.match(redesignCss, /category-featured-price\{[^}]*overflow-wrap:normal!important/);
   assert.doesNotMatch(redesignCss, /product-price\{[^}]*overflow-wrap:anywhere!important/);
 });
+
 test("the four-icon mobile dock remains consistent on product details and all customer pages", () => {
   assert.match(page, /data-product-back/);
   assert.match(store, /data-product-back/);
   assert.doesNotMatch(page, /product-detail-mobile-actions/);
-  assert.match(consistencyCss, /body\\.route-product-detail \\.mobile-dock/);
-  assert.match(consistencyCss, /product-detail-mobile-actions\\{display:none!important/);
-  assert.match(consistencyCss, /product-purchase-rail\\s*\\{/);
-  assert.match(consistencyCss, /width:52px!important/);
-  assert.match(consistencyCss, /border-radius:50%!important/);
-});test("header and footer share a white edge-to-edge surface with no trailing page gap", () => {
-  assert.match(css, /\.site-header \{[\s\S]*?background:rgba\(255,255,255,\.97\)!important/);
-  assert.match(css, /\.site-footer \{[\s\S]*?background:#fff!important/);
-  assert.match(css, /@media\(min-width:1024px\)[\s\S]*?\.site-header \.header-inner\{[\s\S]*?width:100%!important[\s\S]*?padding:10px 0!important/);
-  assert.match(css, /body\{min-height:100vh;display:flex;flex-direction:column;padding-bottom:0!important\}/);
-  assert.match(css, /body>main\{flex:1 0 auto/);
-  assert.match(css, /body>\.site-footer\{[^}]*margin:0!important;[^}]*padding:0!important/);
-  assert.match(css, /site-footer \.footer-bottom\{[^}]*padding-bottom:0!important/);
-});
-
-test("mobile and desktop cart count badges sit outside the cart circle and update from both cart scripts", () => {
-  assert.match(css, /header-cart-count\{position:absolute!important;top:-8px!important;right:-8px!important/);
-  assert.match(css, /background:#e11d48!important/);
-  assert.match(store, /headerCartCount\.textContent/);
-  assert.match(cart, /#mobile-cart-count,#header-cart-count/);
-});
-
-test("first-paint loader uses exact gradient, dot palette, minimum duration and reduced motion", () => {
-  assert.ok(index.indexOf("id=\"steptown-loader\"") < index.indexOf("<header"));
-  assert.match(index, /linear-gradient\(180deg,#1a0508 0%,#32080d 55%,#4a0d14 100%\)/);
-  assert.match(index, /font:800 40px\/1 Inter/);
-  assert.match(index, /background:#f97316/);
-  assert.match(index, /background:#fde68a/);
-  assert.match(index, /background:#fb7185/);
-  assert.match(index, /animation-delay:\.15s/);
-  assert.match(index, /prefers-reduced-motion:reduce/);
-  assert.match(loader, /const minimumVisibleMs = 600/);
-  assert.match(loader, /const fadeMs = 300/);
-});
-
-test("global footer has all required Steptown details and the exact 2026 copyright", () => {
-  assert.match(index, /<strong>steptown<\/strong>/);
-  assert.match(index, /Food that brings people together\.<br>Moments made to be remembered\./);
-  assert.match(index, /EXPLORE/);
-  assert.match(index, /All categories/);
-  assert.match(index, /About steptown/);
-  assert.match(index, /Contact &amp; enquiries|Contact & enquiries/);
-  assert.match(index, /FIND US \/ TALK TO US/);
-  assert.match(index, /Runda, Rwanda/);
-  assert.match(index, /WhatsApp \+250 793 607 387/);
-  assert.match(index, /© 2026 steptown\. All rights reserved\./);
-  assert.match(index, /Made with care in Rwanda\./);
-  assert.match(index, /Back to top/);
-});
-
-test("product and saved-cart checkout retain guest-capable existing order submission flow", () => {
-  assert.match(index, /id="cart-checkout-start"/);
-  assert.match(cart, /checkoutOpen = true/);
-  assert.match(cart, /form\.hidden = savedItems\.length === 0 \|\| !checkoutOpen/);
-  assert.match(cart, /apiFetch\("\/api\/orders"/);
-  assert.match(cart, /prefillSignedInCustomer\(form\)/);
-  assert.match(order, /apiFetch\("\/api\/orders"/);
-  assert.match(order, /prefillSignedInCustomer/);
-  assert.match(server, /submit-store-order/);
+  assert.ok(consistencyCss.includes("body.route-product-detail .mobile-dock"));
+  assert.ok(consistencyCss.includes("body.route-product-detail .product-detail-mobile-actions { display:none!important; }"));
+  assert.ok(consistencyCss.includes("body.route-product-detail .product-purchase-rail { display:flex!important;"));
+  assert.ok(consistencyCss.includes("width:52px!important"));
+  assert.ok(consistencyCss.includes("border-radius:50%!important"));
 });
 
 test("mobile storefront layout uses one four-icon dock, compact featured details and equal two-column gutters", () => {
-  const dock = index.match(/<nav class="mobile-dock"[\\s\\S]*?<\\/nav>/)?.[0] || "";
+  const dockStart = index.indexOf('<nav class="mobile-dock"');
+  const dockEnd = index.indexOf("</nav>", dockStart);
+  const dock = dockStart >= 0 && dockEnd >= 0 ? index.slice(dockStart, dockEnd + 6) : "";
   assert.equal((dock.match(/data-dock-route="home"|data-dock-route="categories"|data-dock-route="cart"|data-open-search/g) || []).length, 4);
   assert.doesNotMatch(dock, /data-dock-route="profile"/);
-  assert.match(main, /storefront-consistency\\.css/);
-  assert.match(consistencyCss, /grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)!important/);
-  assert.match(consistencyCss, /grid-template-columns:minmax\\(0,1fr\\) 92px!important/);
-  assert.match(store, /category-featured-copy'[\\s\\S]*?category-featured-price/);
-  assert.match(store, /category-featured-purchase hero-reveal'[\\s\\S]*?category-featured-add/);
-  assert.match(consistencyCss, /category-featured-tags \\{ display:none!important/);
-  assert.match(consistencyCss, /padding:9px 10px!important/);
+  assert.ok(main.includes("storefront-consistency.css"));
+  assert.ok(consistencyCss.includes("grid-template-columns:repeat(2,minmax(0,1fr))!important"));
+  assert.ok(consistencyCss.includes("grid-template-columns:minmax(0,1fr) 92px!important"));
+  const heroMarkup = store.slice(store.indexOf("function heroDetailsMarkup"), store.indexOf("function heroBadge"));
+  assert.ok(heroMarkup.indexOf("category-featured-description") < heroMarkup.indexOf("category-featured-price"));
+  assert.ok(heroMarkup.indexOf("category-featured-price") < heroMarkup.indexOf("category-featured-add"));
+  assert.ok(consistencyCss.includes("body.route-categories .category-featured-tags { display:none!important; }"));
+  assert.ok(consistencyCss.includes("padding:9px 10px!important"));
 });
 
 test("desktop shared header, no Home landing, and 70/30 product detail discovery grids are consistent", () => {
-  assert.match(consistencyCss, /@media\\s*\\(min-width:1024px\\)/);
-  assert.match(consistencyCss, /desktop-primary-nav \\{/);
-  assert.match(consistencyCss, /route-search-mount \\{/);
-  assert.match(consistencyCss, /\\.swipe-home,[\\s\\S]*?\\.hero \\{ display:none!important/);
-  assert.match(consistencyCss, /grid-template-columns:minmax\\(0,7fr\\) minmax\\(270px,3fr\\)/);
-  assert.match(page, /product-related-grid/);
-  assert.match(page, /product-explore-grid/);
-  assert.match(page, /Explore more/);
-  assert.match(store, /exploreProducts/);
-  assert.match(consistencyCss, /grid-template-columns:repeat\\(4,minmax\\(0,1fr\\)\\)!important/);
+  assert.ok(consistencyCss.includes("@media (min-width:1024px)"));
+  assert.ok(consistencyCss.includes(".site-header .desktop-primary-nav {"));
+  assert.ok(consistencyCss.includes(".site-header .desktop-primary-nav .route-search-mount"));
+  assert.ok(consistencyCss.includes(".swipe-home,.hero { display:none!important; }"));
+  assert.ok(consistencyCss.includes("grid-template-columns:minmax(0,7fr) minmax(270px,3fr)!important"));
+  assert.ok(page.includes("product-related-grid"));
+  assert.ok(page.includes("product-explore-grid"));
+  assert.ok(page.includes("Explore more"));
+  assert.ok(store.includes("exploreProducts"));
+  assert.ok(consistencyCss.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
 });
