@@ -43,7 +43,7 @@ test("product detail renders customer ratings and horizontal related items", () 
 });
 
 test("desktop category shelf rotates every three seconds and category grid uses four columns", () => {
-  assert.match(store, /window\.setInterval\(\(\) => \{[\s\S]*?\}, 3000\)/);
+  assert.match(store, /window\.setInterval\(advanceShowcase, 3000\)/);
   assert.match(css, /grid-template-columns:\s*repeat\(4,minmax\(0,1fr\)\)/);
   assert.match(css, /category-photo-showcase/);
 });
