@@ -30,10 +30,12 @@
     }, remaining);
   };
 
-  // Count initial catalogue, account and order data requests so the overlay
-  // stays visible until content is ready, not just until HTML has loaded.
   if (typeof window.fetch === "function") {
     const originalFetch = window.fetch.bind(window);
+    const completeRequest = () => {
+      activeFetches = Math.max(0, activeFetches - 1);
+      dismiss();
+    };
     window.fetch = (...args) => {
       activeFetches += 1;
       clearScheduledDismiss();
@@ -41,13 +43,21 @@
       try {
         request = originalFetch(...args);
       } catch (error) {
-        activeFetches = Math.max(0, activeFetches - 1);
-        dismiss();
+        completeRequest();
         throw error;
       }
-      return Promise.resolve(request).finally(() => {
-        activeFetches = Math.max(0, activeFetches - 1);
-        dismiss();
+      return Promise.resolve(request).then(response => {
+        // Keep counting until the response body has finished arriving, while
+        // returning the original Response immediately to the application.
+        try {
+          Promise.resolve(response.clone().arrayBuffer()).catch(() => {}).finally(completeRequest);
+        } catch {
+          completeRequest();
+        }
+        return response;
+      }, error => {
+        completeRequest();
+        throw error;
       });
     };
   }
@@ -58,7 +68,7 @@
     dismiss();
   }, {once:true});
 
-  // Broken/aborted networks should not leave a permanent blocking overlay.
+  // Do not trap a visitor behind the loader if a network request stalls forever.
   window.setTimeout(() => {
     if (dismissed) return;
     pageLoaded = true;
