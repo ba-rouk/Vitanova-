@@ -97,7 +97,7 @@
   body.route-confirmation .mobile-dock>a,body.route-confirmation .mobile-dock>button,
   body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock>a,body.route-customer-page:not(.route-auth-login):not(.route-auth-register) .mobile-dock>button,
   body.route-product-detail .mobile-dock>a,body.route-product-detail .mobile-dock>button {
-    position:static!important;display:grid!important;flex:0 0 52px!important;place-items:center!important;width:52px!important;min-width:52px!important;
+    position:relative!important;display:grid!important;flex:0 0 52px!important;place-items:center!important;width:52px!important;min-width:52px!important;
     max-width:52px!important;height:52px!important;min-height:52px!important;max-height:52px!important;margin:0!important;padding:0!important;
     border:1px solid rgba(255,255,255,.88)!important;border-radius:50%!important;color:#243044!important;background:rgba(255,255,255,.82)!important;
     box-shadow:0 7px 20px rgba(15,23,42,.16),inset 0 1px 0 rgba(255,255,255,.95)!important;
