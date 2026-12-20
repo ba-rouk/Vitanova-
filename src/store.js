@@ -189,7 +189,9 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
       return "";
     }
 
-    const nextShowcaseItems = [...items].slice(0, 5);
+    const nextShowcaseItems = window.matchMedia("(max-width:1023px)").matches
+      ? [...items].slice(0, 5)
+      : [...items];
     showcaseItems = nextShowcaseItems;
     showcaseIndex = showcaseItems.length ? showcaseIndex % showcaseItems.length : 0;
     const favourites = new Set(savedFavourites().map(String));
@@ -657,7 +659,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   bindProductGallery(productGrid);
   productGrid.addEventListener("click", (event) => {
     const categoryProductLink = event.target.closest('a[href^="/product/"]');
-    if (categoryRoute && categoryProductLink) {
+    if (categoryRoute && window.matchMedia("(max-width:1023px)").matches && categoryProductLink) {
       const productCard = categoryProductLink.closest("[data-product-id]");
       const selectedProduct = products.find(item => String(item.id) === String(productCard?.dataset.productId));
       if (selectedProduct) {
@@ -713,7 +715,7 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   });
   categoryShowcase.addEventListener("click", event => {
     const featuredLink = event.target.closest('a[href^="/product/"]');
-    if (featuredLink && categoryRoute) {
+    if (featuredLink && categoryRoute && window.matchMedia("(max-width:1023px)").matches) {
       event.preventDefault();
       event.stopPropagation();
       const featuredProduct = showcaseItems[showcaseIndex];
@@ -771,12 +773,13 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
   renderCart();
   void syncAccountCart();
   if (categoryRoute) {
+    const showcaseInterval = window.matchMedia("(max-width:1023px)").matches ? 7000 : 3000;
     showcaseTimer = window.setInterval(() => {
       if (document.hidden || !showcaseItems.length) return;
       showcaseIndex = (showcaseIndex + 1) % showcaseItems.length;
       const featuredId = renderCategoryPhotoShowcase(showcaseItems, true);
       syncFeaturedProductCardVisibility(featuredId);
-    }, 7000);
+    }, showcaseInterval);
     window.addEventListener("resize", () => syncFeaturedProductCardVisibility(
       showcaseItems[showcaseIndex]?.id || ""
     ), {passive:true});

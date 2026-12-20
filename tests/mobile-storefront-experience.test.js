@@ -12,13 +12,16 @@ const [store, swipe, swipeCss, refreshCss, loader] = await Promise.all([
 ]);
 
 test("mobile category hero shows a maximum of five listed products and rotates every seven seconds", () => {
-  assert.match(store, /nextShowcaseItems = \[\.\.\.items\]\.slice\(0, 5\)/);
-  assert.match(store, /\}, 7000\)/);
+  assert.match(store, /nextShowcaseItems = window\.matchMedia\("\(max-width:1023px\)"\)\.matches[\s\S]*?\[\.\.\.items\]\.slice\(0, 5\)/);
+  assert.match(store, /window\.matchMedia\("\(max-width:1023px\)"\)\.matches[\s\S]*?slice\(0, 5\)/);
+  assert.match(store, /const showcaseInterval = window\.matchMedia\("\(max-width:1023px\)"\)\.matches \? 7000 : 3000/);
   assert.match(refreshCss, /body\.route-categories \.category-showcase\.category-photo-showcase \{ display:grid!important; \}/);
   assert.match(refreshCss, /category-photo-featured-enter/);
 });
 
 test("category product cards and the featured hero open the shared swipe-right detail sheet", () => {
+  assert.match(store, /categoryRoute && window\.matchMedia\("\(max-width:1023px\)"\)\.matches && categoryProductLink/);
+  assert.match(store, /featuredLink && categoryRoute && window\.matchMedia\("\(max-width:1023px\)"\)\.matches/);
   assert.match(store, /openProductInSwipeDetail\(selectedProduct\)/);
   assert.match(store, /openProductInSwipeDetail\(featuredProduct\)/);
   assert.match(swipe, /steptown:open-product-detail/);
