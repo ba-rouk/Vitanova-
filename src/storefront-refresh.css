@@ -534,3 +534,9 @@ body.route-categories .product-grid [data-product-id][hidden] { display:none!imp
 @media (prefers-reduced-motion:reduce) {
   body.route-categories .category-photo-featured { animation:none!important; }
 }
+
+
+/* Mobile hero cards use a taller visual and a compact white details strip. */
+@media (max-width:1023px) {
+  body.route-categories .category-photo-featured { min-height:295px!important; }
+}

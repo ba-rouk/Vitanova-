@@ -5623,3 +5623,152 @@ body.route-auth-register .customer-error {
   right:calc(50% - 29px)!important;
   z-index:4;
 }
+
+
+/* Mobile header and cart dock badge: keep the profile off the header and
+   pin the quantity badge to the cart's circular icon holder. */
+@media (max-width:720px) {
+  .site-header .header-profile-button { display:none!important; }
+}
+.mobile-dock .dock-icon-container {
+  position:relative;
+  display:grid;
+  flex:0 0 42px;
+  place-items:center;
+  width:42px;
+  height:42px;
+  border-radius:50%;
+}
+.mobile-dock .mobile-dock-cart .dock-icon-container .dock-count {
+  position:absolute!important;
+  top:-3px!important;
+  right:-4px!important;
+  z-index:6;
+  display:grid;
+  min-width:18px;
+  height:18px;
+  place-items:center;
+  padding:0 4px;
+  border:1.5px solid #fff;
+  border-radius:999px;
+  color:#fff!important;
+  background:#e34848!important;
+  font:800 9px/1 Inter,system-ui,sans-serif;
+}
+.mobile-dock .mobile-dock-cart .dock-icon-container .dock-count[hidden] {
+  display:none!important;
+}
+
+@media (max-width:1023px) {
+  /* Taller mobile image, shorter information panel. Keep price, remove hero controls. */
+  body.route-categories .category-photo-featured {
+    min-height:295px!important;
+    grid-template-rows:clamp(210px,60vw,250px) auto!important;
+  }
+  body.route-categories .category-photo-featured-image {
+    height:clamp(210px,60vw,250px)!important;
+  }
+  body.route-categories .category-featured-info {
+    gap:4px!important;
+    padding:8px 13px!important;
+  }
+  body.route-categories .category-featured-title {
+    font-size:16px!important;
+    line-height:1.15!important;
+  }
+  body.route-categories .category-featured-subtitle {
+    margin:1px 0!important;
+    font-size:9px!important;
+    line-height:1.2!important;
+  }
+  body.route-categories .category-featured-description {
+    margin:1px 0!important;
+    font-size:10px!important;
+    line-height:1.25!important;
+    -webkit-line-clamp:1!important;
+  }
+  body.route-categories .category-featured-purchase { margin-top:0!important; }
+  body.route-categories .category-featured-price { font-size:13px!important; }
+  body.route-categories .category-featured-add,
+  body.route-categories .category-featured-favourite {
+    display:none!important;
+  }
+
+  /* Keep the complete rating control inside its own compact Rating cell. */
+  #swipe-product-overlay .swipe-product-rating {
+    min-width:0!important;
+    overflow:hidden;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:flex-start!important;
+  }
+  #swipe-product-overlay .swipe-product-rating .swipe-rating-picker:not([hidden]) {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    justify-items:start!important;
+    gap:5px!important;
+    width:100%!important;
+    min-width:0!important;
+    margin:6px 0 0!important;
+    padding:0!important;
+    border:0!important;
+    border-radius:0!important;
+    background:transparent!important;
+  }
+  #swipe-product-overlay .swipe-rating-stars {
+    display:flex!important;
+    flex-wrap:nowrap!important;
+    align-items:center!important;
+    gap:3px!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+  }
+  #swipe-product-overlay .swipe-rating-stars button {
+    flex:0 0 16px!important;
+    width:16px!important;
+    min-width:16px!important;
+    height:18px!important;
+    padding:0!important;
+    border:0!important;
+    border-radius:4px!important;
+    color:#9ca3af!important;
+    background:transparent!important;
+    font:700 15px/1 Inter,system-ui,sans-serif!important;
+  }
+  #swipe-product-overlay .swipe-rating-stars button.is-selected {
+    color:#eab308!important;
+    background:rgba(234,179,8,.12)!important;
+  }
+  #swipe-product-overlay .swipe-rating-picker-actions {
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:flex-start!important;
+    justify-content:flex-start!important;
+    gap:5px!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+  #swipe-product-overlay .swipe-rating-picker-actions > span {
+    font:600 9px/1.2 Inter,system-ui,sans-serif!important;
+  }
+  #swipe-product-overlay .swipe-product-rating .swipe-rating-picker-actions [data-save-rating] {
+    min-height:27px!important;
+    padding:0 10px!important;
+    border:1px solid #15803d!important;
+    border-radius:999px!important;
+    color:#fff!important;
+    background:#15803d!important;
+    font:750 10px/1 Inter,system-ui,sans-serif!important;
+  }
+  #swipe-product-overlay .swipe-product-rating .swipe-rating-picker-actions [data-save-rating]:disabled {
+    color:#fff!important;
+    border-color:#15803d!important;
+    background:#15803d!important;
+    opacity:.48;
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  #swipe-product-overlay .swipe-rating-stars button { transition:none!important; }
+}
