@@ -1,6 +1,5 @@
 import "./site-loader.js";
 import "./logo-fallback.js";
-import "./site-loader.js";
 import "../styles.css";
 import "../script.js";
 import "./store.js";
