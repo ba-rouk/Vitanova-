@@ -11,10 +11,6 @@ function ratingStars() {
   ).join("");
 }
 
-function heartIcon() {
-  return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.7Z"></path></svg>';
-}
-
 /**
  * Shared full item page used by both Categories item links and Home swipe-right.
  * The card/gallery, rating panel, info boxes and category suggestions all use
@@ -25,16 +21,19 @@ export function renderProductPage(product, options = {}) {
   const categoryName = options.categoryName || product.category_name || product.category?.name || "Menu";
   const reference = product.slug || productSlug(product);
   const href = "/order?product=" + encodeURIComponent(reference);
-  const liked = Boolean(options.liked);
+  const favouriteIds = Array.isArray(options.favouriteIds) ? options.favouriteIds.map(String) : [];
   const related = Array.isArray(options.relatedProducts) ? options.relatedProducts : [];
-  const relatedMarkup = related.length
-    ? related.map((item, index) => renderProductCard(item, {
+  const explore = Array.isArray(options.exploreProducts) ? options.exploreProducts : [];
+  const renderDiscoveryCards = (items, extraClass, emptyCopy) => items.length
+    ? items.map((item, index) => renderProductCard(item, {
         categoryName: item.category_name || item.category?.name || categoryName,
-        liked: Array.isArray(options.favouriteIds) && options.favouriteIds.includes(String(item.id)),
+        liked: favouriteIds.includes(String(item.id)),
         eager: index === 0,
-        extraClass: "product-related-card"
+        extraClass
       })).join("")
-    : '<p class="product-related-empty">More items from this category will appear here.</p>';
+    : '<p class="product-discovery-empty">' + escapeHtml(emptyCopy) + '</p>';
+  const relatedMarkup = renderDiscoveryCards(related, "product-related-card", "More items in this category will appear here.");
+  const exploreMarkup = renderDiscoveryCards(explore, "product-explore-card", "More menu items will appear here.");
   const id = escapeHtml(product.id);
 
   return '<div class="product-detail-page">' +
@@ -70,22 +69,13 @@ export function renderProductPage(product, options = {}) {
         '<a class="product-purchase-cart" href="/cart">Review your cart</a>' +
       '</aside>' +
     '</div>' +
-    '<section class="product-related-section" aria-label="Related products">' +
-      '<header><div><p class="product-rating-eyebrow">KEEP EXPLORING</p><h2>More in ' + escapeHtml(categoryName) + '</h2></div>' +
-        '<div class="product-related-controls">' +
-          '<span>Scroll to see more</span>' +
-          '<button type="button" data-related-scroll="previous" aria-label="Previous products"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>' +
-          '<button type="button" data-related-scroll="next" aria-label="Next products"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>' +
-        '</div>' +
-      '</header>' +
-      '<div class="product-related-track">' + relatedMarkup + '</div>' +
+    '<section class="product-related-section product-discovery-section" aria-label="More products in this category">' +
+      '<header><div><p class="product-rating-eyebrow">FROM THE SAME CATEGORY</p><h2>More in ' + escapeHtml(categoryName) + '</h2></div></header>' +
+      '<div class="product-discovery-grid product-related-grid">' + relatedMarkup + '</div>' +
     '</section>' +
-    '<div class="product-detail-mobile-actions" aria-label="Product actions">' +
-      '<button type="button" class="product-detail-mobile-like' + (liked ? " is-saved" : "") + '"' +
-        ' data-favourite="' + id + '" aria-label="' + (liked ? "Unlike item" : "Like item") + '"' +
-        ' aria-pressed="' + liked + '">' + heartIcon() + '</button>' +
-      '<a class="product-detail-mobile-buy" href="' + escapeHtml(href) + '">Buy it now</a>' +
-      '<button type="button" class="product-detail-mobile-add" data-add-product="' + id + '">Add to cart</button>' +
-    '</div>' +
+    '<section class="product-explore-section product-discovery-section" aria-label="Explore more products">' +
+      '<header><div><p class="product-rating-eyebrow">KEEP EXPLORING</p><h2>Explore more</h2></div></header>' +
+      '<div class="product-discovery-grid product-explore-grid">' + exploreMarkup + '</div>' +
+    '</section>' +
   '</div>';
 }
