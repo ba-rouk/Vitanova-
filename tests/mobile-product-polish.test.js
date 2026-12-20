@@ -37,3 +37,15 @@ test("mobile rating stars stay compact inside their rating cell and Save rating 
   assert.match(swipeCss, /#swipe-product-overlay \.swipe-rating-picker-actions \{[\s\S]*?flex-direction:column!important/);
   assert.match(swipeCss, /#swipe-product-overlay \.swipe-product-rating \.swipe-rating-picker-actions \[data-save-rating\] \{[\s\S]*?background:#15803d!important/);
 });
+
+
+test("mobile cart badge floats beyond the cart icon circle and remains above the dock", () => {
+  assert.match(refreshCss, /\.mobile-dock \.mobile-dock-cart \.dock-icon-container \.dock-count\s*\{[\s\S]*?top:-8px!important[\s\S]*?right:-8px!important[\s\S]*?z-index:999!important/);
+  assert.match(refreshCss, /\.mobile-dock \.mobile-dock-cart \.dock-icon-container \{[\s\S]*?overflow:visible!important/);
+});
+
+test("mobile category hero uses one full-bleed image with the details panel floating over it", () => {
+  assert.match(refreshCss, /body\.route-categories \.category-photo-featured \{[\s\S]*?display:block!important[\s\S]*?grid-template-rows:none!important[\s\S]*?height:clamp\(320px,92vw,390px\)!important/);
+  assert.match(refreshCss, /body\.route-categories \.category-photo-featured-image \{[\s\S]*?position:absolute!important[\s\S]*?inset:0!important[\s\S]*?height:100%!important/);
+  assert.match(refreshCss, /body\.route-categories \.category-photo-featured \.category-featured-info \{[\s\S]*?position:absolute!important[\s\S]*?bottom:11px!important[\s\S]*?background:rgba\(255,255,255,\.94\)!important/);
+});

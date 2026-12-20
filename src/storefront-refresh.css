@@ -540,3 +540,172 @@ body.route-categories .product-grid [data-product-id][hidden] { display:none!imp
 @media (max-width:1023px) {
   body.route-categories .category-photo-featured { min-height:295px!important; }
 }
+
+
+/* Make the cart quantity read as a badge floating outside the icon circle. */
+@media (max-width:1023px) {
+  .mobile-dock,
+  .mobile-dock .mobile-dock-cart,
+  .mobile-dock .mobile-dock-cart .dock-icon-container {
+    overflow:visible!important;
+  }
+  .mobile-dock .mobile-dock-cart {
+    position:relative!important;
+    z-index:8!important;
+  }
+  .mobile-dock .mobile-dock-cart .dock-icon-container {
+    position:relative!important;
+    z-index:9!important;
+  }
+  .mobile-dock .mobile-dock-cart .dock-icon-container .dock-count {
+    position:absolute!important;
+    top:-8px!important;
+    right:-8px!important;
+    z-index:999!important;
+    display:grid!important;
+    min-width:20px!important;
+    width:20px!important;
+    height:20px!important;
+    place-items:center!important;
+    padding:0!important;
+    border:2px solid #fff!important;
+    border-radius:50%!important;
+    color:#fff!important;
+    background:#e32636!important;
+    box-shadow:0 2px 7px rgba(0,0,0,.24),0 0 0 1px rgba(227,38,54,.16)!important;
+    font:850 10px/1 Inter,system-ui,sans-serif!important;
+    line-height:1!important;
+    pointer-events:none!important;
+  }
+  .mobile-dock .mobile-dock-cart .dock-icon-container .dock-count[hidden] {
+    display:none!important;
+  }
+}
+
+/* The mobile featured hero is one edge-to-edge image.
+   The light product details panel floats above the bottom of that image. */
+@media (max-width:1023px) {
+  body.route-categories .category-photo-featured {
+    position:relative!important;
+    display:block!important;
+    width:100%!important;
+    height:clamp(320px,92vw,390px)!important;
+    min-height:320px!important;
+    grid-template-columns:none!important;
+    grid-template-rows:none!important;
+    aspect-ratio:auto!important;
+    overflow:hidden!important;
+    border:1px solid rgba(255,255,255,.76)!important;
+    border-radius:21px!important;
+    background:#d1d5db!important;
+    box-shadow:0 8px 26px rgba(15,23,42,.13)!important;
+  }
+  body.route-categories .category-photo-featured-image {
+    position:absolute!important;
+    z-index:0!important;
+    inset:0!important;
+    display:block!important;
+    width:100%!important;
+    height:100%!important;
+    overflow:hidden!important;
+    background:#d1d5db!important;
+  }
+  body.route-categories .category-photo-featured-image img {
+    position:absolute!important;
+    inset:0!important;
+    display:block!important;
+    width:100%!important;
+    height:100%!important;
+    object-fit:cover!important;
+    object-position:center!important;
+  }
+  body.route-categories .category-photo-featured .category-photo-shade {
+    position:absolute!important;
+    z-index:1!important;
+    inset:0!important;
+    pointer-events:none!important;
+    background:linear-gradient(180deg,rgba(0,0,0,.03) 24%,rgba(0,0,0,.08) 55%,rgba(0,0,0,.24) 100%)!important;
+  }
+  body.route-categories .category-photo-featured .category-photo-badge {
+    z-index:3!important;
+    top:13px!important;
+    left:13px!important;
+  }
+  body.route-categories .category-photo-featured .category-featured-info {
+    position:absolute!important;
+    z-index:4!important;
+    right:11px!important;
+    bottom:11px!important;
+    left:11px!important;
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:flex-start!important;
+    justify-content:space-between!important;
+    gap:9px!important;
+    width:auto!important;
+    margin:0!important;
+    padding:10px 12px!important;
+    border:1px solid rgba(255,255,255,.88)!important;
+    border-radius:17px!important;
+    color:#111827!important;
+    background:rgba(255,255,255,.94)!important;
+    -webkit-backdrop-filter:blur(16px) saturate(155%)!important;
+    backdrop-filter:blur(16px) saturate(155%)!important;
+    box-shadow:0 8px 24px rgba(0,0,0,.18)!important;
+    box-sizing:border-box!important;
+  }
+  body.route-categories .category-featured-copy {
+    flex:1 1 auto!important;
+    min-width:0!important;
+    gap:3px!important;
+  }
+  body.route-categories .category-featured-title {
+    color:#111827!important;
+    font-size:15px!important;
+    line-height:1.16!important;
+  }
+  body.route-categories .category-featured-subtitle {
+    margin:0!important;
+    font-size:9px!important;
+    line-height:1.2!important;
+  }
+  body.route-categories .category-featured-description {
+    margin:1px 0 0!important;
+    font-size:10px!important;
+    line-height:1.3!important;
+    -webkit-line-clamp:2!important;
+  }
+  body.route-categories .category-featured-purchase {
+    flex:0 0 auto!important;
+    align-items:flex-end!important;
+    justify-content:flex-start!important;
+    max-width:42%!important;
+    margin:0!important;
+    gap:0!important;
+  }
+  body.route-categories .category-featured-price {
+    color:#047857!important;
+    font-size:12px!important;
+    line-height:1.25!important;
+    white-space:normal!important;
+  }
+  body.route-categories .category-featured-add,
+  body.route-categories .category-featured-favourite {
+    display:none!important;
+  }
+}
+@media (max-width:380px) {
+  body.route-categories .category-photo-featured {
+    height:clamp(315px,94vw,360px)!important;
+  }
+  body.route-categories .category-photo-featured .category-featured-info {
+    right:8px!important;
+    bottom:8px!important;
+    left:8px!important;
+    gap:7px!important;
+    padding:9px 10px!important;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  body.route-categories .category-photo-featured { animation:none!important; }
+}
