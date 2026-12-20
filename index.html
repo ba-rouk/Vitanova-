@@ -46,35 +46,45 @@
 <body>
 <header class="site-header" id="top">
     <div class="header-inner">
-      <a class="brand" href="/" aria-label="steptown home">
+      <a class="brand" href="/categories" aria-label="steptown menu">
         <img class="brand-logo" src="/step-town-logo.png" alt="steptown brand icon">
         <span class="brand-copy"><strong>steptown</strong><small>FOOD DISCOVERY · MARKETPLACE</small></span>
       </a>
-      <a class="header-cart-button" id="headerCartBtn" href="/cart" aria-label="Open shopping basket">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.5 8h13l1.2 12h-15L5.5 8Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg>
-        <span id="header-cart-count" class="header-cart-count" hidden>0</span>
-      </a>
+      <nav class="desktop-primary-nav" aria-label="Main navigation">
+        <a href="/categories" data-site-route="categories">Categories</a>
+        <a href="/#story">About</a>
+        <a href="/#enquiry">Contact</a>
+        <div class="route-search-mount"></div>
+      </nav>
+      <div class="header-actions">
+        <a class="header-profile-button" href="/profile" aria-label="Open profile" title="Profile">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.6"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
+        </a>
+        <a class="header-cart-button" id="headerCartBtn" href="/cart" aria-label="Open shopping cart" title="Cart">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.1 11.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 8H6"></path><circle cx="10" cy="20" r="1.3"></circle><circle cx="18" cy="20" r="1.3"></circle></svg>
+          <span id="header-cart-count" class="header-cart-count" hidden>0</span>
+        </a>
+      </div>
       <button class="header-search-toggle" type="button" data-open-search aria-label="Search products" title="Search products">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
       </button>
-      <nav class="desktop-primary-nav" aria-label="Main navigation">
-        <a href="/" data-site-route="home">Home</a>
-        <a href="/categories" data-site-route="categories">Categories</a>
-        <a href="/cart" data-site-route="cart">Cart</a>
-        <a href="/profile" data-site-route="profile">Profile</a>
-      </nav>
       <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="primary-nav">
         <span></span><span></span><span></span>
       </button>
       <nav class="primary-nav" id="primary-nav" aria-label="More menu options">
-        <a href="/#story">Our approach</a>
-        <a href="/categories">Order online</a>
-        <a href="/#services">What we do</a>
-        <a href="/#location">Find us</a>
-        <a class="nav-cta" href="/#enquiry">Plan your event</a>
+        <a href="/categories">Categories</a>
+        <a href="/#story">About Steptown</a>
+        <a href="/#location">Location</a>
+        <a href="/#enquiry">Contact / Enquiries</a>
+        <a href="/profile">Your profile</a>
       </nav>
     </div>
   </header>
+  <div class="steptown-loader" id="steptown-loader" role="status" aria-live="polite">
+    <span class="steptown-loader-wordmark">steptown</span>
+    <span class="steptown-loader-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="steptown-loader-accessible">Loading Steptown</span>
+  </div>
 
   <div class="quick-search-panel" id="quick-search-panel" hidden>
     <div class="quick-search-card" role="search">
@@ -416,15 +426,23 @@
 
   <footer class="site-footer">
     <div class="page-shell footer-main">
-      <a class="brand footer-brand" href="#top" aria-label="steptown home">
+      <a class="brand footer-brand" href="/categories" aria-label="steptown categories">
         <img class="brand-logo" src="/step-town-logo.png" alt="steptown brand icon">
         <span class="brand-copy"><strong>STEPTOWN</strong><small>FOOD · CELEBRATIONS · CAKES</small></span>
       </a>
       <p>Food that brings people together.<br>Moments made to be remembered.</p>
-      <div class="footer-links"><a href="/#services">Services</a><a href="/#location">Location</a><a href="/#enquiry">Enquiries</a></div>
-      <div class="footer-contact"><small>START A CONVERSATION</small><a href="https://wa.me/250793607387" target="_blank" rel="noopener">WhatsApp steptown </a><a href="tel:+250793607387">+250 793 607 387</a></div>
+      <div class="footer-links">
+        <strong>EXPLORE</strong>
+        <a href="/categories">All categories</a><a href="/#story">About Steptown</a><a href="/#enquiry">Contact & enquiries</a>
+      </div>
+      <div class="footer-contact">
+        <strong>FIND US / TALK TO US</strong>
+        <span>Runda, Rwanda</span>
+        <a href="https://wa.me/250793607387" target="_blank" rel="noopener">WhatsApp +250 793 607 387</a>
+        <a href="tel:+250793607387">+250 793 607 387</a>
+      </div>
     </div>
-    <div class="page-shell footer-bottom"><span>© <span id="year"></span> steptown. All rights reserved.</span><span>Made with care in Rwanda.</span><a href="/#top">Back to top</a></div>
+    <div class="page-shell footer-bottom"><span>© <span id="year"></span> steptown. All rights reserved.</span><span>Made with care in Rwanda.</span><a href="#top">Back to top</a></div>
   </footer>
 
   <script type="module" src="/src/main.js"></script>

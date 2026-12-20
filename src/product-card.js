@@ -67,7 +67,7 @@ export function renderProductCard(product, options = {}) {
   const eager = Boolean(options.eager);
   const extraClass = options.extraClass ? " " + escapeHtml(options.extraClass) : "";
   const productReference = product.slug || productSlug(product);
-  const href = "/order?product=" + encodeURIComponent(productReference);
+  const href = "/product/" + encodeURIComponent(productSlug(product));
   const images = productImages(product);
 
   const slides = images.length
