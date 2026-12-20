@@ -734,7 +734,7 @@
   .site-header .header-inner {
     display:flex!important;position:relative!important;align-items:center!important;
     justify-content:space-between!important;width:min(1600px,calc(100% - 64px))!important;
-    min-height:82px!important;margin-inline:auto!important;padding:0!important;gap:26px!important;
+    height:82px!important;min-height:82px!important;margin-inline:auto!important;padding:0!important;gap:26px!important;
   }
   .site-header .brand { display:flex!important;flex:0 0 auto!important;align-items:center!important; }
   .site-header .desktop-primary-nav {
