@@ -104,10 +104,26 @@ test("Categories mobile now uses the same hero, category pills and compact two-c
   assert.match(store, /One live catalogue search drives the hero and the grid/);
   assert.match(redesignCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
   assert.match(redesignCss, /aspect-ratio:4\/3!important/);
-  assert.match(redesignCss, /overflow-wrap:anywhere!important/);
+  assert.match(redesignCss, /overflow-wrap:normal!important;word-break:normal!important/);
   assert.match(redesignCss, /body\.route-categories \.mobile-dock>button\[data-open-search\]/);
   assert.match(redesignCss, /body\.route-categories \.mobile-dock>a\[data-dock-route="profile"\]\{display:none!important/);
   assert.match(redesignCss, /@media\(max-width:767px\)[\s\S]*?\.site-header \.header-profile-button,[\s\S]*?display:none!important/);
+});
+
+test("Categories header, four floating mobile icons, and price wrapping stay within their breakpoints", () => {
+  assert.match(index, /data-site-route="categories"[\s\S]*?>Categories<\/a>[\s\S]*?>About<\/a>[\s\S]*?>Contacts<\/a>[\s\S]*?class="route-search-mount"/);
+  assert.match(index, /class="header-search-toggle"[\s\S]*?data-open-search/);
+  const dock = index.match(/<nav class="mobile-dock"[\s\S]*?<\/nav>/)?.[0] || "";
+  assert.equal((dock.match(/data-dock-route="home"|data-dock-route="categories"|data-dock-route="cart"|data-open-search/g) || []).length, 4);
+  assert.match(redesignCss, /body\.route-categories \.mobile-dock > \.dock-active\{[^}]*width:52px!important/);
+  assert.match(redesignCss, /body\.route-categories \.mobile-dock > \.dock-active small\{display:none!important/);
+  assert.match(redesignCss, /body\.route-categories \.mobile-dock>a\[data-dock-route="profile"\]\{display:none!important/);
+  assert.match(redesignCss, /@media\(min-width:1024px\)[\s\S]*?grid-template-columns:repeat\(4,minmax\(0,1fr\)\)!important/);
+  assert.match(redesignCss, /body\.route-categories \.category-featured-info\{[^}]*grid-template-columns:minmax\(0,1fr\) 92px!important/);
+  assert.match(redesignCss, /body\.route-categories \.category-featured-add\{width:92px!important/);
+  assert.match(redesignCss, /product-price\{[^}]*overflow-wrap:normal!important;word-break:normal!important/);
+  assert.match(redesignCss, /category-featured-price\{[^}]*overflow-wrap:normal!important/);
+  assert.doesNotMatch(redesignCss, /product-price\{[^}]*overflow-wrap:anywhere!important/);
 });
 test("mobile product actions replace the floating dock only on the shared item page", () => {
   assert.match(page, /data-product-back/);
