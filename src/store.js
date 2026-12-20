@@ -279,12 +279,16 @@ import { readFavouriteIds, writeFavouriteIds } from "./favourites-storage.js";
         String(product.id) !== String(currentProduct.id) &&
         categoryName(product.category_id, product.category?.name || product.category_name || "Steptown").toLowerCase() === currentCategory.toLowerCase()
       );
+      const otherProducts = products.filter(product =>
+        categoryName(product.category_id, product.category?.name || product.category_name || "Steptown").toLowerCase() !== currentCategory.toLowerCase()
+      );
       const favourites = savedFavourites();
       productGrid.innerHTML = renderProductPage(currentProduct, {
         categoryName: currentCategory,
         liked: favourites.includes(String(currentProduct.id)),
         favouriteIds: favourites,
-        relatedProducts
+        relatedProducts,
+        otherProducts
       });
       activeRatingProductId = String(currentProduct.id);
       activeRatingSelection = 0;
